@@ -1,0 +1,621 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   Our Free Model · 独立端控制台 — 工作台一族
+
+   覆盖：客户端（wb-*）、供应商（pd-*）、
+   路由组（rt-*）、以及这些页面共用的对话框与表单（wb-dialog / wb-form）。
+
+   原先文件开头 171 行是一层「反装饰」主题（:root.workbench-theme），
+   用 content:none !important / background-image:none !important /
+   transform:none !important 把 body::before/::after、卡片高光、按钮渐变
+   与状态点动画全部关掉。index.html 上硬写了 class="workbench-theme"，
+   那一层永远生效，导致 app.css 里 5000 行装饰从未显示。它已整体移除。
+
+   本文件只描述这些页面自己的结构；视觉语言（颜色、缓动、圆角、
+   阴影、装饰）全部来自 system/。
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.wb-page,
+.pd-page { min-width: 0; display: flex; flex-direction: column; }
+
+/* 客户端页（唯一用 .wb-page 作根的页面）：顶栏与「客户端」标题之间收窄 */
+.page:has(> .page-stage > .wb-page) { padding-top: 4px; }
+
+/* ── 分区标题 ─────────────────────────────────────────────────────────────── */
+.wb-section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 20px 0 10px;
+}
+.wb-section-heading h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+}
+.wb-section-heading h2 > svg {
+  width: 15px;
+  height: 15px;
+  padding: 5px;
+  box-sizing: content-box;
+  border: 1px solid var(--line-1);
+  border-radius: var(--r-sm);
+  background: var(--bg-2);
+  color: var(--fg-1);
+}
+.wb-section-heading h2 small { font-family: var(--mono-font); font-size: 10.5px; font-weight: 450; color: var(--fg-3); }
+.wb-section-heading > div { display: flex; flex-wrap: wrap; gap: 7px; }
+
+/* ── 列表容器：一张表，行间发丝线 ─────────────────────────────────────────── */
+.wb-client-list,
+.pd-list,
+.rt-list {
+  border: 1px solid var(--line-1);
+  border-radius: var(--r-lg);
+  background: var(--bg-1);
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+}
+.wb-client + .wb-client,
+.pd-row + .pd-row,
+.rt-item + .rt-item { border-top: 1px solid var(--line-1); }
+
+/* 行悬停：整行提亮 + 左侧竖条滑入 */
+/* 行本身不加动画：错峰入场由容器上的 .m-reveal 统一驱动
+   （见 motion.css）。这里如果再叠一个 m-rise，两层动画会同时跑，
+   而且 m-rise 的起始帧带 blur —— 长列表上那层模糊既费性能又难读。 */
+.wb-client,
+.pd-row,
+.rt-item {
+  position: relative;
+  transition: background-color var(--dur-fast) var(--ease-snap);
+}
+
+.wb-client::before,
+.pd-row::before,
+.rt-item::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--fg-0);
+  transform: scaleY(0);
+  transform-origin: 50% 50%;
+  transition: transform var(--dur-base) var(--ease-out-expo);
+  z-index: 1;
+}
+.wb-client:hover,
+.pd-row:hover,
+.rt-item:hover { background: var(--bg-2); }
+.wb-client:hover::before,
+.pd-row:hover::before,
+.rt-item:hover::before { transform: scaleY(1); }
+.wb-client:focus-within::before,
+.pd-row:focus-within::before,
+.rt-item:focus-within::before { transform: scaleY(1); }
+
+/* 应用图标：所有页面同一套几何，语义只靠图标区分 */
+.wb-app-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border: 1px solid var(--line-1);
+  border-radius: var(--r-sm);
+  background: var(--bg-2);
+  color: var(--fg-1);
+  transition: border-color var(--dur-base) ease, transform var(--dur-base) var(--ease-spring);
+}
+.wb-client:hover .wb-app-icon { border-color: var(--line-2); transform: translateY(-1px); }
+/* 账号/桌面客户端类图标用略亮一档的底，与命令行客户端区分 —— 仍然无彩色 */
+.wb-app-icon.is-green { background: var(--bg-3); color: var(--fg-0); border-color: var(--line-2); }
+/* 品牌图标住在中性容器里：容器无彩色，只有图标本身是彩色的。
+   见 provider-icons.ts 关于为什么保留品牌色的说明。 */
+.wb-app-icon .provider-glyph { display: block; width: 21px; height: 21px; }
+.wb-app-icon .provider-glyph-fallback {
+  font-family: var(--mono-font);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  color: var(--fg-2);
+}
+
+/* ── 客户端 ─────────────────────────────────────────────────────────── */
+.wb-client-row {
+  display: grid;
+  grid-template-columns: 34px minmax(120px, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  min-height: 76px;
+  padding: 15px 18px;
+}
+.wb-client-name { min-width: 0; }
+.wb-client-name strong { display: block; font-size: 13px; font-weight: 560; overflow-wrap: anywhere; }
+.wb-client-name small { display: block; margin-top: 2px; font-size: 10.5px; color: var(--fg-2); overflow-wrap: anywhere; }
+.wb-client-path { font-family: var(--mono-font) !important; font-size: 10px !important; color: var(--fg-3) !important; word-break: break-all; }
+.wb-client-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  min-width: 0;
+}
+.wb-client-actions > select { max-width: min(220px, 40vw); }
+/* 选择模型/路由组与它的异常提示：提示是选择框下方的一行小字，
+   不占布局高度，避免把选择框和右侧控件顶上去 */
+.wb-client-pick {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  max-width: min(240px, 40vw);
+}
+.wb-client-pick .wb-picker-trigger { max-width: 100%; }
+.wb-client-warn {
+  position: absolute;
+  top: calc(100% + 1px);
+  left: 1px;
+  font-size: 10px;
+  line-height: 1.3;
+  color: var(--warn);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.wb-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  font-size: 11.5px;
+  color: var(--fg-1);
+}
+.wb-error { overflow-wrap: anywhere; }
+.wb-error { color: var(--err); }
+
+/* ── 工具条 ───────────────────────────────────────────────────────────────── */
+.wb-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0 12px;
+}
+.wb-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: min(100%, 320px);
+  padding: 0 10px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-sm);
+  background: var(--bg-1);
+  color: var(--fg-3);
+  transition: border-color var(--dur-fast) ease, box-shadow var(--dur-fast) ease;
+}
+.wb-search:focus-within { border-color: var(--fg-2); box-shadow: 0 0 0 3px var(--accent-soft); }
+.wb-search input {
+  flex: 1;
+  min-width: 0;
+  height: 30px;
+  padding: 0;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.wb-toolbar > select { flex: none; max-width: 100%; }
+.wb-toolbar-refresh { margin-left: auto; }
+.wb-list-caption {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 2px 8px;
+  font-size: 10.5px;
+  color: var(--fg-3);
+}
+
+/* 分段控件（全部 / 已连接 / 未连接）：与 system/shell.css 的 .channel-filters 同族 */
+.wb-segments {
+  display: inline-flex;
+  align-items: stretch;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--line-1);
+  border-radius: var(--r-sm);
+  background: var(--bg-2);
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+.wb-segments button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 26px;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: var(--r-xs);
+  background: transparent;
+  color: var(--fg-2);
+  font-size: 11.5px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color var(--dur-fast) ease, color var(--dur-fast) ease;
+}
+.wb-segments button:hover { color: var(--fg-0); }
+.wb-segments button[aria-pressed="true"] {
+  background: var(--bg-1);
+  color: var(--fg-0);
+  font-weight: 540;
+  box-shadow: var(--shadow-xs);
+}
+
+/* ── 空态 ─────────────────────────────────────────────────────────────────── */
+.wb-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 150px;
+  padding: 28px 16px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--fg-2);
+}
+.wb-empty > svg { color: var(--fg-3); animation: m-pulse 4s var(--ease-out-expo) infinite; }
+.wb-empty strong { font-weight: 500; }
+
+/* 删除确认条 */
+.wb-remove {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-top: 11px;
+  margin-top: 11px;
+  border-top: 1px solid var(--line-1);
+  font-size: 11.5px;
+  animation: m-rise var(--dur-fast) var(--ease-out-expo) both;
+}
+.wb-remove > span { margin-right: auto; overflow-wrap: anywhere; }
+.wb-danger { color: var(--err) !important; }
+.wb-danger:hover:not(:disabled) { background: var(--err-soft) !important; }
+
+/* ── 供应商 ─────────────────────────────────────────────────────────────── */
+.pd-row {
+  display: grid;
+  grid-template-columns: 34px minmax(150px, 1fr) 120px 74px 76px 96px 34px;
+  align-items: center;
+  gap: 16px;
+  min-height: 74px;
+  padding: 14px 18px;
+}
+.pd-name { min-width: 0; }
+.pd-name strong { display: block; font-size: 12.5px; font-weight: 560; overflow-wrap: anywhere; }
+.pd-name small {
+  display: block;
+  margin-top: 2px;
+  font-family: var(--mono-font);
+  font-size: 10px;
+  color: var(--fg-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pd-protocol { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; }
+.pd-protocol .ui-badge { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.pd-protocol > small { font-size: 9.5px; color: var(--fg-3); overflow-wrap: anywhere; }
+.pd-model-count {
+  font-family: var(--mono-font);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--fg-0);
+}
+.pd-model-count > small { font-family: var(--font-sans); font-size: 10px; color: var(--fg-2); }
+.pd-row > .ui-badge { justify-self: start; }
+.pd-row > .ui-button { justify-self: end; }
+.pd-row > .ui-switch { justify-self: center; }
+
+/* ── 对话框与表单 ─────────────────────────────────────────────────────────── */
+.wb-dialog {
+  position: fixed;
+  inset: 0;
+  height: fit-content;
+  margin: auto;
+  width: min(540px, calc(100% - 28px));
+  max-height: min(90dvh, 860px);
+  padding: 0;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-xl);
+  background: var(--bg-1);
+  color: var(--fg-0);
+  box-shadow: var(--shadow-lg);
+  overflow-y: auto;
+}
+.wb-dialog::backdrop {
+  background: rgb(0 0 0 / 46%);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  animation: m-fade var(--dur-base) ease both;
+}
+.wb-dialog[open] { animation: m-rise var(--dur-base) var(--ease-out-expo) both; }
+.wb-dialog > header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--line-1);
+  background: var(--bg-1);
+}
+.wb-dialog h2 { font-size: 14.5px; overflow-wrap: anywhere; }
+.wb-dialog > header .ui-button { flex: none; }
+.wb-dialog:has(.rt-pick) { width: min(820px, calc(100% - 28px)); }
+.wb-dialog:has(.wb-picker) {
+  display: flex;
+  flex-direction: column;
+  width: min(640px, calc(100% - 28px));
+  /* 模型/路由组选择弹窗固定尺寸：候选多少都保持同一张对话框，内容在内部滚动 */
+  height: min(620px, calc(100dvh - 28px));
+  max-height: min(620px, calc(100dvh - 28px));
+  overflow: hidden;
+}
+
+.wb-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px;
+}
+.wb-form-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  font-size: 10.5px;
+  color: var(--fg-2);
+}
+.wb-form :is(input:not([type="file"]), select, textarea) { width: 100%; }
+.wb-form-notes { margin: 0; color: var(--fg-2); font-size: 11.5px; line-height: 1.65; }
+.wb-form textarea {
+  min-height: 90px;
+  max-height: 260px;
+  resize: vertical;
+  overflow-wrap: anywhere;
+}
+.wb-form .wb-error { display: flex; align-items: flex-start; gap: 6px; font-size: 11.5px; line-height: 1.55; }
+.wb-form .wb-error > svg { flex: none; margin-top: 2px; }
+.wb-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 4px;
+  /* The dialog body scrolls (`max-height: min(90dvh, 860px)`), so a long form
+     pushed Save below the fold and it read as clipped (#724). Pin the action
+     row to the bottom of the scroll box instead of letting it scroll away. */
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  background: var(--surface, Canvas);
+  /* Fade what slides underneath instead of cutting it with a hard line. */
+  box-shadow: 0 -8px 12px -8px rgb(0 0 0 / 0.28);
+  margin-top: 4px;
+  padding-bottom: 4px;
+}
+
+/* ── 响应式 ───────────────────────────────────────────────────────────────── */
+@media (max-width: 1100px) {
+  .wb-client-row { grid-template-columns: 34px minmax(110px, 1fr) auto; gap: 10px; }
+  .pd-row { grid-template-columns: 34px minmax(130px, 1fr) 90px 68px 96px 34px; gap: 12px; }
+  .pd-protocol { display: none; }
+}
+
+@media (max-width: 800px) {
+  .wb-client-row { grid-template-columns: 30px minmax(0, 1fr) auto; }
+  .wb-client-row > .wb-app-icon { grid-row: 1 / 3; }
+  .wb-client-actions { flex-direction: column; align-items: flex-end; gap: 6px; }
+  .wb-client-actions > select { max-width: 160px; }
+  .pd-row { grid-template-columns: 30px minmax(0, 1fr) 92px 34px; gap: 8px 12px; }
+  .pd-row > .wb-app-icon { grid-row: 1 / 3; }
+  .pd-model-count { grid-column: 2; grid-row: 2; font-size: 11px; }
+  .pd-row > .ui-badge { grid-column: 3; grid-row: 2; justify-self: center; }
+  .pd-row > .ui-button { grid-column: 3; grid-row: 1; }
+  .pd-row > .ui-switch { grid-column: 4; grid-row: 1; }
+}
+
+@media (max-width: 700px) {
+  .wb-client-row { padding: 13px 12px; }
+  .wb-section-heading { flex-wrap: wrap; }
+  .wb-search { width: 100%; flex: 1 0 100%; }
+  .pd-row { padding: 13px 12px; }
+  .wb-form { padding: 15px; gap: 12px; }
+  .wb-dialog > header { padding: 12px 15px; }
+}
+
+@media (max-width: 430px) {
+  .wb-client-row { grid-template-columns: 26px minmax(0, 1fr) auto; gap: 8px; }
+  .wb-client-actions > select { max-width: 120px; }
+  .wb-app-icon { width: 28px; height: 30px; }
+}
+
+/* ── 模型/路由组选择弹窗（Magpie 风格：左侧图标栏、右侧候选） ───────────── */
+.wb-picker { display: flex; flex-direction: column; gap: 12px; flex: 1; min-height: 0; padding: 14px 16px 16px; }
+.wb-picker-search { width: 100%; flex: none; }
+.wb-picker-body {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 14px;
+  align-items: stretch;
+  flex: 1;
+  min-height: 0;
+}
+.wb-picker-side {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 0;
+  padding-right: 7px;
+  border-right: 1px solid var(--line-1);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+/* 类别磁贴：按钮本身就是容器，内部图标不再套灰壳，避免双层描边 */
+.wb-picker-cat {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 42px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--r-sm);
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) ease, border-color var(--dur-fast) ease;
+}
+.wb-picker-cat:hover { background: var(--bg-2); }
+.wb-picker-cat.is-active { background: var(--accent-soft); border-color: var(--accent-line); }
+.wb-picker-cat > .wb-app-icon { width: 26px; height: 26px; border-color: transparent; background: none; }
+.wb-picker-cat > .wb-app-icon svg { width: 15px; height: 15px; }
+.wb-picker-cat:focus-visible,
+.wb-picker-row:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.wb-picker-side-empty { padding: 10px 2px; font-size: 9px; line-height: 1.5; text-align: center; color: var(--fg-3); }
+
+.wb-picker-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 210px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+/* 候选行：白底卡片 + 描边；悬浮轻浮起，选中行描边加深并勾选 */
+.wb-picker-row {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  padding: 9px 11px;
+  border: 1px solid var(--line-1);
+  border-radius: var(--r-md);
+  background: var(--bg-1);
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) ease, border-color var(--dur-fast) ease,
+    box-shadow var(--dur-fast) ease, transform var(--dur-fast) ease;
+}
+.wb-picker-row:hover { border-color: var(--line-2); box-shadow: var(--shadow-xs); transform: translateY(-1px); }
+.wb-picker-row.is-active { border-color: var(--fg-0); box-shadow: var(--shadow-xs); }
+.wb-picker-row > .wb-app-icon { width: 30px; height: 30px; }
+.wb-picker-row > .wb-app-icon svg { width: 16px; height: 16px; }
+.wb-picker-row-name { min-width: 0; }
+.wb-picker-row-name > strong {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wb-picker-row-name > small {
+  display: block;
+  margin-top: 2px;
+  font-family: var(--mono-font);
+  font-size: 10px;
+  color: var(--fg-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wb-picker-row-name > span { display: block; margin-top: 2px; font-size: 10px; color: var(--fg-3); }
+.wb-picker-check { flex: none; color: var(--fg-0); animation: m-pop var(--dur-base) var(--ease-spring) both; }
+.wb-picker-empty {
+  display: grid;
+  place-items: center;
+  min-height: 120px;
+  padding: 20px 10px;
+  border: 1px dashed var(--line-2);
+  border-radius: var(--r-md);
+  text-align: center;
+  font-size: 11.5px;
+  color: var(--fg-3);
+}
+/* 底部提示：浅灰信息条（刻意保留的灰阶层级） */
+.wb-picker-hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin: 0;
+  flex: none;
+  padding: 8px 11px;
+  border: 1px solid var(--line-1);
+  border-radius: var(--r-sm);
+  background: var(--bg-2);
+  font-size: 10.5px;
+  line-height: 1.55;
+  color: var(--fg-2);
+}
+.wb-picker-hint > svg { flex: none; margin-top: 1px; color: var(--fg-3); }
+
+/* 客户端行上的触发按钮 */
+.wb-picker-trigger { max-width: 240px; justify-content: space-between; gap: 8px; }
+.wb-picker-trigger > span {
+  min-width: 0;
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wb-picker-trigger-raw { font-family: var(--mono-font); }
+
+@media (max-width: 700px) {
+  .wb-picker-body { grid-template-columns: minmax(0, 1fr); }
+  .wb-picker-side {
+    max-height: 180px;
+    padding-right: 0;
+    border-right: 0;
+    border-bottom: 1px solid var(--line-1);
+    padding-bottom: 10px;
+  }
+  .wb-picker-cat { width: auto; height: auto; justify-items: start; padding: 7px 8px; }
+  .wb-picker-list { min-height: 200px; max-height: 300px; }
+  .wb-picker-trigger { max-width: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wb-client,
+  .pd-row,
+  .rt-item,
+
+  .wb-remove,
+  .wb-dialog[open],
+  .wb-dialog::backdrop,
+  .wb-empty > svg { animation: none !important; }
+  .wb-client::before,
+  .pd-row::before,
+  .rt-item::before,
+  .wb-app-icon,
+  .wb-picker-cat,
+  .wb-picker-row { transition: none !important; }
+  .wb-picker-check { animation: none !important; }
+}

@@ -1,0 +1,38 @@
+{
+  "name": "dsh-our-free-model",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Our Free Model — 本地模型控制台：统一接入匿名免费池与账号渠道，提供模型清单、可用性探测、用量统计与 OpenAI 兼容本地网关。",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Ebony-Vinyl/dsh-our-free-model.git"
+  },
+  "homepage": "https://github.com/Ebony-Vinyl/dsh-our-free-model",
+  "bugs": {
+    "url": "https://github.com/Ebony-Vinyl/dsh-our-free-model/issues"
+  },
+  "scripts": {
+    "pack:standalone": "node scripts/pack-standalone.mjs",
+    "test:package": "node scripts/standalone-package-test.mjs",
+    "start:standalone": "node packages/standalone/cli.mjs",
+    "test:standalone": "node scripts/standalone-test.mjs",
+    "test:management": "node scripts/standalone-management-test.mjs",
+    "build:standalone-channels": "node scripts/build-standalone-channels.mjs",
+    "build:standalone-ui": "node scripts/build-standalone-ui.mjs",
+    "typecheck:standalone": "npm --prefix packages/standalone run typecheck",
+    "test:standalone-channels": "node scripts/standalone-channels-test.mjs",
+    "test": "node scripts/test-all.mjs",
+    "test:contributor": "node scripts/test-all.mjs --mode contributor",
+    "channel-pack": "node scripts/build-channel-pack.mjs",
+    "build:legacy-payload": "node scripts/build-legacy-payload.mjs"
+  },
+  "engines": {
+    "node": "^22.19.0 || >=24.0.0"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "esbuild": "0.25.9",
+    "undici": "8.12.2"
+  }
+}

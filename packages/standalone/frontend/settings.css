@@ -1,0 +1,782 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   词元驿站 · 独立端控制台 — 服务设置 / API 接入 / 应用更新
+                    + 渠道管理外层（ch- / provider- / detail-）
+
+   三个页面共用同一套表单语言：分组卡片、字段行、状态条。
+   原先这个文件 947 行、叠了「黄铜纸面」与「青色仪器」两套世界观，
+   还有一整层只作用于浅色的精修补丁 —— 全部收进单色体系。
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── 1. 服务设置 ──────────────────────────────────────────────────────────── */
+.settings-browser {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  max-width: 900px;
+}
+
+.settings-fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.settings-card { margin-bottom: 12px; min-width: 0; }
+.settings-card:last-of-type { margin-bottom: 0; }
+
+.settings-card-heading {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  padding-bottom: 13px;
+  margin-bottom: 2px;
+  border-bottom: 1px solid var(--line-1);
+}
+.settings-card-heading > svg {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  flex: none;
+  margin-top: 1px;
+  padding: 6px;
+  box-sizing: content-box;
+  border: 1px solid var(--line-1);
+  border-radius: var(--r-sm);
+  background: var(--bg-2);
+  color: var(--fg-1);
+}
+.settings-card-heading > div { min-width: 0; }
+.settings-card-heading h2 { font-size: 14px; line-height: 1.35; }
+.settings-card-heading p {
+  margin-top: 3px;
+  font-size: 11.5px;
+  line-height: 1.6;
+  color: var(--fg-2);
+  text-wrap: pretty;
+}
+
+/* 字段行：一行一个开关或一个数字，右侧控件固定不换行 */
+.settings-field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 22px;
+  padding: 15px 0;
+  border-bottom: 1px solid var(--line-1);
+}
+.settings-field:last-child { border-bottom: 0; padding-bottom: 0; }
+.settings-field > span,
+.settings-field > label { min-width: 0; flex: 1; }
+.settings-field strong { display: block; font-size: 12.5px; font-weight: 560; line-height: 1.45; color: var(--fg-0); }
+.settings-field small {
+  display: block;
+  margin-top: 4px;
+  font-size: 11.5px;
+  line-height: 1.65;
+  color: var(--fg-2);
+  text-wrap: pretty;
+}
+label.settings-field { cursor: pointer; }
+@media (hover: hover) {
+  label.settings-field { border-radius: var(--r-sm); transition: background-color var(--dur-fast) var(--ease-snap); }
+  label.settings-field:hover { background: var(--accent-soft); }
+}
+
+/* 原生 checkbox 做成开关外观，保留 checkbox 语义（测试按 name 查询） */
+.settings-toggle {
+  appearance: none;
+  position: relative;
+  width: 38px;
+  height: 21px;
+  flex: none;
+  padding: 0;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-pill);
+  background: var(--bg-4);
+  cursor: pointer;
+  transition:
+    background-color var(--dur-base) var(--ease-out-expo),
+    border-color var(--dur-base) var(--ease-out-expo);
+}
+.settings-toggle::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: var(--fg-2);
+  transition:
+    transform var(--dur-base) var(--ease-spring),
+    background-color var(--dur-base) var(--ease-out-expo);
+}
+.settings-toggle:hover:not(:disabled) { border-color: var(--line-3); }
+.settings-toggle:checked { background: var(--accent); border-color: transparent; }
+.settings-toggle:checked::after { background: var(--accent-ink); transform: translateX(17px); }
+.settings-toggle:active:not(:disabled)::after { transform: scaleX(1.12); }
+.settings-toggle:checked:active:not(:disabled)::after { transform: translateX(17px) scaleX(1.12); }
+.settings-toggle:disabled { opacity: .45; cursor: not-allowed; }
+.settings-fieldset:disabled .settings-toggle { cursor: progress; }
+
+.settings-number { width: 170px; flex: none; min-width: 0; }
+.settings-number input {
+  width: 100%;
+  font-family: var(--mono-font);
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+.settings-number input[aria-invalid="true"] { border-color: var(--err-line); background: var(--err-soft); }
+.settings-number .settings-hint {
+  display: block;
+  margin-top: 5px;
+  font-family: var(--mono-font);
+  font-size: 10px;
+  color: var(--fg-2);
+  font-variant-numeric: tabular-nums;
+}
+.settings-field-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  margin-top: 5px;
+  font-size: 10.5px;
+  line-height: 1.5;
+  color: var(--err);
+  overflow-wrap: anywhere;
+  animation: m-rise var(--dur-fast) var(--ease-out-expo) both;
+}
+.settings-field-error > svg { flex: none; margin-top: 2px; }
+
+/* 提示条：这里用中性底而不是琥珀 —— 它多数时候是"说明"而不是"警告" */
+.settings-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 10px 12px;
+  border: 1px solid var(--line-1);
+  border-radius: var(--r-sm);
+  background: var(--bg-2);
+  font-size: 11.5px;
+  line-height: 1.65;
+  color: var(--fg-1);
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+  animation: m-rise var(--dur-base) var(--ease-out-expo) both;
+}
+.settings-note > svg { flex: none; margin-top: 2px; color: var(--fg-2); }
+
+
+/* 底部状态条 + 操作 */
+.settings-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line-1);
+}
+.settings-footer > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 18px;
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.5;
+  color: var(--fg-2);
+  overflow-wrap: anywhere;
+  transition: color var(--dur-base) var(--ease-out-expo);
+}
+.settings-status-dot {
+  position: relative;
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--fg-3);
+  transition: background-color var(--dur-base) var(--ease-out-expo), box-shadow var(--dur-base) var(--ease-out-expo);
+}
+.settings-status-dirty { color: var(--warn); }
+.settings-status-dirty .settings-status-dot { background: var(--warn); box-shadow: 0 0 0 3px var(--warn-soft); }
+.settings-status-saving { color: var(--fg-1); }
+.settings-status-saving .settings-status-dot { background: var(--fg-1); animation: m-pulse 1.2s var(--ease-out-expo) infinite; }
+
+.settings-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+/* ── 2. API 接入 ──────────────────────────────────────────────────────────── */
+.connection-browser {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+
+.connection-card { min-width: 0; padding: 18px 20px; }
+/* 标题行已移出卡片、直接放在页面列里：与卡片的间距交给 .connection-browser 的 gap。
+   单行标题 + 图标，垂直居中对齐比 flex-start 更整齐 */
+.connection-card-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  row-gap: 8px;
+  margin-bottom: 0;
+}
+/* 标题行右侧的文字按钮（复制示例）：纯文字链接样式，推到行最右端 */
+.connection-card-heading .ui-button {
+  margin-left: auto;
+  padding: 2px 6px;
+  border: 0;
+  background: transparent;
+  color: var(--fg-2);
+}
+.connection-card-heading .ui-button:hover { color: var(--fg-0); background: var(--bg-3); }
+.connection-card-heading > div { min-width: 0; flex: 1; }
+/* 跟在卡片后面的标题行（如「快速开始」）：与上一张卡片拉开更多距离 */
+.connection-card + .connection-card-heading { margin-top: 10px; }
+.connection-card-heading h2 { font-size: 13.5px; line-height: 1.35; }
+/* 说明文字已移入卡片内部，作为卡片首行 */
+.connection-card-note {
+  margin: 0 0 10px;
+  font-size: 11.5px;
+  line-height: 1.6;
+  color: var(--fg-2);
+  text-wrap: pretty;
+}
+.cx-icon {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  flex: none;
+  border: 1px solid var(--line-1);
+  border-radius: var(--r-sm);
+  background: var(--bg-2);
+  color: var(--fg-1);
+}
+
+/* 凭据行：输入框占满第一列，右侧按钮组按内容自适应，两行输入框因此等长 */
+.copy-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: stretch;
+  gap: 6px;
+}
+.cx-actions { display: flex; align-items: stretch; gap: 6px; min-width: 176px; }
+.cx-actions > .ui-button { flex: 1 1 0; min-width: 0; white-space: nowrap; }
+
+/* 凭据字段：左侧标签 + 右侧输入行 */
+.connection-field {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px 14px;
+  margin-bottom: 10px;
+}
+.connection-field > .field-label {
+  margin-bottom: 0;
+  align-self: center;
+  line-height: 1.4;
+}
+.connection-field > .copy-field { min-width: 0; }
+.cx-field {
+  flex: 1 1 200px;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 4px 0 10px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-sm);
+  background: var(--bg-2);
+  transition: border-color var(--dur-fast) ease, box-shadow var(--dur-fast) ease;
+}
+.cx-field:hover { border-color: var(--line-3); }
+.cx-field:focus-within { border-color: var(--fg-2); box-shadow: 0 0 0 3px var(--accent-soft); }
+.cx-field > svg {
+  flex: none;
+  color: var(--fg-3);
+  transition: color var(--dur-fast) ease, transform var(--dur-base) var(--ease-spring);
+}
+.cx-field:focus-within > svg { color: var(--fg-1); transform: scale(1.12); }
+.cx-field input {
+  flex: 1;
+  min-width: 0;
+  height: 30px;
+  padding: 0;
+  border: 0 !important;
+  border-radius: 0;
+  background: transparent !important;
+  box-shadow: none !important;
+  font-family: var(--mono-font);
+  font-size: 12px;
+  color: var(--fg-0);
+}
+.cx-field input:focus { box-shadow: none; }
+.cx-field input::placeholder { color: var(--fg-3); font-family: var(--font-sans); }
+.copy-field .cx-field input[readonly] { cursor: default; }
+
+/* 密钥显隐：揭开时内容淡入，暗示"刚从密码框变成明文" */
+@keyframes cx-reveal { from { opacity: .35; } to { opacity: 1; } }
+.cx-revealed { border-color: var(--line-3); background: var(--bg-1); }
+.cx-revealed input { animation: cx-reveal var(--dur-base) var(--ease-out-expo); }
+
+/* 密钥显隐按钮：眼睛嵌在输入框右端 */
+.cx-eye {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  margin-right: 1px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--fg-3);
+  cursor: pointer;
+  transition: color var(--dur-fast) ease, background-color var(--dur-fast) ease;
+}
+.cx-eye:hover:not(:disabled) { color: var(--fg-0); background: var(--bg-3); }
+.cx-eye:disabled { opacity: .45; cursor: default; }
+.cx-eye:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* 复制成功：按钮转成对勾色并弹一下 */
+.cx-copied,
+.cx-copied:hover:not(:disabled) {
+  color: var(--ok) !important;
+  border-color: var(--ok-line) !important;
+  background: var(--ok-soft) !important;
+}
+.cx-copied { animation: m-pop 300ms var(--ease-spring); }
+
+/* 快速开始：终端代码块。浅色下也是深底 —— 代码块在纸面上是"另一种材质" */
+.cx-code {
+  position: relative;
+  margin: 0;
+  padding: 13px 15px 13px 30px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-md);
+  background: #0a0a0c;
+  color: #d8d8dd;
+  font-family: var(--mono-font);
+  font-size: 11.5px;
+  line-height: 1.75;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  tab-size: 2;
+  -moz-tab-size: 2;
+  direction: ltr;
+  unicode-bidi: isolate;
+  scrollbar-width: thin;
+}
+.cx-code::before {
+  content: "$";
+  position: absolute;
+  left: 13px;
+  top: 13px;
+  color: var(--fg-2);
+  font-weight: 600;
+  pointer-events: none;
+}
+.cx-code::selection { background: rgb(255 255 255 / 22%); color: #fff; }
+
+.connection-example { margin-top: 0; }
+
+.cx-danger-btn { color: var(--err) !important; border-color: var(--err-line) !important; }
+.cx-danger-btn:hover:not(:disabled) {
+  background: var(--err-soft) !important;
+  border-color: var(--err) !important;
+}
+.cx-danger-btn svg { transition: transform var(--dur-base) var(--ease-spring); }
+@media (hover: hover) {
+  .cx-danger-btn:hover:not(:disabled) svg { transform: rotate(-24deg); }
+}
+
+/* 供应商图标无内置标志时的文字兜底 */
+.provider-glyph-fallback {
+  font-family: var(--mono-font);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  color: var(--fg-2);
+}
+
+/* ── 4. 内嵌组件（client.js 的 .ofm_*）对齐控制台刻度 ────────────────────── */
+.ofm_root .ofm_btn {
+  min-height: 30px;
+  padding: 5px 11px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-sm);
+  background: var(--bg-1);
+  color: var(--fg-1);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) ease,
+    border-color var(--dur-fast) ease,
+    color var(--dur-fast) ease;
+}
+.ofm_root .ofm_btn:hover:not(:disabled) { background: var(--bg-2); border-color: var(--line-3); color: var(--fg-0); }
+.ofm_root .ofm_btn:active:not(:disabled) { transform: scale(.97); }
+.ofm_root .ofm_btn:disabled { opacity: .45; cursor: not-allowed; }
+
+.ofm_root .ofm_hero {
+  padding: 16px 18px;
+  border: 1px solid var(--line-1);
+  border-radius: var(--r-md);
+  background: var(--bg-1);
+}
+.ofm_root .ofm_hero h3 { margin: 0 0 4px; font-size: 13.5px; font-weight: 600; color: var(--fg-0); }
+.ofm_root .ofm_row { padding: 9px 0; border-top: 1px solid var(--line-1); }
+.ofm_root .ofm_row:first-of-type { border-top: 0; }
+.ofm_root .ofm_row label { font-size: 11.5px; color: var(--fg-1); }
+.ofm_root .ofm_row input[type="checkbox"] { width: 15px; height: 15px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+.ofm_root .ofm_note { color: var(--fg-2); line-height: 1.7; }
+.ofm_root .ofm_foldtoggle {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  margin-left: -8px;
+  padding: 3px 8px;
+  border-radius: var(--r-xs);
+  transition: background-color var(--dur-fast) ease, color var(--dur-fast) ease;
+}
+.ofm_root .ofm_foldtoggle:hover { background: var(--bg-2); color: var(--fg-0); }
+.ofm_root .ofm_foldtoggle svg { transition: transform var(--dur-base) var(--ease-spring); }
+.ofm_root .ofm_foldtoggle[data-open="true"] svg { transform: rotate(90deg); }
+
+.ofm_root .ofm_card,
+.ofm_root .ofm_hero,
+.ofm_root .ofm_glass,
+.ofm_root .ofm_ann,
+.ofm_root .ofm_newsitem,
+.ofm_root .ofm_stat,
+.ofm_root .ofm_chan { border-radius: var(--r-md); }
+.ofm_root .ofm_modal { border-radius: var(--r-lg); }
+.ofm_root .ofm_toast { border-radius: var(--r-sm); }
+.ofm_root .ofm_chanlogo { border-radius: var(--r-sm); }
+.ofm_root .ofm_chanstate {
+  border-radius: var(--r-xs);
+  background: var(--bg-2);
+  box-shadow: inset 0 0 0 1px var(--line-1);
+}
+@keyframes ofm-fold-unfold { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+.ofm_root .ofm_chanfold {
+  transform-origin: top center;
+  animation: ofm-fold-unfold var(--dur-base) var(--ease-out-expo);
+}
+.ofm_root .ofm_mono,
+.ofm_root .ofm_id { font-family: var(--mono-font); }
+.ofm_root .ofm_num,
+.ofm_root .ofm_kpivalue,
+.ofm_root .ofm_credittotal { font-variant-numeric: tabular-nums; }
+
+/* ── 5. 应用更新（desktop-update 复用 settings-card 骨架） ─────────────────── */
+.desktop-update-browser { display: flex; flex-direction: column; gap: 14px; }
+.desktop-update-versions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 22px;
+  padding: 4px 0 18px;
+}
+.desktop-update-versions > div { display: flex; flex-direction: column; gap: 4px; min-width: 132px; }
+.desktop-update-versions small { font-size: 10.5px; color: var(--fg-2); }
+.desktop-update-versions strong {
+  font-family: var(--mono-font);
+  font-size: 20px;
+  font-weight: 560;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+  color: var(--fg-0);
+}
+.desktop-update-versions span { font-size: 11.5px; color: var(--fg-1); }
+.desktop-update-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.desktop-update-progress { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; font-size: 11.5px; }
+.desktop-update-progress > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.desktop-update-progress progress {
+  width: 100%;
+  height: 6px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--bg-4);
+  overflow: hidden;
+  appearance: none;
+}
+.desktop-update-progress progress::-webkit-progress-bar { background: var(--bg-4); border-radius: inherit; }
+.desktop-update-progress progress::-webkit-progress-value {
+  background: var(--fg-0);
+  border-radius: inherit;
+  transition: width var(--dur-base) var(--ease-out-expo);
+}
+.desktop-update-progress progress::-moz-progress-bar { background: var(--fg-0); border-radius: inherit; }
+.desktop-update-notes {
+  max-height: 400px;
+  overflow: auto;
+  font-size: 11.5px;
+  line-height: 1.8;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--fg-1);
+}
+
+/* ── 6. 响应式 ────────────────────────────────────────────────────────────── */
+@media (max-width: 700px) {
+  .settings-field { gap: 14px; }
+  .settings-number-field { align-items: stretch; flex-direction: column; gap: 8px; }
+  .settings-number { width: 100%; }
+  .settings-footer { align-items: stretch; flex-direction: column; }
+  .settings-actions { width: 100%; }
+  .settings-actions > button { flex: 1; }
+  .copy-field { grid-template-columns: minmax(0, 1fr); }
+  .cx-actions { min-width: 0; }
+  .cx-actions > .ui-button { flex: 1 1 auto; }
+  .connection-field { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .connection-field > .field-label { margin-bottom: 0; }
+  .desktop-update-versions { gap: 16px; }
+}
+
+@media (max-width: 430px) {
+  .cx-code { font-size: 11px; padding-left: 26px; }
+  .cx-code::before { left: 10px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .settings-note,
+  .settings-field-error,
+  .cx-revealed input,
+  .cx-copied,
+  .settings-status-saving .settings-status-dot,
+  .ofm_root .ofm_chanfold {
+    animation: none !important;
+  }
+  .settings-toggle::after,
+  .cx-field > svg,
+  .cx-danger-btn svg { transition: none !important; }
+  .settings-toggle:active:not(:disabled)::after { transform: none !important; }
+  .settings-toggle:checked:active:not(:disabled)::after { transform: translateX(17px) !important; }
+}
+
+/* ===== 网关密钥（connection 页）===== */
+.gw-key-list { display: flex; flex-direction: column; min-width: 0; }
+.gw-key-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px 14px;
+  padding: 10px 12px;
+  border: 1px solid var(--line-1);
+  border-radius: var(--r-sm);
+  background: var(--bg-1);
+}
+.gw-key-row + .gw-key-row { margin-top: 8px; }
+.gw-key-disabled { opacity: .6; }
+.gw-key-main { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.gw-key-name { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.gw-key-name strong {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--fg-0);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gw-key-masked {
+  align-self: flex-start;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  font-family: var(--mono-font);
+  font-size: 11.5px;
+  color: var(--fg-2);
+  cursor: copy;
+}
+.gw-key-masked:hover { color: var(--fg-1); }
+.gw-key-usage { font-size: 11px; color: var(--fg-3); }
+.gw-key-usage em { font-style: normal; color: var(--err); }
+.gw-key-actions { display: flex; align-items: center; gap: 8px; flex: none; }
+.gw-key-empty { margin: 2px 0 0; font-size: 12px; color: var(--fg-2); }
+
+/* 接入示例生成器 */
+.gw-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.gw-picker-row {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+}
+.gw-picker-label { font-size: 11.5px; color: var(--fg-2); }
+.gw-picker-groups { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.gw-picker-row select { min-width: 0; max-width: 100%; }
+/* 模型选择改成弹窗触发器后，按钮靠左并与标签列对齐，长名称沿用省略号 */
+.gw-picker-row .gw-picker-trigger { justify-self: start; max-width: 100%; }
+/* ── 网关密钥弹窗：创建 / 已创建 ─────────────────────────────────────────── */
+.gw-create-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 300px;
+  padding: 20px 20px 18px;
+}
+
+/* 顶部说明：方形图标承托一句话用途，替代原先纯文字的确认框观感 */
+.gw-create-intro {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+}
+.gw-create-glyph {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--line-1);
+  border-radius: var(--r-md);
+  background: var(--bg-2);
+  color: var(--fg-1);
+  box-shadow: var(--shadow-xs);
+}
+.gw-create-glyph-ok {
+  color: var(--ok);
+  border-color: var(--ok-line);
+  background: var(--ok-soft);
+}
+.gw-create-copy { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.gw-create-copy strong {
+  font-size: 13px;
+  font-weight: 560;
+  line-height: 1.4;
+  color: var(--fg-0);
+  overflow-wrap: anywhere;
+}
+.gw-create-copy p {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.65;
+  color: var(--fg-2);
+  text-wrap: pretty;
+}
+
+/* 字段：标签 + 字数提示 + 带图标的输入框 + 说明 */
+.gw-create-field { display: flex; flex-direction: column; gap: 7px; }
+.gw-create-label {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 11.5px;
+  font-weight: 520;
+  color: var(--fg-1);
+}
+.gw-create-count {
+  font-family: var(--mono-font);
+  font-size: 10px;
+  font-weight: 400;
+  color: var(--fg-3);
+  font-variant-numeric: tabular-nums;
+}
+.gw-create-input {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-md);
+  background: var(--bg-1);
+  transition: border-color var(--dur-fast) var(--ease-snap), box-shadow var(--dur-fast) var(--ease-snap);
+}
+.gw-create-input > svg { flex: none; color: var(--fg-3); transition: color var(--dur-fast) ease; }
+.gw-create-input:hover { border-color: var(--line-3); }
+.gw-create-input:focus-within { border-color: var(--fg-2); box-shadow: 0 0 0 3px var(--accent-soft); }
+.gw-create-input:focus-within > svg { color: var(--fg-1); }
+.gw-create-input .ui-input {
+  height: 42px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.gw-create-input .ui-input:hover,
+.gw-create-input .ui-input:focus { border: 0; box-shadow: none; }
+
+.gw-create-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--fg-2);
+  text-wrap: pretty;
+}
+.gw-create-note > svg { flex: none; margin-top: 2px; color: var(--fg-3); }
+.gw-create-note p { margin: 0; }
+
+
+/* 底部：左侧快捷键提示，右侧主次按钮；用分隔线把操作区拎出来 */
+.gw-create-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line-1);
+}
+.gw-create-kbd { font-size: 10.5px; color: var(--fg-3); white-space: nowrap; }
+.gw-create-buttons { display: flex; gap: 8px; margin-left: auto; }
+
+/* 已创建弹窗里的完整密钥框：比页内凭据框再高一点，方便点选复制 */
+.gw-created-key {
+  min-height: 44px;
+  padding: 6px 12px;
+  border-radius: var(--r-md);
+  background: var(--bg-2);
+}
+.gw-created-key input { height: 30px; font-size: 12.5px; }
+
+@media (max-width: 720px) {
+  .gw-picker-row { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .gw-key-row { grid-template-columns: minmax(0, 1fr); }
+  .gw-key-actions { justify-content: flex-end; }
+}
+
+/* 局域网共享区块 */
+.gw-lan-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+.gw-lan-head .connection-card-note { margin: 0; }
+.gw-lan-head .ui-switch { flex: none; margin-top: 2px; }
+.gw-lan-body { display: flex; flex-direction: column; gap: 4px; margin-top: 12px; }
+.gw-lan-body .copy-field { margin-top: 6px; }
+.gw-port-field input { min-width: 0; }
+/* 端口说明移到输入框下方，标签栏只留名称 */
+.connection-field > .gw-port-hint {
+  grid-column: 2;
+  margin: -4px 0 0;
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--fg-2);
+  text-wrap: pretty;
+}
+@media (max-width: 720px) {
+  .connection-field > .gw-port-hint { grid-column: auto; margin-top: -2px; }
+}
+.gw-lan-warn { color: var(--warn, var(--fg-1)); }

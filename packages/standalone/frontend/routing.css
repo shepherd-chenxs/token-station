@@ -1,0 +1,689 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   Our Free Model · 独立端控制台 — 路由组
+
+   路由组列表 + 编辑器（成员排序 / 候选挑选 / 容量预览）。
+   视觉语言与工作台一族一致：行列表、发丝分隔、左缘竖条、单色徽章。
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* 高度链打通：.page(block) > .page-stage(block, 高度随内容) > .rt-page。
+   默认情况下块级子元素不会被拉伸，min-height/flex 都解析不到剩余高度；
+   仅当舞台里是路由页时把这两层改为纵向 flex，让 .rt-page 撑满剩余高度 */
+.page:has(> .page-stage > .rt-page),
+.page:has(> .page-stage > .rt-page) > .page-stage { display: flex; flex-direction: column; }
+.page:has(> .page-stage > .rt-page) > .page-stage { flex: 1; min-height: 0; }
+/* 把高度链钉死在视口：路由页整页不产生文档滚动，只有路由列表内部滚动 */
+.app-shell:has(> main > .page > .page-stage > .rt-page) > main { height: 100dvh; min-height: 0; overflow: hidden; }
+/* 去掉该页底部内边距，分隔线一直顶到页脚上缘；顶部内边距收窄，
+   避免页头删除后上方留出一大段空白 */
+.page:has(> .page-stage > .rt-page) { padding-top: 0; padding-bottom: 0; min-height: 0; }
+
+.rt-page {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  flex: 1; /* 撑满 .page 内容区，让下面 .rt-list 有剩余高度可分配 */
+}
+
+/* ── 顶部工具栏：搜索 / 状态筛选 / 新建，一行排开 ─────────────────────────── */
+.rt-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 16px;
+  padding-bottom: 12px;
+}
+.rt-toolbar .wb-search { width: min(260px, 100%); }
+/* 状态筛选：胶囊按钮 全部 / 已启用 / 已停用 */
+.rt-seg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.rt-seg-item {
+  padding: 2px 9px;
+  border: 1px solid var(--line-1);
+  border-radius: var(--r-pill);
+  background: var(--bg-1);
+  font: inherit;
+  font-size: 11px;
+  color: var(--fg-2);
+  cursor: pointer;
+  transition: background-color var(--dur-fast) ease, color var(--dur-fast) ease, border-color var(--dur-fast) ease;
+}
+.rt-seg-item:hover { color: var(--fg-0); border-color: var(--line-2); }
+.rt-seg-item.is-active { background: var(--fg-0); border-color: var(--fg-0); color: var(--bg-1); font-weight: 560; }
+.rt-seg-item:focus-visible { outline: 2px solid var(--fg-0); outline-offset: -2px; }
+.rt-toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+/* ── 路由列表：一张面板 + 行间发丝线 ─────────────────────────────────────────
+   面板本身（描边 / 圆角 / 白底 / 阴影）由 workbench.css 的 `.rt-list` 一族提供，
+   行内不再叠第二层卡片：行是网格排版，行与行之间 1px 线分隔，
+   悬停整行提亮 + 左侧竖条（同样来自 workbench.css 的共享行样式）。
+   列表高度随内容，超出视口时才在面板内部滚动。 */
+.rt-list {
+  display: flex;
+  flex-direction: column;
+  flex: 0 1 auto;
+  max-height: 100%;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.rt-item {
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr) auto auto auto auto;
+  align-items: center;
+  gap: 14px;
+  min-height: 58px;
+  padding: 12px 16px 12px 14px;
+}
+/* 浅色主题下 --bg-2 几乎与白底同色，行悬停用深一档的 --bg-3 才有回馈 */
+.rt-item:hover,
+.rt-item:focus-within { background: var(--bg-3); }
+.rt-item:focus-within::before { transform: scaleY(1); }
+.rt-item .ui-switch { flex: none; }
+.rt-item-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 11.5px;
+  color: var(--fg-2);
+  white-space: nowrap;
+}
+/* 成员数用等宽数字，纵向对齐更稳 */
+.rt-item-count {
+  font-family: var(--mono-font);
+  font-size: 10.5px;
+  color: var(--fg-3);
+}
+/* 聚合来源的小徽章：与工作台单色徽章一族 */
+.rt-item-tag {
+  padding: 1px 7px;
+  border: 1px solid var(--line-1);
+  border-radius: var(--r-pill);
+  background: var(--bg-2);
+  font-family: var(--mono-font);
+  font-size: 9.5px;
+  color: var(--fg-2);
+}
+/* 空成员提示：暖色弱提示，引导去「配置」补成员 */
+.rt-item-unset {
+  color: var(--warn);
+  font-weight: 520;
+}
+/* 空态住在面板里：不再自带虚线描边，避免又出现一层框 */
+.rt-list-empty {
+  margin: 0;
+  min-height: 200px;
+  padding: 40px 16px;
+  border: 0;
+  border-radius: 0;
+  color: var(--fg-2);
+  font-size: 12px;
+}
+.rt-list-empty > strong { color: var(--fg-1); font-size: 12.5px; }
+/* 行首状态点 / 列表空态提示：沿用原左栏样式 */
+.rt-side-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--line-3);
+}
+.rt-side-dot.is-on { background: var(--ok); }
+.rt-side-empty {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 8px;
+  min-height: 160px;
+  padding: 32px 16px;
+  text-align: center;
+  font-size: 11.5px;
+  color: var(--fg-3);
+}
+.rt-side-empty > svg { opacity: .55; }
+.rt-group-name,
+.rt-model-name { min-width: 0; }
+.rt-group-name > strong,
+.rt-model-name > strong {
+  display: block;
+  font-size: 13px;
+  font-weight: 560;
+  overflow-wrap: anywhere;
+}
+.rt-group-name > small,
+.rt-model-name > small {
+  display: block;
+  margin-top: 2px;
+  font-family: var(--mono-font);
+  font-size: 10px;
+  color: var(--fg-3);
+  overflow-wrap: anywhere;
+}
+.rt-member-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 1px;
+}
+/* 行内操作：默认压到次要前景色，悬停才提亮；移除按钮悬停转红 */
+.rt-member-actions .ui-button {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  color: var(--fg-2);
+}
+.rt-member-actions .ui-button:not(:disabled):hover { color: var(--fg-0); }
+.rt-member-actions .ui-button:last-child:not(:disabled):hover { color: var(--err); }
+
+/* ── 编辑页：名称即标题 · 属性轨道 · 成员主区 ───────────────────────────────
+   页头（返回 / 名称 / 元信息 + 动作）常驻，正文两列：左列成员清单吃掉剩余
+   高度并在面板内滚动，右列属性轨道随内容高度。 */
+.rt-edit-form {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  max-width: 1120px;
+}
+
+/* 页头：左侧名称 + 保存状态，右侧动作，两端对齐 */
+.rt-edit-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  padding: 10px 0 14px;
+  border-bottom: 1px solid var(--line-1);
+}
+.rt-edit-title { display: flex; flex-direction: column; gap: 5px; min-width: 0; flex: 1 1 auto; }
+.rt-edit-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; flex: none; }
+/* 保存状态作标题副行：小圆点 + 11.5px 文字，不抢标题 */
+.rt-edit-status {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 6px;
+  flex: none;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--fg-3);
+}
+/* 常驻 DOM 供 aria-live 播报，无内容时不占位 */
+.rt-edit-status:empty { display: none; }
+.rt-edit-status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--line-3);
+}
+.rt-edit-status.is-dirty { color: var(--warn); }
+.rt-edit-status.is-dirty .rt-edit-status-dot { background: var(--warn); }
+
+/* 名称即标题：无边框大号输入，悬停才给底、聚焦才给框 */
+.rt-edit-name { margin: 0; min-width: 0; }
+.rt-name-input {
+  display: block;
+  width: min(460px, 100%);
+  margin-left: -8px;
+  padding: 1px 8px;
+  border: 1px solid transparent;
+  border-radius: var(--r-sm);
+  background: transparent;
+  font: inherit;
+  font-size: 19px;
+  font-weight: 620;
+  letter-spacing: -0.012em;
+  line-height: 1.4;
+  color: var(--fg-0);
+  text-overflow: ellipsis;
+  transition: background-color var(--dur-fast) ease, border-color var(--dur-fast) ease, box-shadow var(--dur-fast) ease;
+}
+.rt-name-input::placeholder { color: var(--fg-3); font-weight: 520; }
+.rt-name-input:hover:not(:disabled) { background: var(--bg-2); }
+.rt-name-input:focus {
+  outline: none;
+  background: var(--bg-1);
+  border-color: var(--line-2);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.rt-edit-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  flex: 1;
+  min-height: 0;
+  padding-top: 14px;
+}
+.rt-edit-alert { margin: 0; }
+
+/* 两列：成员清单（弹性）+ 属性轨道（定宽，自身高度） */
+.rt-edit-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 264px;
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-areas: "members rail";
+  gap: 14px;
+  flex: 1;
+  min-height: 0;
+}
+.rt-edit-card { padding: 14px 16px; }
+.rt-edit-card-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line-1);
+}
+.rt-edit-card-head h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.rt-edit-card-head h2 > small {
+  font-family: var(--mono-font);
+  font-size: 10.5px;
+  font-weight: 400;
+  color: var(--fg-3);
+  font-variant-numeric: tabular-nums;
+}
+.rt-edit-card-head > .ui-button { flex: none; margin-left: auto; }
+
+/* 成员卡：高度随内容，超过可用高度才在卡内滚动（与列表页同一套高度语言） */
+.rt-edit-members {
+  grid-area: members;
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  max-height: 100%;
+  padding-inline: 0;
+}
+.rt-edit-members > .rt-edit-card-head { padding-inline: 16px; }
+.rt-edit-members .rt-selected {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+/* 清单脚注：说明顺序语义，同时收住列表下缘 */
+.rt-edit-hint {
+  margin: 0;
+  padding: 9px 16px 0;
+  border-top: 1px solid var(--line-1);
+  font-size: 11px;
+  color: var(--fg-3);
+}
+
+/* 属性轨道：字段纵向排列，宽度一致，说明统一挂在控件下方 */
+.rt-edit-rail {
+  grid-area: rail;
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+}
+.rt-rail-head {
+  margin: 0 0 12px;
+  font-size: 11px;
+  letter-spacing: .02em;
+  color: var(--fg-3);
+}
+.rt-rail-fields { display: flex; flex-direction: column; gap: 14px; }
+.rt-rail-fields label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  font-size: 11.5px;
+  color: var(--fg-1);
+}
+.rt-rail-fields :is(input:not([type="checkbox"]), select) { width: 100%; }
+.rt-rail-hint {
+  font-size: 10.5px;
+  line-height: 1.5;
+  color: var(--fg-3);
+}
+
+/* 空态：图标 + 一句说明 + 就地可点的添加按钮（不再指向"右上角"） */
+.rt-section-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex: 1;
+  min-height: 180px;
+  padding: 24px 16px;
+  text-align: center;
+  color: var(--fg-3);
+}
+.rt-section-empty > svg { opacity: .5; }
+.rt-section-empty > p { margin: 0; font-size: 12px; color: var(--fg-2); }
+
+/* 已选成员：把手 / 序号 / 名称 + 能力 / 渠道 / 操作 */
+.rt-selected {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rt-selected > li {
+  display: grid;
+  grid-template-columns: 14px 18px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 16px;
+  border-bottom: 1px solid var(--line-1);
+  transition: background-color var(--dur-fast) ease;
+}
+.rt-selected > li:last-child { border-bottom: 0; }
+.rt-selected > li:hover { background: var(--bg-3); }
+/* 拖拽把手：悬停浮现，避免常驻噪音；触屏直接常显 */
+.rt-grip {
+  display: inline-flex;
+  color: var(--line-3);
+  opacity: 0;
+  transition: opacity var(--dur-fast) ease;
+}
+.rt-selected > li:hover .rt-grip,
+.rt-selected > li:focus-within .rt-grip { opacity: 1; }
+@media (hover: none) { .rt-grip { opacity: .8; } }
+.rt-selected > li.rt-member[draggable='true'] { cursor: grab; }
+.rt-selected > li.rt-member.is-dragging { opacity: .45; }
+.rt-position {
+  font-family: var(--mono-font);
+  font-size: 11px;
+  color: var(--fg-3);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.rt-model-channel {
+  max-width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  color: var(--fg-3);
+}
+.rt-member-error { font-size: 11px; color: var(--err); white-space: nowrap; }
+.rt-model-name .ui-badge { margin-top: 4px; font-size: 9.5px; }
+/* 模型名后的能力小标签：视觉图标 + 上下文窗口缩写 */
+.rt-model-caps {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: 7px;
+  font-family: var(--mono-font);
+  font-size: 10px;
+  font-weight: 400;
+  color: var(--fg-3);
+  vertical-align: 1px;
+  white-space: nowrap;
+}
+.rt-model-caps > svg { width: 10px; height: 10px; }
+.rt-model-name > span:not(.ui-badge) {
+  display: block;
+  margin-top: 2px;
+  font-size: 10.5px;
+  color: var(--fg-3);
+  overflow-wrap: anywhere;
+}
+.rt-member-invalid .rt-model-name > .rt-member-error { color: var(--err); }
+.rt-member-invalid { background: var(--err-soft); }
+
+/* ── 添加模型弹窗：左渠道、右模型，可多选 ─────────────────────────────────── */
+.rt-pick {
+  display: grid;
+  grid-template-columns: minmax(150px, 200px) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  height: min(420px, 56dvh);
+  overflow: hidden;
+  border-bottom: 1px solid var(--line-1);
+}
+.rt-pick-aside {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-right: 1px solid var(--line-1);
+}
+.rt-pick-channel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 9px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  font: inherit;
+  font-size: 12px;
+  color: var(--fg-1);
+  text-align: left;
+  cursor: pointer;
+}
+.rt-pick-channel:hover { background: var(--bg-2); color: var(--fg-0); }
+.rt-pick-channel.is-active { background: var(--bg-3); box-shadow: inset 2px 0 0 var(--fg-0); color: var(--fg-0); font-weight: 560; }
+.rt-pick-channel > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rt-pick-channel > small {
+  flex: none;
+  font-family: var(--mono-font);
+  font-size: 10px;
+  color: var(--fg-3);
+  font-variant-numeric: tabular-nums;
+}
+.rt-pick-empty { padding: 14px 8px; text-align: center; font-size: 11px; color: var(--fg-3); }
+.rt-pick-main {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  min-height: 0;
+  padding: 12px;
+  overflow: hidden;
+}
+/* 搜索框固定高度：窄屏全局 .wb-search 会带上 flex-grow，在弹窗里会把列表挤掉 */
+.rt-pick-main .wb-search { width: 100%; max-width: 100%; flex: none; }
+/* 列表头全选行：复选框与成员行勾选框对齐，右侧显示可选数量 */
+.rt-pick-selectall {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 2px 8px 8px;
+  border: 0;
+  border-bottom: 1px solid var(--line-1);
+  background: none;
+  font: inherit;
+  font-size: 11.5px;
+  color: var(--fg-1);
+  text-align: left;
+  cursor: pointer;
+}
+.rt-pick-selectall:hover { color: var(--fg-0); }
+.rt-pick-selectall:disabled { color: var(--fg-3); cursor: default; }
+.rt-pick-selectall:disabled > .rt-pick-box { border-color: var(--line-1); }
+.rt-pick-selectall:focus-visible { outline: 2px solid var(--fg-0); outline-offset: -2px; border-radius: 4px; }
+.rt-pick-selectall > .rt-pick-box { flex: none; }
+.rt-pick-selectall:hover:not(:disabled) > .rt-pick-box { border-color: var(--fg-0); }
+.rt-pick-selectall.is-checked > .rt-pick-box { background: var(--fg-0); border-color: var(--fg-0); }
+.rt-pick-selectall > small {
+  margin-left: auto;
+  font-family: var(--mono-font);
+  font-size: 10px;
+  color: var(--fg-3);
+  font-variant-numeric: tabular-nums;
+}
+.rt-pick-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.rt-pick-row {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  font: inherit;
+  text-align: left;
+  color: var(--fg-1);
+  cursor: pointer;
+  transition: background-color var(--dur-fast) ease;
+}
+.rt-pick-row:hover { background: var(--bg-2); }
+.rt-pick-row.is-static { cursor: default; grid-template-columns: minmax(0, 1fr); padding: 8px; }
+.rt-pick-box {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border: 1px solid var(--line-2);
+  border-radius: 4px;
+  color: var(--bg-1);
+}
+.rt-pick-row.is-checked .rt-pick-box { background: var(--fg-0); border-color: var(--fg-0); }
+.rt-pick-name { min-width: 0; }
+.rt-pick-name > strong { display: block; font-size: 12px; font-weight: 520; overflow-wrap: anywhere; }
+.rt-pick-name > small {
+  display: block;
+  margin-top: 2px;
+  font-family: var(--mono-font);
+  font-size: 10px;
+  color: var(--fg-3);
+  overflow-wrap: anywhere;
+}
+.rt-pick-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 18px;
+}
+.rt-pick-count {
+  min-width: 0;
+  margin-right: auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  color: var(--fg-2);
+}
+/* 与打开时的清单相比的增减：新增加深、移除淡化 */
+.rt-pick-diff {
+  margin-left: 6px;
+  font-family: var(--mono-font);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+}
+.rt-pick-diff.is-add { color: var(--fg-0); }
+.rt-pick-diff.is-remove { color: var(--fg-3); }
+
+/* ── 响应式 ───────────────────────────────────────────────────────────────── */
+@media (max-width: 1024px) {
+  .rt-edit-grid { grid-template-columns: minmax(0, 1fr) 236px; }
+}
+
+@media (max-width: 900px) {
+  /* 窄屏恢复文档滚动：列表随内容增长，整页滚动 */
+  .app-shell:has(> main > .page > .page-stage > .rt-page) > main { height: auto; min-height: 100vh; overflow: visible; }
+  .rt-list { flex: 0 0 auto; max-height: none; overflow: visible; }
+  /* 行改成两行网格：第一行 状态点 / 名称 / 开关，第二行 元信息 / 配置 / 删除 */
+  .rt-item {
+    grid-template-columns: 8px minmax(0, 1fr) auto auto;
+    grid-template-rows: auto auto;
+    row-gap: 6px;
+    padding: 12px 14px 12px 12px;
+  }
+  .rt-item > .rt-side-dot { grid-area: 1 / 1; }
+  .rt-item > .rt-group-name { grid-area: 1 / 2 / 2 / 4; }
+  .rt-item > .ui-switch { grid-area: 1 / 4; justify-self: end; }
+  .rt-item-meta { grid-area: 2 / 2; justify-self: start; }
+  .rt-item > .ui-button:nth-last-child(2) { grid-area: 2 / 3; }
+  .rt-item > .ui-button:last-child { grid-area: 2 / 4; justify-self: end; }
+  .rt-toolbar .wb-search { width: 100%; }
+  /* 窄屏整页滚动：编辑页改为单列，属性轨道挪到成员清单上方 */
+  .rt-edit-form { max-width: none; }
+  .rt-edit-body { overflow: visible; }
+  .rt-edit-grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    grid-template-areas: "rail" "members";
+    /* 单列后剩余高度不再摊给两行，否则属性卡会被拉高出一段空白 */
+    align-content: start;
+  }
+  .rt-edit-rail { align-self: stretch; }
+  /* 属性轨道变全宽后横排三列，不再竖向占掉一屏 */
+  .rt-rail-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: start; }
+  .rt-rail-head { margin-bottom: 10px; }
+  .rt-edit-members .rt-selected { overflow: visible; }
+  .rt-name-input { width: 100%; }
+}
+
+@media (max-width: 800px) {
+  .rt-pick { grid-template-columns: minmax(120px, 160px) minmax(0, 1fr); }
+}
+
+@media (max-width: 600px) {
+  /* 手机宽度：动作带独占一行，成员行收起渠道列 */
+  .rt-edit-actions { width: 100%; }
+  /* 手机宽度：返回居左，保存靠右 */
+  .rt-edit-actions > .ui-button:first-child { margin-right: auto; }
+  .rt-rail-fields { grid-template-columns: minmax(0, 1fr); }
+  .rt-model-channel { display: none; }
+  .rt-selected > li {
+    grid-template-columns: 12px 16px minmax(0, 1fr) auto;
+    gap: 8px;
+    padding-inline: 12px;
+  }
+  .rt-edit-members > .rt-edit-card-head,
+  .rt-edit-hint { padding-inline: 12px; }
+  .rt-pick {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    height: min(480px, 62dvh);
+  }
+  .rt-pick-aside {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 10px;
+    border-right: 0;
+    border-bottom: 1px solid var(--line-1);
+  }
+  .rt-pick-channel { width: auto; }
+}
+
+@media (max-width: 430px) {
+  /* 手机极窄：去掉拖拽把手，序号与名称占满宽度 */
+  .rt-grip { display: none; }
+  .rt-selected > li { grid-template-columns: 16px minmax(0, 1fr) auto; }
+  .rt-edit-card { padding: 12px 0 10px; }
+  .rt-edit-rail { padding: 12px 14px 14px; }
+  /* 手机宽度：开关跟名称同一行，两个按钮落到第三行靠右 */
+  .rt-item { grid-template-columns: 8px minmax(0, 1fr) auto; }
+  .rt-item > .rt-group-name { grid-area: 1 / 2 / 2 / 4; }
+  .rt-item > .ui-switch { grid-area: 1 / 3; }
+  .rt-item-meta { grid-area: 2 / 2 / 3 / 4; }
+  .rt-item > .ui-button:nth-last-child(2) { grid-area: 3 / 2; }
+  .rt-item > .ui-button:last-child { grid-area: 3 / 3; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rt-pick-row { transition: none !important; }
+}

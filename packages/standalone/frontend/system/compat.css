@@ -1,0 +1,69 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   Our Free Model · 独立端控制台 — 通用件
+
+   这里只放「多个页面共用、但不属于外壳也不属于某一个页面」的少量规则。
+   第一段时它还是个补丁堆，装着十几页的缺口；第二段把各页重做后，
+   大部分条目已经搬回各自的样式表，只剩这些真正跨页的。
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── 页头：概览 / 用量 / 设置 / 接入 / 更新共用 ───────────────────────────── */
+.dashboard-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.dashboard-heading > div { min-width: 0; }
+.dashboard-heading h1 { margin: 4px 0 3px; }
+.dashboard-heading p { font-size: 12px; line-height: 1.6; color: var(--fg-2); }
+.dashboard-heading > svg { flex: none; color: var(--fg-3); margin-top: 4px; }
+
+/* ── 卡片页脚：概览 / 用量 / 设置 ─────────────────────────────────────────── */
+.card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 13px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line-1);
+  font-size: 10.5px;
+  color: var(--fg-2);
+}
+.card-foot > span { min-width: 0; overflow-wrap: anywhere; }
+.card-foot button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--fg-1);
+  font-size: 11px;
+  cursor: pointer;
+  transition: color var(--dur-fast) ease, gap var(--dur-base) var(--ease-spring);
+}
+.card-foot button:hover { color: var(--fg-0); gap: 8px; }
+
+/* ── 表单小标签 ───────────────────────────────────────────────────────────── */
+.footnote { font-size: 11px; line-height: 1.65; color: var(--fg-2); overflow-wrap: anywhere; text-wrap: pretty; }
+.field-label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 10.5px;
+  font-weight: 560;
+  letter-spacing: 0.04em;
+  color: var(--fg-2);
+}
+
+/* 超长标识符兜底 */
+.notice > span,
+.ov-source-row strong,
+.ov-source-row small,
+.ov-endpoint code { overflow-wrap: anywhere; }
+
+@media (max-width: 700px) {
+  .dashboard-heading { flex-wrap: wrap; }
+}
