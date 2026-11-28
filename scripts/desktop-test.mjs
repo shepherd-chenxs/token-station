@@ -83,6 +83,32 @@ try {
     assert.ok(!fs.existsSync(path.join(serviceRoot, 'node_modules')))
     assert.ok(!fs.existsSync(path.join(serviceRoot, 'settings.json')))
   })
+  await check('安装器交接旧中文目录中的桌面实例，不删除独立服务锁', () => {
+    const hooks = fs.readFileSync(path.join(repositoryRoot, 'packages/desktop/src-tauri/install-hooks.nsh'), 'utf8')
+    assert.ok(hooks.includes('!macro NSIS_HOOK_PREINSTALL'))
+    assert.ok(hooks.includes('CheckIfAppIsRunning "$R8\\ofm-desktop.exe" "词元驿站"'))
+    assert.ok(hooks.includes('Uninstall\\词元驿站'))
+    assert.ok(!/taskkill|Delete\s+.*service\.lock|FileWrite/.test(hooks))
+  })
+  await check('安装器进度页：走自定义 TIM 风格页面并在安装结束时收尾', () => {
+    const installer = fs.readFileSync(path.join(repositoryRoot, 'packages/desktop/src-tauri/installer.nsi'), 'utf8')
+    assert.ok(installer.includes('!define MUI_PAGE_CUSTOMFUNCTION_SHOW InstFilesShow'))
+    assert.ok(installer.includes('!define MUI_PAGE_CUSTOMFUNCTION_LEAVE InstFilesLeave'))
+    assert.ok(!installer.includes('token-station-instfiles-debug'))
+    const start = installer.indexOf('; ---------------- 2. 安装进度页')
+    const end = installer.indexOf('; ---------------- 3. 完成页')
+    assert.ok(start >= 0 && end > start)
+    const page = installer.slice(start, end)
+    // 进度页里的 System::Call 只用 $0-$9 / R0-R9 的合法写法（rR9 这类写法不生效）
+    assert.ok(!/\brR\d\b/.test(page))
+    assert.ok(page.includes('Call ProgressApply'))
+    assert.ok(page.includes('Call LoadHeroIcon'))
+    assert.ok(page.includes('${PRODUCTNAME}'))
+    assert.ok(installer.includes('!insertmacro PROGRESS_STEP'))
+    assert.ok(/Call InstFilesDone/.test(installer))
+    assert.ok(installer.includes('${If} $PageSeamless = 1'))
+    assert.ok(installer.includes('Call RunMainBinary'))
+  })
   occupied.listen(0, '127.0.0.1'); await once(occupied, 'listening')
   let first, ready
   await check('复制的内置 Node 在空 PATH 和含中文空格的安装路径启动，返回自身 PID 与真实端口', async () => {

@@ -63,7 +63,7 @@ jobs:
           $files = @(Get-ChildItem "packages/desktop/src-tauri/target/release/bundle/nsis/*-setup.exe")
           if ($files.Count -ne 1) { throw "期望一个 NSIS 安装包，实际 $($files.Count) 个" }
           $installer = $files[0]
-          $base = ($installer.Name.TrimStart('_') -replace '^词元驿站_', '')
+          $base = ($installer.Name.TrimStart('_') -replace '^(词元驿站|TokenStation)_', '')
           $name = "token-station_$base"
           Move-Item -LiteralPath $installer.FullName -Destination (Join-Path $installer.Directory $name)
           Write-Host "安装包：$name"

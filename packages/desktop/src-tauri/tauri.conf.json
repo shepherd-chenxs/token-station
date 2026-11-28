@@ -30,8 +30,9 @@
     ],
     "windows": {
       "nsis": {
-        "headerImage": "nsis-header.bmp",
-        "sidebarImage": "nsis-sidebar.bmp",
+        "template": "installer.nsi",
+        "installerIcon": "icons/icon.ico",
+        "uninstallerIcon": "icons/icon.ico",
         "installerHooks": "install-hooks.nsh",
         "installMode": "currentUser",
         "languages": [
