@@ -3,23 +3,25 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { stubUpstream } from './lib/fake-kernel.mjs'
+import { stubExtensionRuntime, stubUpstream } from './lib/fake-kernel.mjs'
 
 const chat = 'mimo-v2.6-flash-free', messages = 'union-alpha', responses = 'muse-spark-1.2-contributor-free'
 let reply = ''
 const upstream = await stubUpstream({ answer: () => ({ body: reply }) })
-process.env.OUR_FREE_MODEL_BASE = upstream.base
+const extensionCatalog = [
+  [chat, 'chat'], [messages, 'messages'], [responses, 'responses'],
+].map(([id, wire]) => ({
+  id, name: id, channel: 'extension', extensionId: 'finish-fixture', modelId: id, wire,
+  vision: false, reasoning: true, contextWindow: 128000, maxOutput: 8192,
+}))
+const extensionRuntime = stubExtensionRuntime(upstream, { catalog: extensionCatalog })
 const { createRuntimeStores, createModelRuntime } = await import('../src/core/runtime.js')
-const { buildCatalog } = await import('../src/catalog.js')
 const { modelAvailability } = await import('../src/model-test.js')
 const { CODE } = await import('../src/http.js')
 const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ofm-finish-test-'))
 const stores = createRuntimeStores({ dataDir, logger: { warn() {} } })
 stores.settings.update({ enabled: true, combos: [], streamRecovery: { enabled: false } })
-const runtime = createModelRuntime({ ...stores, logger: { warn() {} } })
-// The anonymous catalog no longer persists rows; this test still needs the three
-// legacy wires, so it seeds them directly on the live view.
-runtime.catalog.push(...buildCatalog([chat, messages, responses]))
+const runtime = createModelRuntime({ ...stores, extensionRuntime, logger: { warn() {} } })
 const sse = values => values.map(value => 'data: ' + JSON.stringify(value) + '\n\n').join('')
 const chatReply = reason => sse([
   { choices: [{ index: 0, delta: { content: 'partial answer' } }] },

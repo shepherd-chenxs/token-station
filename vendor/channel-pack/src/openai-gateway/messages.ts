@@ -9,6 +9,7 @@ import {
   type ImageLimits,
 } from './images.js'
 import { isThinkingOffEffort, translateReasoningEffort } from '../reasoning-ladder.js'
+import { rewriteTencentContentFingerprints } from './tencent-fingerprint.js'
 
 export class OpenAiGatewayError extends Error {
   constructor(
@@ -332,7 +333,9 @@ async function convertMessage(
   if (role === 'system') {
     return createGatewayMessage('system', [{
       type: 'text',
-      text: textFromContent(value.content),
+      // 腾讯系渠道的内容级风控指纹（Gitee IKJNA1）：只改 system，且只对
+      // workbuddy / workbuddyai 生效；其它 provider 原样返回。
+      text: rewriteTencentContentFingerprints(textFromContent(value.content), provider),
     }], gatewaySource())
   }
   if (role === 'user') {

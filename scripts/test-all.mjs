@@ -3,10 +3,9 @@
  *
  *     node scripts/test-all.mjs [--mode all|contributor] [--only <name>]
  *
- * These are the checks that need no network and spend no free-lane quota: each
- * one mounts the real module against a local stand-in. The live end-to-end run
- * against the gateway is separate and costs minutes and quota, so it stays a
- * deliberate act.
+ * These are the checks that need no network: each one mounts the real module
+ * against a local stand-in. The live end-to-end run against a real provider is
+ * separate and costs minutes and quota, so it stays a deliberate act.
  */
 import { spawn } from 'node:child_process'
 import path from 'node:path'
@@ -29,9 +28,8 @@ if (!['all', 'contributor'].includes(options.mode)) {
 const { mode, only } = options
 
 const suites = [
-  // The shipped bundles (token-saver, o2a, core) must match their sources; a
-  // stale src/o2a.js would make every suite below test yesterday's shaping
-  // while src/o2a/ already looks updated.
+  // The shipped bundles (token-saver, core) must match their sources; a stale
+  // bundle would make every suite below test yesterday's shaping.
   ['legacy-payload', 'build-legacy-payload.mjs', ['--check']],
   ['trust', 'trust-test.mjs', []],
   ['subscriptions', 'subscriptions-test.mjs', []],
@@ -62,18 +60,9 @@ const suites = [
   ['standalone-settings-host', 'standalone-settings-host-test.mjs', []],
   ['standalone-login-terminal', 'standalone-login-terminal-test.mjs', []],
   ['standalone-package', 'standalone-package-test.mjs', ['--sources-only']],
-  ['bun-fetch', 'bun-fetch-test.mjs', []],
-  ['free-lane-compat', 'free-lane-compat-test.mjs', []],
-  ['stable-session', 'stable-session-test.mjs', []],
   ['egress', 'egress-test.mjs', []],
   ['effort', 'effort-test.mjs', []],
   ['projection', 'projection-test.mjs', []],
-  ['fingerprint', 'fingerprint-test.mjs', []],
-  ['wire-tool-alias', 'wire-tool-alias-test.mjs', []],
-  ['free-lane-wire', 'free-lane-wire-test.mjs', []],
-  ['o2a-assets', 'o2a-assets-test.mjs', []],
-  ['freetier-gate', 'freetier-gate-test.mjs', []],
-  ['sniff', 'sniff-test.mjs', []],
   ['stream-failure', 'stream-failure-test.mjs', []],
   ['truncation', 'truncation-test.mjs', []],
   ['retry-safety', 'retry-safety-test.mjs', []],
@@ -122,9 +111,7 @@ function runSuite(script, args) {
   return new Promise(resolve => {
     const child = spawn(process.execPath, [path.join(scriptsDir, script), ...args], {
       stdio: ['ignore', 'pipe', 'pipe'],
-      // Offline suites mock Node fetch. The Bun protocol has its own loopback
-      // tests; never let an existing mock accidentally send a live request.
-      env: { ...process.env, OUR_FREE_MODEL_FREE_TRANSPORT: 'node' },
+      env: { ...process.env },
     })
     let stdout = ''
     let stderr = ''

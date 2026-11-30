@@ -97,7 +97,6 @@ const upstream = http.createServer(async (req, res) => {
 await new Promise(resolve => upstream.listen(0, '127.0.0.1', resolve))
 const fixture = `http://127.0.0.1:${upstream.address().port}`
 process.env.OFM_TEST_UPSTREAM = fixture
-process.env.OUR_FREE_MODEL_BASE = fixture
 process.env.DSH_HOME = dshHome
 fs.mkdirSync(path.join(dshHome, 'our-free-model'), { recursive: true })
 fs.writeFileSync(path.join(dshHome, '.credentials.yaml'), 'SENTINEL_DO_NOT_READ')
@@ -181,7 +180,6 @@ try {
   key = JSON.parse(fs.readFileSync(service.keyFile)).forwardKey
   await check('十三个真实渠道注册，独立目录、统一模型目录和机读能力可用', async () => {
     assert.equal(service.channels.providers.length, 13)
-    assert.equal(service.channels.providers.includes('opencode'), false)
     assert.equal((await rpc('account.list', { provider: 'cline' })).accounts.length, 1)
     const { value } = await api('/v1/models')
     assert.ok(value.data.some(row => row.id === 'cline/cline-free/mimo-v2.6-flash'))

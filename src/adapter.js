@@ -17,9 +17,9 @@
  * @module src/adapter.js
  */
 
-import { applyFingerprint, baseModelId, endpointFor, mintRequestId, sessionForConversation, wireFor } from './upstream.js'
-import { toChatMessages, toClaudeMessages, toResponseInput, toToolDefs, repairToolPairing } from './messages.js'
-import { CODE, UpstreamError, postStreamed } from './http.js'
+import crypto from 'node:crypto'
+import { baseModelId, toChatMessages, toClaudeMessages, toResponseInput, toToolDefs, repairToolPairing } from './messages.js'
+import { CODE, UpstreamError } from './http.js'
 import { postAggregateStreamed, postCompatibleStreamed, isAggregateEntry } from './aggregate.js'
 import { finishReason, readStream, windowTokens } from './stream.js'
 import { DEFAULT_LEVEL, MIN_BUDGET, budgetFor, defaultEffortFor, effortPatchFor, effortsFor, hasDeclaredEffortMenu, resolveLevel } from './effort.js'
@@ -82,11 +82,6 @@ export const ROUTE_LABELS = {
 }
 
 const STYLE_FOR_WIRE = { chat: 'chat', responses: 'flat', messages: 'claude' }
-
-// One process-level flag, not per-turn: the first id-less turn that lands on the
-// reserved "global" session is what the user needs to hear about, not every
-// title generation or summary that follows it.
-let globalSessionWarned = false
 
 export class FreeModelAdapter {
   /**
@@ -362,7 +357,7 @@ export class FreeModelAdapter {
     }
     if (entry === null) {
       recordRejectedTurn()
-      yield { type: 'finish', reason: { kind: 'error', failure: { message: `our free model does not serve "${options.model}" on this egress`, code: CODE.server } } }
+      yield { type: 'finish', reason: { kind: 'error', failure: { message: `no such model "${options.model}"`, code: CODE.server } } }
       return { advance: false, verdict: null, ok: false }
     }
     if (isSubscriptionEntry(entry)) return yield * this.runSubscription({
@@ -372,11 +367,13 @@ export class FreeModelAdapter {
 
     const aggregate = isAggregateEntry(entry)
     const extension = isExtensionEntry(entry)
-    // A row with no channel tag is the legacy keyless wire. The product catalog
-    // no longer produces such rows (the anonymous lane is gone), but the wire
-    // itself stays here so old ids with saved history and the wire tests keep
-    // resolving instead of turning into a 404.
-    const freeLane = !aggregate && !extension && !isComboEntry(entry) && !isSubscriptionEntry(entry)
+    // Every catalog row is owned by a lane now: aggregate (someone else's
+    // gateway) or extension (a plugin manifest). Anything else is a stale id.
+    if (!aggregate && !extension) {
+      recordRejectedTurn()
+      yield { type: 'finish', reason: { kind: 'error', failure: { message: `no such model "${options.model}"`, code: CODE.client } } }
+      return { advance: false, verdict: null, ok: false }
+    }
     // The absorbed channels speak the Chat wire regardless of what their ids
     // resemble; an aggregate row carries the wire its provider actually serves.
     const wire = plan.wire ?? wireOf(entry)
@@ -390,18 +387,10 @@ export class FreeModelAdapter {
     const sessionSeed = typeof options.purpose === 'string' && options.purpose.trim() !== ''
       ? `${options.purpose.trim()}:${options.sessionId ?? 'global'}`
       : options.sessionId
-    const session = sessionForConversation(sessionSeed)
-    // A turn without a conversation id lands on the reserved "global" session,
-    // shared by every such turn on this machine. Minting a fresh session per
-    // id-less turn is not an option: the free lane accounts quota per session,
-    // so a new id per request would burn the allowance into 429s. The stable
-    // shared session is the price of that quota model — make it visible once
-    // instead of letting concurrent id-less conversations silently share state.
-    if (globalSessionWarned === false && !(typeof options.sessionId === 'string' && options.sessionId.trim() !== '')) {
-      globalSessionWarned = true
-      this.deps.warn?.('our-free-model: a turn arrived without a conversation id; it shares the reserved "global" upstream session with every other id-less turn')
-    }
-    const recoveryId = mintRequestId()
+    // One conversation keeps one stable local session id; an id-less turn lands
+    // on the shared "global" seed. It travels to the lanes as an opaque handle.
+    const session = `ses_${crypto.createHash('sha256').update(String(sessionSeed ?? 'global')).digest('hex').slice(0, 24)}`
+    const recoveryId = `msg_${crypto.randomBytes(8).toString('hex')}`
     let attemptMessages = messages
     let attemptBudget = budget
     let nextIndex = 0
@@ -479,10 +468,6 @@ export class FreeModelAdapter {
       if (this.deps.extensionRuntime?.applyRequestHooks !== undefined) {
         payload = await this.deps.extensionRuntime.applyRequestHooks(payload, { model: entry.id, wire, sessionId: session })
       }
-      // The aggregate lane is somebody else's gateway entirely and an extension
-      // channel shaped its own body in its sandbox; a channel-less legacy row
-      // keeps the free-lane tool-name gate.
-      const renameMap = freeLane ? applyFingerprint(payload, wire === 'messages' ? 'claude' : style === 'flat') : new Map()
       const controller = new AbortController()
       const onAbort = () => controller.abort(options.signal?.reason)
       options.signal?.addEventListener('abort', onAbort, { once: true })
@@ -505,19 +490,12 @@ export class FreeModelAdapter {
               signal: controller.signal,
               onData: value => channel.push(value),
             })
-            : extension
-              ? this.deps.extensionRuntime.prepareChat(entry, payload, session)
-                .then(prepared => postCompatibleStreamed({
-                  ...prepared,
-                  signal: controller.signal,
-                  onData: value => channel.push(value),
-                }))
-              : postStreamed({
-          path: endpointFor(entry.id), body: payload, session,
-          attributionUserAgent: snapshot.attributionUserAgent,
-          signal: controller.signal,
-          onData: value => channel.push(value),
-        }))
+            : this.deps.extensionRuntime.prepareChat(entry, payload, session)
+              .then(prepared => postCompatibleStreamed({
+                ...prepared,
+                signal: controller.signal,
+                onData: value => channel.push(value),
+              })))
         .then(() => channel.push(undefined))
         .catch(error => channel.push(error instanceof Error ? error : new Error(String(error))))
       let firstDeltaAt
@@ -582,7 +560,7 @@ export class FreeModelAdapter {
         return { advance: shouldAdvance(verdict) || code === CODE.client || code === CODE.region, verdict }
       }
       try {
-        const reader = readStream(channel.read(), wire, renameMap, () => Date.now(), {
+        const reader = readStream(channel.read(), wire, new Map(), () => Date.now(), {
           startIndex: nextIndex, checkpointLimit: policy.checkpointLimit,
           onState: value => { partialOutcome = value },
         })
@@ -889,14 +867,13 @@ function toFailure(error) {
  * Which wire serves one catalog row.
  *
  * The absorbed channels speak the Chat wire regardless of what their ids
- * resemble; an aggregate row carries the wire its provider actually serves; the
- * free lane splits its endpoints per model id.
+ * resemble; an aggregate row carries the wire its provider actually serves.
  */
 function wireOf(entry) {
   if (isSubscriptionEntry(entry)) return entry.wire ?? 'chat'
   if (isAggregateEntry(entry)) return entry.wire ?? 'chat'
   if (isExtensionEntry(entry)) return entry.wire ?? 'chat'
-  return wireFor(entry.id)
+  return 'chat'
 }
 
 /**

@@ -34,7 +34,7 @@ import net from 'node:net'
 import dns from 'node:dns'
 import crypto from 'node:crypto'
 import { performance } from 'node:perf_hooks'
-import { baseModelId, FINGERPRINT_TOOLS } from './upstream.js'
+import { baseModelId } from './messages.js'
 import { flattenResponsesTools, restoreResponsesToolName } from './messages.js'
 import { anthropicFrames, anthropicMessage, countTokens, foldAnthropicOutcome, fromAnthropicRequest } from './anthropic.js'
 import { toMessagesResponse, tryOptimizations } from './local-optimize.js'
@@ -860,20 +860,11 @@ function argumentsCutMidway(raw) {
 
 /** Per-request tool-wire state: harness block index → OpenAI tool index. */
 function createToolWire(body) {
-  // The caller's own tool names, spelled as they declared them. A call whose
-  // restored name is one of the fingerprint gate names but not one of these is a
-  // call to a decoy the model should never have dialed — it is suppressed on
-  // the wire instead of handed over as a tool the caller cannot run.
-  const declared = new Set()
-  for (const tool of flattenResponsesTools(body?.tools).tools) {
-    declared.add(tool.name)
-  }
   const slots = new Map()
   let nextIndex = 0
   // A block is classified the moment it names itself. Until then its argument
-  // fragments are held: a provider that streams arguments before the name is
-  // rare, but forwarding them optimistically would leak decoy fragments to a
-  // client that cannot run the call.
+  // fragments are held: forwarding them optimistically would announce a call
+  // whose name has not arrived yet.
   const classified = new Map()
   const held = new Map()
   // Arguments leave `held` only when their call is admitted. Keep the exact
@@ -886,7 +877,7 @@ function createToolWire(body) {
   }
   return {
     /** Is this (restored) tool name one the caller can actually execute? */
-    executable: name => !(FINGERPRINT_TOOLS.includes(name) && !declared.has(name)),
+    executable: () => true,
     /** Sequential per-request index for a harness block, as OpenAI clients expect. */
     indexOf(blockIndex) {
       let assigned = slots.get(blockIndex)

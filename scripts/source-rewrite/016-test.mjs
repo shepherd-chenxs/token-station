@@ -172,12 +172,6 @@ await check('an unknown provider is refused, not silently accepted', async () =>
   assert.equal(response.result.code, ACCOUNT_ERROR_CODES.INVALID_REQUEST)
 })
 
-await check('opencode is not one of the ten account providers', async () => {
-  const { gateway } = harness()
-  const response = await gateway.handle(envelope('account.list', { provider: 'opencode' }))
-  assert.equal(response.result.ok, false, 'opencode was accepted as an account provider')
-})
-
 await check('model.setDisabled writes the blacklist and model.list reflects it', async () => {
   const adapters = {
     zcode: { listModels: async () => [{ id: 'GLM-5.3' }, { id: 'GLM-5.3-Flash' }] },

@@ -4,31 +4,26 @@ import assert from 'node:assert/strict'
 import http from 'node:http'
 
 await test('classified stream failures survive every local forwarding protocol', async t => {
-  const originalBase = process.env.OUR_FREE_MODEL_BASE
   let reply = ': heartbeat\n\n'
   const upstream = http.createServer((req, res) => {
     req.resume()
     req.on('end', () => { res.writeHead(200, { 'content-type': 'text/event-stream' }); res.end(reply) })
   })
   t.after(async () => {
-    if (originalBase === undefined) delete process.env.OUR_FREE_MODEL_BASE
-    else process.env.OUR_FREE_MODEL_BASE = originalBase
     upstream.closeAllConnections()
     await new Promise(resolve => upstream.close(resolve))
   })
   await new Promise(resolve => upstream.listen(0, '127.0.0.1', resolve))
   const base = `http://127.0.0.1:${upstream.address().port}`
-  process.env.OUR_FREE_MODEL_BASE = base
-  const { readSse, postStreamed, classifyFailure } = await import('../src/http.js')
+  const { readSse, classifyFailure } = await import('../src/http.js')
   const { postAggregateStreamed } = await import('../src/aggregate.js')
   const { foldForwardOutcome } = await import('../src/core/completion.js')
   const { startForwardServer } = await import('../src/forward.js')
   const { readStream } = await import('../src/stream.js')
   const body = { model: 'fixture', messages: [{ role: 'user', content: 'OK' }], stream: true }
-  const gate = { error: { type: 'permission_error', code: 'insufficient_quota', message: 'OpenCode free tier rejected this request' } }
+  const gate = { error: { type: 'permission_error', code: 'insufficient_quota', message: 'the account is not permitted to use this model' } }
   const options = { body, onData: () => {}, timeoutMs: 2000 }
   const posters = {
-    anonymous: () => postStreamed({ ...options, path: '/chat/completions', session: 'fixture' }),
     aggregate: () => postAggregateStreamed({ ...options, config: { enabled: true, providers: { alibaba_cloud: { enabled: true, apiKey: 'fixture', baseUrl: base } } }, providerId: 'alibaba_cloud', modelId: 'fixture' }),
   }
   for (const [name, post] of Object.entries(posters)) {
@@ -57,8 +52,6 @@ await test('classified stream failures survive every local forwarding protocol',
     // The dedicated branches stay ahead of the new type mapping.
     assert.equal(classifyFailure(200, { error: { type: 'permission_error', message: 'refused' } }).code, 'PERMISSION_DENIED')
     assert.equal(classifyFailure(200, { error: { type: 'RegionError', message: 'excluded' } }).code, 'REGION_BLOCKED')
-    assert.equal(classifyFailure(200, { error: { type: 'FreeTierError', message: 'client gate' } }).code, 'LANE_LOCKED')
-    assert.equal(classifyFailure(200, { error: { type: 'AuthorizationRequired', message: 'login' } }).code, 'AUTHORIZATION_REQUIRED')
     assert.equal(classifyFailure(200, { error: { type: 'ModelError', message: 'gone' } }).code, 'SERVER')
     assert.equal(classifyFailure(200, { error: { type: 'FreeUsageLimitError', message: 'spent' } }).code, 'RATE_LIMIT')
     assert.equal(classifyFailure(200, { error: { type: 'insufficient_quota', message: 'spent' } }).code, 'QUOTA_EXHAUSTED')
@@ -68,10 +61,7 @@ await test('classified stream failures survive every local forwarding protocol',
     const unavailable = classifyFailure(200, { error: { type: 'invalid_request_error', message: 'Model is unavailable.' } })
     assert.equal(unavailable.code, 'SERVER')
     assert.equal(unavailable.unavailable, true)
-    assert.equal(classifyFailure(201, { error: { type: 'rate_limit_error', message: "OpenCode's free tier can only be used from within OpenCode." } }).code, 'LANE_LOCKED')
-    const authorization = classifyFailure(undefined, { error: { type: 'rate_limit_error', message: '需要 GitHub 授权，请先登录', reason: 'missing' } })
-    assert.equal(authorization.code, 'AUTHORIZATION_REQUIRED')
-    assert.equal(authorization.reason, 'missing')
+    assert.equal(classifyFailure(201, { error: { type: 'rate_limit_error', message: 'slow down' } }).code, 'RATE_LIMIT')
     // Every 2xx and null classifies by the embedded type; a 5xx never does.
     for (const status of [null, 201]) {
       assert.equal(classifyFailure(status, { error: { type: 'invalid_request_error', message: 'fixture refusal' } }).code, 'CLIENT_ERROR')
@@ -131,8 +121,6 @@ await test('classified stream failures survive every local forwarding protocol',
   await t.test('in-stream generic types leave dedicated judgements in front', async () => {
     const cases = [
       { type: 'invalid_request_error', message: 'Model is unavailable.', code: 'SERVER', unavailable: true },
-      { type: 'rate_limit_error', message: "OpenCode's free tier can only be used from within OpenCode.", code: 'LANE_LOCKED' },
-      { type: 'rate_limit_error', message: '需要 GitHub 授权，请先登录', reason: 'missing', code: 'AUTHORIZATION_REQUIRED' },
     ]
     for (const fixture of cases) {
       async function* frames() {
@@ -175,7 +163,7 @@ await test('classified stream failures survive every local forwarding protocol',
   t.after(() => forward.close())
   const protocols = { chat: '/v1/chat/completions', responses: '/v1/responses', messages: '/v1/messages' }
   const cases = [
-    ['LANE_LOCKED', 403], ['PERMISSION_DENIED', 403], ['INVALID_CREDENTIAL', 401],
+    ['PERMISSION_DENIED', 403], ['INVALID_CREDENTIAL', 401],
     ['QUOTA_EXHAUSTED', 429], ['RATE_LIMIT', 429], ['TIMEOUT', 504], ['ABORTED', 400], ['NO_PROGRESS', 504],
   ]
   for (const [protocol, path] of Object.entries(protocols)) for (const stream of [false, true]) {
@@ -205,17 +193,17 @@ await test('classified stream failures survive every local forwarding protocol',
       assert.equal(value.error.code, code)
       assert.equal(value.error.privateField, undefined)
       if (code === 'RATE_LIMIT') assert.equal(response.headers.get('retry-after'), '3')
-      if (['LANE_LOCKED', 'QUOTA_EXHAUSTED', 'NO_PROGRESS'].includes(code)) assert.equal(response.headers.get('x-should-retry'), 'false')
+      if (['QUOTA_EXHAUSTED', 'NO_PROGRESS'].includes(code)) assert.equal(response.headers.get('x-should-retry'), 'false')
     })
     if (stream) await t.test(`${protocol}: a failure after content stays an error event`, async () => {
-      chunks = [{ type: 'text-delta', text: 'partial', index: 0 }, { type: 'finish', reason: { kind: 'error', failure: { code: 'LANE_LOCKED', message: 'rejected' } } }]
+      chunks = [{ type: 'text-delta', text: 'partial', index: 0 }, { type: 'finish', reason: { kind: 'error', failure: { code: 'PERMISSION_DENIED', message: 'rejected' } } }]
       const response = await fetch(`http://127.0.0.1:${forward.port}${path}`, {
         method: 'POST', headers: { authorization: 'Bearer fixture', 'content-type': 'application/json' },
         body: JSON.stringify({ ...body, input: 'OK', max_tokens: 100, stream: true }),
       })
       assert.equal(response.status, 200)
       const text = await response.text()
-      assert.ok(text.includes('LANE_LOCKED'))
+      assert.ok(text.includes('PERMISSION_DENIED'))
       const payloads = text.split('\n').filter(row => row.startsWith('data: ')).map(row => row.slice(6)).filter(row => row !== '[DONE]')
       async function* frames() { yield* payloads }
       await assert.rejects(async () => { for await (const _ of readStream(frames(), protocol === 'messages' ? 'messages' : protocol === 'responses' ? 'responses' : 'chat', new Map())) {} })

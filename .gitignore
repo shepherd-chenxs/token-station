@@ -17,7 +17,6 @@ Thumbs.db
 
 # Co-paid lane minting: plaintext lives outside the repo.
 scripts/eac-vault-mint.mjs
-
 # Gateway deployment secrets (self-hosted form) never get committed.
 worker/.env
 c3099.txt
@@ -43,12 +42,6 @@ packages/desktop/src-tauri/.node-license-cache/
 packages/desktop/node_modules/
 
 _audit/
-
-# Upstream OpenCode sources fetched by scripts/fetch-opencode-assets.mjs. They are
-# inputs to the asset build, not part of the repository: the generated assets in
-# src/o2a/assets/ are what ships, and docs/opencode-assets.md records their
-# provenance and per-file digests.
-.build-cache/
 
 # 本地工具 / Agent 工作目录，不进入仓库。
 .codeartsdoer/

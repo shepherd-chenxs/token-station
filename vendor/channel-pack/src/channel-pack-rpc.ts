@@ -60,6 +60,15 @@ import { GEMINI, geminiAccountLabel, geminiCredentialExpiresAtMs, isGeminiRefres
 import type { GeminiCredential } from './gemini.js'
 import type { GeminiAuth, StartedGeminiLoginFlow } from './gemini-auth.js'
 import { fetchGeminiCreditBalance } from './gemini-credits.js'
+import type { CodeArtsAuth } from './service.js'
+import type { BuddyAuth } from './buddy-auth.js'
+import { CODEBUDDY, WORKBUDDY, productById, type BuddyProduct } from './product.js'
+import { credentialExpiresAtMs as buddyCredentialExpiresAtMs } from './buddy.js'
+import { decorateLoginUrl, fetchAuthState, runBuddyLoginFlow } from './buddy-oauth.js'
+import { claimCodeArtsDailyCheckin, fetchCodeArtsAccountInfoDetailed } from './codearts-credits.js'
+import { PROVIDER as CODEARTS_PROVIDER } from './llm-adapter.js'
+import { buddyExpiringWindowDays } from './buddy-balance-rank.js'
+import type { CodeArtsCredential, BuddyCredential } from './types.js'
 import { LOOMY_TASK_POINTS, LOOMY_TASK_TITLES } from './loomy-onboarding.js'
 import { LOBSTERAI } from './lobsterai-product.js'
 import { QODER, QODER_CN, type QoderProduct } from './qoder-product.js'
@@ -91,7 +100,10 @@ import {
   type ClineCredential,
 } from './cline.js'
 import {
+  claimDailyCheckin as claimBuddyDailyCheckin,
   claimUnitOf,
+  fetchCheckinStatus as fetchBuddyCheckinStatus,
+  fetchCreditBalance as fetchBuddyCreditBalance,
   type CheckinStatus,
   type ClaimOutcome,
   type CreditBalance,
@@ -121,9 +133,7 @@ import {
   retestAllAccounts,
 } from './account-probe.js'
 import { exportBackup, importBackup } from './backup.js'
-import { handleOpencodeRpc } from './opencode-rpc.js'
 import { clearDeadModels, deadModelIdsFor } from './dead-model-store.js'
-import { OPENCODE } from './opencode-product.js'
 import type {
   ProviderAccountEntry,
   RpcBackupExportResponse,
@@ -271,6 +281,30 @@ export function normalizeZcodeLoginProvider(raw: string | undefined): ZcodeLogin
     }
   }
   return ZCODE_LOGIN_PROVIDER
+}
+
+/** 解析 WorkBuddy 系凭据 JSON；解析失败返回 undefined。 */
+function parseBuddyCredential(raw: string): BuddyCredential | undefined {
+  try {
+    const parsed = JSON.parse(raw) as BuddyCredential
+    return typeof parsed === 'object' && parsed !== null && typeof parsed.access_token === 'string'
+      ? parsed
+      : undefined
+  } catch {
+    return undefined
+  }
+}
+
+/** 解析 CodeArts 凭据 JSON；解析失败返回 undefined。 */
+function parseCodeArtsCredential(raw: string): CodeArtsCredential | undefined {
+  try {
+    const parsed = JSON.parse(raw) as CodeArtsCredential
+    return typeof parsed === 'object' && parsed !== null && typeof parsed.access_key_id === 'string'
+      ? parsed
+      : undefined
+  } catch {
+    return undefined
+  }
 }
 
 /** 解析 LobsterAI 凭据 JSON；解析失败返回 undefined。 */
@@ -727,7 +761,6 @@ function providerIdsOf(
 
 /** RPC 的可选配置；追加字段以兼容现有 provider / modelAdapters 的位置参数调用。 */
 export interface ChannelPackRpcConfig {
-  disableOpencode?: boolean
   /**
    * 渠道出网实现（`src/index.ts` 里的 `network.fetch`）。
    *
@@ -769,6 +802,15 @@ export function registerChannelPackRpc(
    */
   gemini: GeminiAuth,
   /**
+   * 新加入的 provider 实例一律**追加**在末尾（`gemini` 之后、`modelAdapters`
+   * 之前）：本仓库全部 `registerChannelPackRpc` 调用点都是**位置传参**。
+   */
+  codearts: CodeArtsAuth,
+  /** WorkBuddy 国内站（腾讯 CodeBuddy 系）实例。 */
+  buddy: BuddyAuth,
+  /** WorkBuddy 国际版实例（与 `buddy` 同类、不同 product）。 */
+  workbuddy: BuddyAuth,
+  /**
    * provider → 适配器实例（可选）。
    *
    * 用于「显示列表」拿到**不受用户黑名单影响**的全量目录（`listAllModels`），
@@ -780,7 +822,7 @@ export function registerChannelPackRpc(
 ): void {
   ctx.inject(['connection'], (connectionCtx) => {
     registerChannelPackEndpoints(
-      connectionCtx as Context, pool, lobsterai,
+      connectionCtx as Context, pool, codearts, buddy, workbuddy, lobsterai,
       qoder, qoderCn, trae, cline, loomy, raccoon, minimax, zcode, gemini, modelAdapters, config,
     )
   })
@@ -881,6 +923,9 @@ async function fullCatalogIds(
 function registerChannelPackEndpoints(
   ctx: Context,
   pool: AccountPool,
+  codearts: CodeArtsAuth,
+  buddy: BuddyAuth,
+  workbuddy: BuddyAuth,
   lobsterai: LobsteraiAuth,
   qoder: QoderAuth,
   qoderCn: QoderAuth,
@@ -1253,17 +1298,9 @@ function registerChannelPackEndpoints(
   /**
    * 分发端点方法到对应的处理器。
    *
-   * ⚠️ **opencode 的方法在此之前先试一次**（2026-10-02 修）。
-   *
-   * 背景：`opencode-rpc.ts` 曾自己调 `rpc.register('channel-pack', …)`，以为能与
-   * 本文件的 handler 并存。真机报障「添加失败：unknown method:
-   * opencode.addAnonymous」—— Channel Pack **只有这一条通道**（本函数的
-   * `connection.fetch.register`），它的 `switch` 穷举所有方法，
-   * `default` 直接回 `unknown method` 且不让路。
-   *
-   * ⚠️ 顺序很重要：必须放在 `switch` **之前**、且 `handleOpencodeRpc` 对不认识
-   * 的方法返回 `undefined` —— 否则 opencode 的方法名永远落不到这里，
-   * 反过来（switch 先匹配）又会被别的 provider 的 case 误吞。
+   * 入口先按 `isSupportedProvider` 拒绝退役 provider（旧客户端仍可能携带
+   * 退役 provider 或历史账号 id），再穷举 `switch`；`default` 回
+   * `unknown method` 且不让路 —— Channel Pack 只有这一条通道。
    */
   async function handleMethod(method: string, payload: unknown, signal?: AbortSignal): Promise<unknown> {
     // 旧客户端仍可能携带退役 provider 或历史账号 id。拒绝调用但不删除数据。
@@ -1272,13 +1309,6 @@ function registerChannelPackEndpoints(
     const account = typeof request?.accountId === 'string' ? pool.findAccount(request.accountId) : undefined
     if ((request?.provider !== undefined && !isSupportedProvider(request.provider)) || (account !== undefined && !isSupportedProvider(account.provider))) {
       return { ok: false, error: { code: 'provider-unsupported', message: '不支持此渠道。' } }
-    }
-    if (method.startsWith('opencode.')) {
-      if (config.disableOpencode === true) {
-        return { ok: false, error: { code: 'provider-disabled', message: 'OpenCode account integration is disabled in this host' } }
-      }
-      const handled = await handleOpencodeRpc(ctx, pool, method, payload)
-      if (handled !== undefined) return handled
     }
     switch (method) {
       case 'account.list': {
@@ -1290,13 +1320,83 @@ function registerChannelPackEndpoints(
       case 'account.create': {
         const req = payload as RpcCreateAccountRequest
         const { provider } = req
-        if (provider === 'opencode' && config.disableOpencode === true) {
-          return { ok: false, error: { code: 'provider-disabled', message: 'OpenCode account integration is disabled in this host' } }
-        }
         const id = `${provider}-${shortId()}`
         const suffix = shortId().toUpperCase()
         const refName = `${provider.toUpperCase()}_ACCOUNT_${suffix}`
-if (provider === LOBSTERAI.id) {
+        // ===== WorkBuddy（腾讯 CodeBuddy 系）=====
+        //
+        // 国内站与国际版走同一套 external-link-v2 流程：先取 auth state，再把
+        // 轮询放在后台，**立刻**返回 loginUrl（前端拿到即 window.open）。
+        const product = productById(provider)
+        if (product !== undefined) {
+          let state: string
+          let authUrl: string
+          try {
+            const authState = await fetchAuthState(undefined, undefined, product)
+            state = authState.state
+            authUrl = decorateLoginUrl(authState.authUrl, product)
+          } catch (error) {
+            const reason = error instanceof Error ? error.message : String(error)
+            throw new Error(`无法获取 ${product.displayName} 登录地址（Host 网络请求失败）：${reason}`)
+          }
+          const ref = credentialRef(refName)
+          await pool.addAccount({
+            id,
+            provider: product.id,
+            nickname: id,
+            enabled: true,
+            credentialRef: refName,
+            refreshable: false,
+            createdAt: Date.now(),
+          })
+          runBuddyLoginFlow({ openBrowser: () => {}, state, product }).then(async (flow) => {
+            await ctx.credentials.set(ref, flow.access)
+            // 登录成功即武装该产品实例的静默续期调度。
+            ;(product.id === CODEBUDDY.id ? buddy : workbuddy).scheduleRefresh()
+            const credential = parseBuddyCredential(flow.access)
+            const nickname = credential?.nickname ?? ''
+            await pool.updateAccount(id, {
+              nickname: nickname.length > 0 ? nickname : id,
+              // 腾讯的 expires_at 是字符串形式的毫秒时间戳，必须用
+              // credentialExpiresAtMs 解析（Date.parse 对纯数字串会得到 NaN）。
+              expiresAt: credential !== undefined ? buddyCredentialExpiresAtMs(credential) : undefined,
+              refreshable: Boolean(credential?.refresh_token),
+            })
+          }).catch((error: unknown) => {
+            ctx.logger.warn(`[channel-pack] background ${product.id} login failed for ${id}: ${String(error)}`)
+            void pool.removeAccount(id).catch(() => {})
+          })
+          return { ok: true, value: { accountId: id, loginUrl: authUrl } }
+        }
+        // ===== CodeArts（华为云）=====
+        if (provider === CODEARTS_PROVIDER) {
+          const started = await codearts.startLogin({ refName })
+          await pool.addAccount({
+            id,
+            provider: CODEARTS_PROVIDER,
+            nickname: id,
+            enabled: true,
+            credentialRef: refName,
+            refreshable: false,
+            createdAt: Date.now(),
+          })
+          started.result.then(async (loginResult) => {
+            const credential = parseCodeArtsCredential(loginResult.access)
+            const userName = credential?.user_name ?? ''
+            await pool.updateAccount(id, {
+              nickname: userName.length > 0 ? userName : id,
+              expiresAt: credential?.expires_at !== undefined
+                ? (Number.isNaN(Date.parse(credential.expires_at)) ? undefined : Date.parse(credential.expires_at))
+                : undefined,
+              refreshable: Boolean(credential?.refresh_token),
+            })
+          }).catch((error: unknown) => {
+            ctx.logger.warn(`[channel-pack] background codearts login failed for ${id}: ${String(error)}`)
+            void pool.removeAccount(id).catch(() => {})
+          })
+          return { ok: true, value: { accountId: id, loginUrl: started.loginUrl } }
+        }
+        if (provider === LOBSTERAI.id) {
 
           const started = await lobsterai.startLogin({ refName })
           await pool.addAccount({
@@ -1883,6 +1983,19 @@ if (provider === LOBSTERAI.id) {
               // ⚠️ Google 会**轮换 refresh_token**，`GeminiAuth` 内部已回写新值。
               await gemini.refreshAccountCredential(entry.credentialRef, pool, entry.id)
               break
+            case CODEARTS_PROVIDER:
+              // CodeArts **有** refresh 端点（OAuth refresh_token + DPoP），是真续期。
+              // ⚠️ 必须传 pool + entry.id —— 续期后要把新的 `expiresAt` 写回账号池。
+              await codearts.refreshAccountCredential(entry.credentialRef, pool, entry.id)
+              break
+            case CODEBUDDY.id:
+              // WorkBuddy 国内站：refresh_token 轮换，属真续期（见 BuddyAuth）。
+              await buddy.refreshAccountCredential(entry.credentialRef, pool, entry.id)
+              break
+            case WORKBUDDY.id:
+              // WorkBuddy 国际版：与国内站同协议、不同产品实例。
+              await workbuddy.refreshAccountCredential(entry.credentialRef, pool, entry.id)
+              break
             default:
               throw new Error(`Unknown provider: ${entry.provider}`)
           }
@@ -1909,8 +2022,8 @@ if (provider === LOBSTERAI.id) {
            * ## 为什么 `ok:false` 不会打破仓库内任何调用方
            * `account.refresh` **全仓库零调用方**：面板 `plugin-src/client/channel-pack.js`
            * 的 42 处 `rpcCall(` 里没有它（账号卡片的按钮是 测试/重测/重置/停用/代理/
-           * 指纹/删除，**没有「刷新」**）；另两处 `rpcCall(变量)` 的实参经追溯只有
-           * `opencode.*` 四个方法。它从来就是给仓库外脚本/手工 RPC 用的端点。
+           * 指纹/删除，**没有「刷新」**）；另两处 `rpcCall(变量)` 的实参经追溯
+           * 全部落在现役 provider 的端点上。它从来就是给仓库外脚本/手工 RPC 用的端点。
            * ⇒ 这是**对外部调用方的破坏性契约变更**：原先误判的调用方会从「静默错」
            * 变成 `unwrapRpcResult` 抛错，属预期的「提前炸」。成功路径仍是
            * `ok:true + value.success:true`，未变。
@@ -2316,6 +2429,17 @@ if (provider === LOBSTERAI.id) {
       // 各渠道显式分派协议，未知或退役渠道不调用任何默认端点。
       case 'credits.status': {
         const req = payload as RpcCreditsStatusRequest
+        if (req.provider === CODEARTS_PROVIDER) {
+          // CodeArts 有签到活动，但没有「签到状态」端点（状态只能从活动列表推断），
+          // 故如实返回 null，由 claimAll 内部处理幂等。
+          const accounts = await pool.listAccounts(req.provider)
+          return {
+            ok: true,
+            value: {
+              accounts: accounts.map((entry) => ({ accountId: entry.id, nickname: entry.nickname, status: null })),
+            } satisfies RpcCreditsStatusResponse,
+          }
+        }
         if (req.provider === LOBSTERAI.id) {
           // LobsterAI 没有独立的「签到状态」端点：活动状态要经
 
@@ -2383,7 +2507,19 @@ if (provider === LOBSTERAI.id) {
           )
           return { ok: true, value: { accounts: value } satisfies RpcCreditsStatusResponse }
         }
-        return { ok: false, error: { code: 'bad-request', message: `unsupported provider: ${req.provider}` } }
+        // ⚠️ 只有 WorkBuddy 系能经 `productById()` 解析出产品配置；其余
+        // provider **必须各自提前分支**，否则会落到下面的 bad-request。
+        const product = productById(req.provider)
+        if (product === undefined) {
+          return { ok: false, error: { code: 'bad-request', message: `unsupported provider: ${req.provider}` } }
+        }
+        const accounts = await pool.listAccounts(req.provider)
+        const results = await collectCreditsStatus<BuddyCredential, BuddyProduct>(accounts, product, {
+          resolve: (ref) => ctx.credentials.resolve(ref),
+          fetchStatus: (credential, prod) => fetchBuddyCheckinStatus(credential, prod),
+          warn: (msg) => ctx.logger?.warn?.(msg),
+        })
+        return { ok: true, value: { accounts: results } satisfies RpcCreditsStatusResponse }
       }
 
       // 一键领取：逐账号顺序执行（并发易触发风控），单个账号失败不中断整体。
@@ -2401,6 +2537,17 @@ if (provider === LOBSTERAI.id) {
           const value = await collectClaimResults<QoderCredential, undefined>(accounts, undefined, {
             resolve: (ref) => ctx.credentials.resolve(ref),
             claim: (credential) => claimQoderDailyCheckin(credential, product),
+            precheckStatus: false,
+            warn: (msg) => ctx.logger?.warn?.(msg),
+          })
+          return { ok: true, value: value satisfies RpcCreditsClaimAllResponse }
+        }
+        if (req.provider === CODEARTS_PROVIDER) {
+          // CodeArts 的领取流程自带活动列表查询（findDailyCheckinActivity → claim），
+          // 故 precheckStatus: false 跳过外部那次状态检查。
+          const value = await collectClaimResults<CodeArtsCredential, undefined>(accounts, undefined, {
+            resolve: (ref) => ctx.credentials.resolve(ref),
+            claim: (credential) => claimCodeArtsDailyCheckin(credential),
             precheckStatus: false,
             warn: (msg) => ctx.logger?.warn?.(msg),
           })
@@ -2497,6 +2644,17 @@ if (provider === LOBSTERAI.id) {
             },
           }
         }
+        if (req.provider === WORKBUDDY.id) {
+          // 国际版内核里连签到端点都不存在（实测扫描无 daily-checkin 字面量），
+          // 属于真实的功能缺失，不是参数/凭据问题。
+          return {
+            ok: false,
+            error: {
+              code: 'bad-request',
+              message: 'WorkBuddy 国际版不支持每日签到（其后端没有签到接口）',
+            },
+          }
+        }
         if (req.provider === RACCOON.id) {
           // raccoon **没有签到端点**：每日 300 积分由服务端按日自动发放
           //（账单里的 `daily_grant`，实测注册后 1 分钟即到账），
@@ -2590,7 +2748,18 @@ if (provider === LOBSTERAI.id) {
             value: { results, summary: computeClaimSummary(outcomes) } satisfies RpcCreditsClaimAllResponse,
           }
         }
-        return { ok: false, error: { code: 'bad-request', message: `unsupported provider: ${req.provider}` } }
+        // WorkBuddy 国内站（国际版已在上面显式拒绝）：签到协议见 credits.ts。
+        const claimProduct = productById(req.provider)
+        if (claimProduct === undefined) {
+          return { ok: false, error: { code: 'bad-request', message: `unsupported provider: ${req.provider}` } }
+        }
+        const claimValue = await collectClaimResults<BuddyCredential, BuddyProduct>(accounts, claimProduct, {
+          resolve: (ref) => ctx.credentials.resolve(ref),
+          fetchStatus: (credential, prod) => fetchBuddyCheckinStatus(credential, prod),
+          claim: (credential, prod) => claimBuddyDailyCheckin(credential, prod),
+          warn: (msg) => ctx.logger?.warn?.(msg),
+        })
+        return { ok: true, value: claimValue satisfies RpcCreditsClaimAllResponse }
       }
 
       // 积分余额（Credits Balance）：逐账号顺序查询。
@@ -2601,6 +2770,29 @@ if (provider === LOBSTERAI.id) {
       case 'credits.balances': {
         const req = payload as RpcCreditsBalancesRequest
         const accounts = await pool.listAccounts(req.provider)
+        if (req.provider === CODEARTS_PROVIDER) {
+          // CodeArts 的余额不是「积分包」端点，而是账户信息里的 `metrics`，
+          // 且必须区分积分/Token 计费账户 —— 用带原因的 detailed 版本，
+          // 让卡片显示「为什么查不到」而不是 0。
+          const values = await collectCreditBalances<CodeArtsCredential, undefined>(accounts, undefined, {
+            resolve: (ref) => ctx.credentials.resolve(ref),
+            fetchBalanceDetailed: async (credential) => {
+              const result = await fetchCodeArtsAccountInfoDetailed(credential)
+              if (!result.ok) return { balance: null, error: `账户信息查询失败：${result.message}` }
+              const info = result.info
+              if (!info.isCreditPackage) {
+                return {
+                  balance: null,
+                  error: info.isTokenPackage ? 'Token 计费账户，无积分余额' : '非积分计费账户，无积分余额',
+                }
+              }
+              if (info.credit === undefined) return { balance: null, error: '未返回积分数据' }
+              return { balance: info.credit }
+            },
+            warn: (msg) => ctx.logger?.warn?.(msg),
+          })
+          return { ok: true, value: { accounts: values } satisfies RpcCreditsBalancesResponse }
+        }
         if (req.provider === LOBSTERAI.id) {
           const values = await collectCreditBalances<LobsteraiCredential, typeof LOBSTERAI>(accounts, LOBSTERAI, {
             resolve: (ref) => ctx.credentials.resolve(ref),
@@ -2654,68 +2846,6 @@ if (provider === LOBSTERAI.id) {
               ...balance === null ? { error: '积分查询失败（凭据失效或响应异常）' } : {},
             })
           }
-          return { ok: true, value: { accounts: values } satisfies RpcCreditsBalancesResponse }
-        }
-        if (req.provider === OPENCODE.id) {
-          // ⚠️⚠️ **这里不查远端余额**（设计决定，2026-10-02，与用户确认走「限额状态」路 A）。
-          //
-          // ## 为什么
-          //
-          // OpenCode Zen **没有公开的余额查询端点**：实测 `/zen/v1/` 下的
-          // `balance` / `credits` / `usage` / `billing` / `quota` / `limits` /
-          // `subscription` / `workspace` 等 15 个候选路径**全部 404**
-          // （返回官网页面 HTML，不是 API 的 JSON 404）。
-          // 它确实有额度概念（余额耗尽回 `402 Insufficient account funds`），
-          // 但那个数字只在控制台网页里看，没有 API 可查。
-          //
-          // ⇒ 徽标展示**我们真正测得到的东西**：每个通道（账号槽 / 匿名通道）
-          // 当前是否可用、是否处于限额冷却。数据全部来自**本地状态**
-          // （账号池的 `modelRateLimits` 与 `enabled`），**零网络请求**。
-          //
-          // ## 语义映射（不伪装成「余额」）
-          //
-          // `CreditBalance.total` 在此表示「**当前可用通道数**」，单位固定
-          // 「通道」；限额中的通道数放进 `expiredTotal`，面板据此显示
-          // 「另有 N 限额中」——与其它 provider 的「已失效资源包」口径一致，
-          // 徽标的 UI 逻辑不用改。
-          const values = accounts.map((account) => {
-            const now = Date.now()
-            const limits = Object.entries(account.modelRateLimits ?? {})
-            const limitedUntil = limits.reduce((max, [, resetAt]) => Math.max(max, Number(resetAt) || 0), 0)
-            // 只数**尚未到期**的限额（已过期的交给 sweepExpiredRateLimits 清理）。
-            const limitedModels = limits.filter(([, resetAt]) => Number(resetAt) > now).length
-            const available = account.enabled && limitedUntil <= now ? 1 : 0
-            // ⚠️ `CreditPackage` 的必填字段对 opencode 大多**无意义**
-            // （remaining/used/cycle* 都是「资源包计费周期」的概念，
-            // 而我们表达的是「通道是否可用」）。按类型要求填中性值，
-            // 徽标 UI 实际只读 `unit` / `total` / `active`（见 badge-model.js
-            // 的 creditGroupsOf），故这些字段不会出现在展示里。
-            const balance: CreditBalance = {
-              total: available,
-              packages: [{
-                name: limitedModels > 0 ? `${limitedModels} 个模型限额中` : '可用通道',
-                unit: '通道',
-                remaining: available,
-                total: available,
-                used: 0,
-                active: true,
-                cycleStartTime: '',
-                cycleEndTime: '',
-                expiredTime: '',
-              }],
-              expiredTotal: account.enabled && limitedUntil > now ? 1 : 0,
-            }
-            return {
-              accountId: account.id,
-              nickname: account.nickname,
-              balance,
-              ...(!account.enabled
-                ? { error: '已停用' }
-                : limitedUntil > now
-                  ? { error: `限额中，${new Date(limitedUntil).toLocaleString('zh-CN')} 恢复` }
-                  : {}),
-            }
-          })
           return { ok: true, value: { accounts: values } satisfies RpcCreditsBalancesResponse }
         }
         if (req.provider === TRAE.id) {
@@ -2979,7 +3109,24 @@ if (provider === LOBSTERAI.id) {
           }
           return { ok: true, value: { accounts: values } satisfies RpcCreditsBalancesResponse }
         }
-        return { ok: false, error: { code: 'bad-request', message: `unsupported provider: ${req.provider}` } }
+        // WorkBuddy 系（国内站 / 国际版）：`get-user-resource` 两个产品通用，
+        // 故这里也回传窗口天数，供面板按「长期 / 临时」区分资源包。
+        const balanceProduct = productById(req.provider)
+        if (balanceProduct === undefined) {
+          return { ok: false, error: { code: 'bad-request', message: `unsupported provider: ${req.provider}` } }
+        }
+        const balanceValues = await collectCreditBalances<BuddyCredential, BuddyProduct>(accounts, balanceProduct, {
+          resolve: (ref) => ctx.credentials.resolve(ref),
+          fetchBalance: (credential, product) => fetchBuddyCreditBalance(credential, product),
+          warn: (msg) => ctx.logger?.warn?.(msg),
+        })
+        return {
+          ok: true,
+          value: {
+            accounts: balanceValues,
+            windowDays: buddyExpiringWindowDays(),
+          } satisfies RpcCreditsBalancesResponse,
+        }
       }
 
       // ── Cline「订阅额度」：官方额度窗口 + 请求记录 ──

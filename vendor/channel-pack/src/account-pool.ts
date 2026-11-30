@@ -1,6 +1,7 @@
 import { Context } from '@deepseek-ai/cordis'
 import { credentialRef } from '@deepseek-ai/dsh-credentials'
 import type { StoredTokenCredential } from './credential-expiry.js'
+import type { BuddyProduct } from './product.js'
 import { createChannelPackStore, mergeLegacyLoomyLock, sanitizeAccounts, sanitizeDisabledModels, sanitizePermanentLocks } from './channel-pack-store.js'
 import type { ChannelPackStore, ChannelPackState, ModelDisableMap, PermanentLockMap } from './channel-pack-store.js'
 import { createPermanentLockStore } from './permanent-lock-store.js'
@@ -637,6 +638,39 @@ export class AccountPool {
     return this.readAccounts()
   }
 
+  /**
+   * 删除某个产品下「凭据域名与产品端点不一致」的历史账号。
+   *
+   * 用于产品端点变更后的数据清理（WorkBuddy 从中国版改成国际版时，旧账号的
+   * `credential.domain` 仍指向旧域名，复用它们必然认证失败）。判据只看凭据里
+   * 显式记录的 `domain`：缺失或无法解析时**保守保留**，交给正常报错路径处理。
+   *
+   * @returns 被删除的账号 id 列表（供调用方记日志）。
+   */
+  async pruneAccountsWithForeignDomain(product: BuddyProduct): Promise<string[]> {
+    const removed: string[] = []
+    for (const entry of this.readAccounts()) {
+      if (entry.provider !== product.id) continue
+      let domain = ''
+      try {
+        const resolved = await this.ctx.credentials.resolve(credentialRef(entry.credentialRef))
+        if (resolved === undefined) continue
+        const parsed = JSON.parse(resolved.value) as { domain?: unknown }
+        domain = typeof parsed.domain === 'string' ? parsed.domain : ''
+      } catch {
+        // 凭据缺失或损坏：留给「凭据未配置」的正常报错路径处理，这里不删
+        continue
+      }
+      // domain 为空表示历史凭据未记录域名，无法判定，保守保留。
+      if (domain.length === 0) continue
+      if (domain !== product.apiDomain) {
+        await this.removeAccount(entry.id)
+        removed.push(entry.id)
+      }
+    }
+    return removed
+  }
+
   /** 添加新账号（登录成功后调用） */
   async addAccount(entry: ProviderAccountEntry): Promise<void> {
     const accounts = [...this.readAccounts(), entry]
@@ -1090,74 +1124,6 @@ export class AccountPool {
   traeCheckinDeviceGenerationFor(accountId: string): number {
     const entry = this.readAccounts().find(a => a.id === accountId)
     const value = entry?.traeCheckinDeviceGeneration
-    return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : 0
-  }
-
-  /**
-   * 设置/清除某 opencode 账号的出口代理。
-   *
-   * ⚠️ **空串是合法输入**（用户显式清除代理 → 回到「与其它无代理账号共享
-   * 本机出口」），故这里**不能**用 `if (!proxy) return` 早退，否则「清除」
-   * 按钮点了会静默无效。清除时**删键**而不是写空串，避免下游把空串误当成
-   * 「配了一个空地址」。
-   *
-   * 与 `updateModelRateLimit` 同款：在**最新快照**上做局部合并后整体写回，
-   * 避免与并发的账号操作互相覆盖。
-   */
-  async setOpencodeProxy(accountId: string, proxy: string): Promise<void> {
-    const accounts = this.readAccounts()
-    const idx = accounts.findIndex(a => a.id === accountId)
-    if (idx === -1) {
-      this.ctx.logger?.warn?.(
-        `[channel-pack] setOpencodeProxy: 账号 ${accountId} 不在账号列表中`,
-      )
-      return
-    }
-    const next = [...accounts]
-    const entry = { ...next[idx]! }
-    if (proxy.trim().length === 0) delete entry.opencodeProxy
-    else entry.opencodeProxy = proxy
-    next[idx] = entry
-    await this.writeAccounts(next)
-    this.ctx.logger?.info?.(
-      `[channel-pack] 账号 ${accountId} 代理 → ${proxy.trim().length === 0 ? '直连' : proxy}`,
-    )
-  }
-
-  /** 读取某 opencode 账号的代理（未设置时为空串）。 */
-  opencodeProxyFor(accountId: string): string {
-    const entry = this.readAccounts().find(a => a.id === accountId)
-    return entry?.opencodeProxy ?? ''
-  }
-
-  /**
-   * 记录 opencode 指纹轮换代次。
-   *
-   * ⚠️ 只接受**比现值更大**的代次：乱序/重复回调把代次写回小值会让用户
-   * 以为已轮换、实际指纹没换（TRAE 同款判据，见 `updateTraeCheckinDeviceGeneration`）。
-   */
-  async updateOpencodeFingerprintGeneration(accountId: string, generation: number): Promise<void> {
-    if (!Number.isFinite(generation) || generation <= 0) return
-    const accounts = this.readAccounts()
-    const idx = accounts.findIndex(a => a.id === accountId)
-    if (idx === -1) {
-      this.ctx.logger?.warn?.(
-        `[channel-pack] updateOpencodeFingerprintGeneration: 账号 ${accountId} 不在账号列表中`,
-      )
-      return
-    }
-    const current = accounts[idx]!.opencodeFingerprintGeneration ?? 0
-    if (generation <= current) return
-    const next = [...accounts]
-    next[idx] = { ...next[idx]!, opencodeFingerprintGeneration: generation }
-    await this.writeAccounts(next)
-    this.ctx.logger?.info?.(`[channel-pack] 账号 ${accountId} 指纹代次 → ${generation}`)
-  }
-
-  /** 读取 opencode 指纹代次（未设置时为 0）。 */
-  opencodeFingerprintGenerationFor(accountId: string): number {
-    const entry = this.readAccounts().find(a => a.id === accountId)
-    const value = entry?.opencodeFingerprintGeneration
     return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : 0
   }
 

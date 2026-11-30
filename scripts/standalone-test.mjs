@@ -22,7 +22,6 @@ let holdListing
 let signalListingStarted
 let listingStarted
 let turns = []
-const anonymousRequests = []
 let throttleTurns = false
 const frames = text => [
   `data: ${JSON.stringify({ choices: [{ index: 0, delta: { content: text } }] })}\n\n`,
@@ -33,31 +32,6 @@ const upstream = http.createServer((req, res) => {
   const chunks = []
   req.on('data', chunk => chunks.push(chunk))
   req.on('end', () => {
-    // The 2.1 client groups /inference routes by provider family
-    // (/inference/openai/v1/...), so the fingerprint mock matches the origin prefix.
-    if (req.url.startsWith('/inference/')) {
-      anonymousRequests.push({ method: req.method, headers: req.headers })
-      // v2 指纹：上游只认 `opencode/<channel>/<version>/<client>` 这一整串。
-      // 旧实现模拟的是「按名字拒掉独立服务的归属 UA」，那条规则属于 v1；
-      // v2 反过来 —— 拼接了归属的串不再是 v2 客户端，同样被拒。
-      if (req.method === 'POST' && !/^opencode\/[a-z0-9-]+\/\d+\.\d+\.\d+\/[a-z0-9-]+$/i.test(req.headers['user-agent'] ?? '')) {
-        res.writeHead(403, { 'content-type': 'application/json' })
-        res.end(JSON.stringify({ error: { name: 'FreeTierError', message: 'OpenCode free tier client rejected' } }))
-        return
-      }
-    }
-    if (req.method === 'GET' && req.url === '/inference/v1/models') {
-      listingCalls++
-      signalListingStarted?.()
-      const respond = () => {
-        if (res.destroyed) return
-        res.writeHead(200, { 'content-type': 'application/json' })
-        res.end(JSON.stringify({ data: [{ id: model }] }))
-      }
-      if (holdListing) void holdListing.then(respond)
-      else respond()
-      return
-    }
     if (req.method === 'GET' && req.url === '/models') {
       res.writeHead(404, { 'content-type': 'application/json' })
       res.end(JSON.stringify({ error: { message: 'not found' } }))
@@ -76,7 +50,6 @@ const upstream = http.createServer((req, res) => {
 })
 await new Promise(resolve => upstream.listen(0, '127.0.0.1', resolve))
 const base = `http://127.0.0.1:${upstream.address().port}`
-process.env.OUR_FREE_MODEL_BASE = base
 
 const { startStandalone, resolveStandaloneDataDir } = await import('../packages/standalone/service.mjs')
 const { createRuntimeStores } = await import('../src/core/runtime.js')
@@ -237,8 +210,7 @@ try {
     assert.equal(responses.status, 200)
     assert.ok(JSON.stringify(body.output).includes('core-ok'))
   })
-  await check('聚合模型的请求直达配置的供应商，不再访问匿名网关', () => {
-    assert.equal(anonymousRequests.length, 0)
+  await check('聚合模型的请求直达配置的供应商', () => {
     assert.ok(turns.length >= 3)
     assert.equal(turns[0].model, 'deepseek-chat')
   })

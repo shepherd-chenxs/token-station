@@ -22,7 +22,6 @@ const sharedFactory = require => {
       zh: {
         'meta.title': 'Our Free Model',
         'meta.description': '在 DeepSeek Harness 内直连免密免费模型：清单随上游更新、地区可用性按需探测、思考强度真实生效，并附 Token 看板与 OpenAI 兼容转发端口。',
-        'ann.pitch': '你只需在 dsh 里装上这个插件，无需登录、注册、填 API Key 或任何其它操作，就能用上包括 Muse Spark 1.3、MiMo V2.6 在内的前沿模型——完全免费，不限量。',
         nav: 'Our Free Model',
         title: 'Our Free Model',
         refresh: '刷新清单',
@@ -41,7 +40,6 @@ const sharedFactory = require => {
         'state.listed': '已列出 · 未实测',
         'roster.selectable': '可选模型',
         'hint.listed': '来自渠道目录，未做逐模型推理测试；不代表对话或工具调用成功。',
-        'hint.region': '该模型按出口地区放行。开启网络代理后，插件会在下一次探测自动把它移入可用分组。',
         'hint.unknown': '尚未探测，默认保持可达。',
         'hint.hidden': '探测显示网关点名了它却不路由它，因此已从模型选择器中移除；某一次探测重新通过，它会自己回来。',
         'hint.sharedBudget': '该模型思考不可关闭：思考与可见回答共用同一份额度，档位越低留给正文的越少。',
@@ -88,10 +86,6 @@ const sharedFactory = require => {
         'perf.rateSub': '成功率排除业务拒绝，统计包含当前尚未结束的小时。',
         'perf.loading': '正在读取性能数据…',
         'perf.noSeries': '本站暂无该模型的逐小时数据。',
-        'tag.new': 'NEW',
-        'tag.newTitle': '新上线的模型，来自 OpenCode 免费车道。',
-        'tag.hot': '爆',
-        'tag.hotTitle': '当前最热门的免费模型之一。',
         'tag.fast': '高速',
         'tag.fastTitle': '响应快、吞吐高，适合长对话与连续调用。',
         'section.models': '模型清单',
@@ -102,35 +96,6 @@ const sharedFactory = require => {
         'section.forwardHint': '让其它本地工具用一个 base URL 调用这些模型。',
         'section.egress': '出口代理（订阅分流）',
         'section.egressHint': '把推理与探测请求从代理出口发出，缓解按 IP 的频率限制。',
-        'section.laneExits': '免费车道专属出口',
-        'section.laneExitsHint': '只让 OpenCode 免费车道走这些出口，其它流量不受影响。免费额度按出口 IP 计数——一个出口被限流时，车道会在同一回合里换下一个。',
-        'laneLock.title': '免费车道被本地锁住',
-        'laneLock.quota': '这个出口在 {since} 收到过一次 429，插件正在本地拒绝所有免费车道请求，直到 {until}。',
-        'laneLock.locked': '这个出口在 {since} 收到过一次客户端闸门拒绝（403），插件会一直本地拒绝，直到出口改变或你手动解除。',
-        'laneLock.stale': '上游可能早就恢复了。上面那次判定只代表当时那一刻——解除后下一回合会重新真实请求，若墙还在会立刻重新锁上，不会白烧配额。',
-        'laneLock.release': '解除车道锁定',
-        'laneLock.releasing': '解除中…',
-        'laneLock.released': '已解除。下一次请求会重新真实打向上游。',
-        'laneLock.failed': '解除失败：{message}',
-        'laneLock.hint': '这一层是本插件自己的保护，不是上游返回的错误。它存在的理由是：真的撞墙时不必每回合都等一轮超时。',
-        'laneExits.list': '出口地址（一行一条）',
-        'laneExits.placeholder': 'http://127.0.0.1:7890\nsocks5://127.0.0.1:1080\nhttp://127.0.0.1:7891#pool',
-        'laneExits.hint': '支持 http / https / socks5 / socks5h。地址后加 #pool（或前缀 pool+）表示轮换池端点：每次连接都换 IP，因此不会被冷却。留空则依次回落到全局出口、系统 HTTP(S)_PROXY、直连。',
-        'laneExits.maxTries': '每回合最多换几个出口',
-        'laneExits.maxTriesHint': '1–8。只在出口被限流（429）或 IP 被标记滥用（403）时才换——请求本身有问题时不会白跑其它出口。',
-        'laneExits.apply': '应用出口',
-        'laneExits.none': '未配置专属出口',
-        'laneExits.status': '状态',
-        'laneExits.ok': '可用',
-        'laneExits.cooling': '冷却中（{seconds}s）',
-        'laneExits.pool': '轮换池',
-        'laneExits.test': '测试',
-        'laneExits.testing': '测试中…',
-        'laneExits.testOk': '出口 IP：{ip}',
-        'laneExits.testFail': '测试失败：{message}',
-        'laneExits.clear': '清除冷却',
-        'laneExits.cleared': '已清除 {count} 个出口的冷却',
-        'laneExits.never': '地址按凭据对待：只存在本机设置里，面板不回显已保存的值，改动请整段重新粘贴。',
         'egress.enabled': '启用出口',
         'egress.modeSubscription': '订阅模式（本地 mihomo 自动测速分流）',
         'egress.url': '订阅 / 代理 URL',
@@ -146,7 +111,6 @@ const sharedFactory = require => {
         'egress.inactive': '未启用',
         'egress.outlet': '当前出口',
         'egress.node': '当前最佳节点',
-        'egress.latency': '访问 opencode',
         'egress.measuring': '测量中…',
         'egress.direct': '关闭时请求直连发出；订阅地址按密钥对待——只存在本机设置里，不随常规接口数据下发，仅点「显示」时读取，面板默认打码。',
         'egress.error': '出口启动失败：{message}',
@@ -224,7 +188,6 @@ const sharedFactory = require => {
         'forward.lanAlso': '其它地址：{list}',
         'pref.enabled': '启用免费模型',
         'pref.exposeRegion': '展示地区受限模型',
-        'pref.hideFreeModels': '隐藏匿名免费模型',
         'visibility.showModel': '在模型选择器中显示',
         'visibility.hidden': '已隐藏',
         'visibility.unlisted': '未公开模型',
@@ -241,34 +204,6 @@ const sharedFactory = require => {
         'bench.running': '测量中…',
         'bench.notSaved': '结果未能保存，请检查数据目录；刷新后可能丢失。',
         'bench.result': '文本响应通过 · 首帧 {ttft}ms · 输出 {tps} tok/s · 推理 {reasoning} tok',
-        'ann.preamble': '前言',
-        'ann.models': '模型清单',
-        'ann.newlane': '新模型上线',
-        'ann.steps': '使用步骤',
-        'ann.features': '功能介绍',
-        'ann.later': '稍后再说',
-        'ann.page': '第 {n} / {total} 页',
-        'ann.openSettings': '打开设置页',
-        'ann.p1': '免密：安装即可用，不需要注册、不需要填任何 API Key。',
-        'ann.p2': '清单跟随上游：模型集合、上下文长度与能力每次刷新都重新拉取。',
-        'ann.p3': '诚实的能力声明：探测不出来的能力不会显示，思考强度档位是真实生效的输出上限。',
-        'ann.n1': '两个新模型已上线，来自 OpenCode 免费车道：DeepSeek V4.1 Flash Free 与 GLM 5.3 Flash Free。',
-        'ann.n2': '它们排在模型页最前面，带红色 NEW / 爆 徽标和「高速」标签，一眼就能找到。',
-        'ann.n3': '两个模型都真实支持思考档位（低 / 高 / 最大），DeepSeek 还能关闭思考；档位直接下发到上游，不是提示词。',
-        'ann.s1': '在输入框的模型选择器里选 “Our Free Model” 分组下的任意模型。',
-        'ann.s2': '需要更强推理时点开 Effort 档位；它是真实下发的输出预算，不是提示词。',
-        'ann.s3': '想被其它本地工具调用：设置页 → 本地转发 → 启用，把 Base URL 和 Key 填进去。',
-        'ann.s4': '地区受限模型会在你切换网络出口后自动重新归类，无需手动操作。',
-        'ann.f1': '模型清单：可用性、上下文长度、是否支持视觉、是否可调思考。',
-        'ann.f2': 'Token 热力图与总量曲线，支持总计与按模型分别查看。',
-        'ann.f3': '输出速度（tok/s）与首字延迟（TTFT）逐次采样。',
-        'ann.f4': 'OpenAI 兼容转发端口 + 可生成的 API Key。',
-        'ann.f5': '全部数据留在本机，不上传任何遥测。',
-        'ann.updates': '公告与升级',
-        'ann.u1': '公告中心：仓库主人推送的新公告会实时到达，支持图文排版（HTML）。',
-        'ann.u2': '系统通知：开启后，新公告与插件更新会弹出系统级通知。',
-        'ann.u3': '应用内升级：自主管理的安装可在设置页升级；宿主管理的安装请通过原安装方式更新。',
-        'ann.u4': '自主管理的安装可尝试应用内升级与热重载；宿主管理的安装请通过原安装方式更新，按宿主提示重新加载。',
         'section.news': '公告中心',
         'section.newsHint': '公告由仓库主人推送，本页实时接收。',
         'section.upgrade': '插件升级',
@@ -333,20 +268,15 @@ const sharedFactory = require => {
         'toast.annTitle': '新公告',
         'toast.updateTitle': '插件可升级',
         'toast.updateBody': '发现新版本 {latest}（当前 {current}），可到设置页升级。',
-        'nav.tab.free': '免费模型',
         'nav.tab.channels': '免费账号渠道',
         'star.cta': '点个 Star',
         'star.title': '在 GitHub 上给本仓库点 Star',
-        'free.title': '免费模型',
-        'free.sub': '匿名免费模型统一展示：水位表示可选比例，实测状态单独显示。',
         'nav.tab.extensions': 'OFM 渠道扩展',
         'ext.title': 'OFM 渠道扩展',
-        'ext.bunMissing': 'Bun 未安装',
         'ext.changelog': '更新内容',
         'ext.viewSource': '查看源码',
         'ext.indexFresh': '签名索引生成于 {at}',
-        'ext.bunHint': 'OpenCode 免费车道推理需要本机 Bun：安装 Bun（bun.sh 或 npm i -g bun）后重启，或把可执行文件路径写入 OUR_FREE_MODEL_BUN。',
-        'ext.sub': '渠道与增强模块的市场：签名索引、沙箱运行、与本体解耦；装一个渠道，模型立即出现在免费页。',
+        'ext.sub': '渠道与增强模块的市场：签名索引、沙箱运行、与本体解耦；装一个渠道，模型立即出现在模型选择器里。',
         'ext.tabInstalled': '已安装',
         'ext.tabSecurity': '安全',
         'ext.install': '安装',
@@ -424,11 +354,6 @@ const sharedFactory = require => {
         'ext.importFail': '，{n} 个失败（可能已下架或不兼容）',
         'ext.importInvalid': '清单文件不是有效的 JSON，或没有可安装的扩展',
         'ext.shelfTitle': '迁移助手：清单只含 id、版本、启停与配置，密钥永不导出',
-        'free.tankLabel': '免费池可选占比',
-        'free.tankNote': '水位 = 未受限可选模型 / 总数（{selectable}/{total}）；未探测计为候选，不代表实测成功率。',
-        'free.tankEmpty': '免费池暂未发现模型。',
-        'free.statHint': '五格状态计数相加 = 匿名免费模型总数（{total}）；仅列出但未测试的模型计入「未探测」。',
-        'free.sources': '匿名免费 {anonymous}',
         'chan.title': '免费账号渠道',
         'chan.sub': '账号渠道',
         'chan.search': '搜索渠道、厂商或 ID',
@@ -595,7 +520,6 @@ const sharedFactory = require => {
         'gw.relayKey': '中继密钥',
         'gw.rotate': '轮换',
         'gw.relayNote': '中继只放行模型接口（/v1/*），并要求携带中继密钥；局域网绑定意味着同网段的设备都能访问到这个端口。',
-        'gw.freeLaneNote': '免费车道（Our Free Model）自己的转发端口在「免费模型」页的「本地转发」分区。',
         'chan.credits.left': '剩余积分',
         'chan.credits.tokens': '剩余 Token',
         'chan.credits.dollars': '剩余余额（USD）',
@@ -835,19 +759,17 @@ const sharedFactory = require => {
         'routing.deleteConfirm': '确认删除',
         'routing.deleteWarn': '删除后这个模型 ID 立即从清单消失，正在引用它的客户端会拿到 404。',
         'routing.enabled': '启用',
-        'routing.channel.free': '免费车道',
         'routing.channel.aggregate': '聚合',
         'routing.channel.combo': '链路',
         'gw.clientsTitle': '接入客户端',
-        'gw.clientsHint': '免费车道转发端口（在「免费模型」页的「本地转发」里开关）的接入配方：地址与 Key 按实际绑定的端口与真实密钥生成。',
+        'gw.clientsHint': '转发端口的接入配方：地址与 Key 按实际绑定的端口与真实密钥生成。',
         'gw.clientsOff': '转发端口未启用',
-        'gw.clientsOffHint': '先到「免费模型」页的「本地转发」打开端口，这里才会给出可用的地址与配方。',
+        'gw.clientsOffHint': '先在插件设置里打开本地转发端口，这里才会给出可用的地址与配方。',
         'gw.clientsModels': '可转发模型 {n} 个',
       },
       en: {
         'meta.title': 'Our Free Model',
         'meta.description': 'Free no-key models inside DeepSeek Harness: a roster that follows upstream, on-demand regional availability, genuinely enforced thinking levels, a token dashboard and an OpenAI-compatible local forward port.',
-        'ann.pitch': 'All you do is install this plugin in dsh — no login, no sign-up, no API key, no other step of any kind. The frontier models are simply there, Muse Spark 1.3 and MiMo V2.6 among them. Completely free, with no usage cap.',
         nav: 'Our Free Model',
         title: 'Our Free Model',
         refresh: 'Refresh roster',
@@ -866,7 +788,6 @@ const sharedFactory = require => {
         'state.listed': 'Listed · not tested',
         'roster.selectable': 'Selectable models',
         'hint.listed': 'Listed by the channel; inference has not been tested. This does not confirm chat or tool use.',
-        'hint.region': 'This model is gated by egress country. Once a proxy changes your egress, the next probe moves it into the available group by itself.',
         'hint.unknown': 'Not probed yet, so it stays reachable.',
         'hint.hidden': 'The gateway names it but refuses to route it, so it is out of the model picker. It returns by itself as soon as a probe gets through.',
         'hint.sharedBudget': 'Thinking cannot be switched off on this model, so thinking and the visible answer share one ceiling — a lower rung leaves the answer less room.',
@@ -913,10 +834,6 @@ const sharedFactory = require => {
         'perf.rateSub': 'Success rate excludes business rejections; the current unfinished hour is included.',
         'perf.loading': 'Reading performance data\u2026',
         'perf.noSeries': 'This site has no hourly data for this model.',
-        'tag.new': 'NEW',
-        'tag.newTitle': 'Just added: relayed from OpenCode’s free tier.',
-        'tag.hot': '爆',
-        'tag.hotTitle': 'One of the most requested free models right now.',
         'tag.fast': 'Fast',
         'tag.fastTitle': 'Quick first token and high throughput — good for long or back-to-back turns.',
         'section.models': 'Model roster',
@@ -927,35 +844,6 @@ const sharedFactory = require => {
         'section.forwardHint': 'Let other local tools reach these models through one base URL.',
         'section.egress': 'Egress outlet (subscription routing)',
         'section.egressHint': 'Send inference and probe traffic through a proxy outlet to ease per-IP rate limits.',
-        'section.laneExits': 'Free-lane exits',
-        'section.laneExitsHint': 'Route only the OpenCode free lane through these exits; everything else is unaffected. The free allowance is counted per exit IP, so when one is rate-limited the lane moves to the next within the same turn.',
-        'laneLock.title': 'The free lane is held shut locally',
-        'laneLock.quota': 'This exit answered one 429 at {since}, so the plugin is refusing free-lane requests locally until {until}.',
-        'laneLock.locked': 'This exit answered one client-gate refusal (403) at {since}, so the plugin keeps refusing locally until the exit changes or you release it.',
-        'laneLock.stale': 'The upstream may well have recovered already. That verdict describes one moment; releasing sends the next turn upstream for real, and if the wall is still there it re-locks immediately at no quota cost.',
-        'laneLock.release': 'Release the lane lock',
-        'laneLock.releasing': 'Releasing…',
-        'laneLock.released': 'Released. The next request goes upstream for real.',
-        'laneLock.failed': 'Release failed: {message}',
-        'laneLock.hint': 'This layer is the plugin\'s own protection, not an error the upstream returned. It exists so a real wall costs one timed-out turn instead of every turn.',
-        'laneExits.list': 'Exit addresses (one per line)',
-        'laneExits.placeholder': 'http://127.0.0.1:7890\nsocks5://127.0.0.1:1080\nhttp://127.0.0.1:7891#pool',
-        'laneExits.hint': 'Accepts http / https / socks5 / socks5h. Add #pool (or the pool+ prefix) to mark a rotating pool endpoint: every connection exits from a different IP, so it is never cooled. Leave empty to fall back to the global outlet, then the system HTTP(S)_PROXY, then direct.',
-        'laneExits.maxTries': 'Exits to try per turn',
-        'laneExits.maxTriesHint': '1–8. Another exit is only tried when one is rate-limited (429) or its IP is flagged for abuse (403) — a request-level failure does not spend the rest of the pool.',
-        'laneExits.apply': 'Apply exits',
-        'laneExits.none': 'No dedicated exit configured',
-        'laneExits.status': 'Status',
-        'laneExits.ok': 'available',
-        'laneExits.cooling': 'cooling down ({seconds}s)',
-        'laneExits.pool': 'rotating pool',
-        'laneExits.test': 'Test',
-        'laneExits.testing': 'testing…',
-        'laneExits.testOk': 'Exit IP: {ip}',
-        'laneExits.testFail': 'Test failed: {message}',
-        'laneExits.clear': 'Clear cooldowns',
-        'laneExits.cleared': 'Cleared the cooldown on {count} exit(s)',
-        'laneExits.never': 'An address is treated as a credential: it lives in this machine\'s settings only, the panel never echoes a saved value, and a change means pasting the whole list again.',
         'egress.enabled': 'Enable outlet',
         'egress.modeSubscription': 'Subscription mode (local mihomo picks the fastest node)',
         'egress.url': 'Subscription / proxy URL',
@@ -971,7 +859,6 @@ const sharedFactory = require => {
         'egress.inactive': 'Not enabled',
         'egress.outlet': 'Current outlet',
         'egress.node': 'Best node',
-        'egress.latency': 'opencode access',
         'egress.measuring': 'measuring…',
         'egress.direct': 'While off, requests go direct; the address is treated as a credential — kept in this machine\'s settings only, never sent down with the regular API payloads, readable only through the reveal button, masked here by default.',
         'egress.error': 'The outlet failed to start: {message}',
@@ -1049,7 +936,6 @@ const sharedFactory = require => {
         'forward.lanAlso': 'Also reachable at {list}',
         'pref.enabled': 'Enable free models',
         'pref.exposeRegion': 'Show region-limited models',
-        'pref.hideFreeModels': 'Hide anonymous free models',
         'visibility.showModel': 'Show in model picker',
         'visibility.hidden': 'Hidden',
         'visibility.unlisted': 'Unlisted models',
@@ -1066,34 +952,6 @@ const sharedFactory = require => {
         'bench.running': 'Measuring…',
         'bench.notSaved': 'The result could not be saved. Check the data directory; it may be lost after refresh.',
         'bench.result': 'Text response passed · first frame {ttft}ms · {tps} tok/s · {reasoning} reasoning tokens',
-        'ann.preamble': 'Preamble',
-        'ann.models': 'Model roster',
-        'ann.newlane': 'New models',
-        'ann.steps': 'How to use',
-        'ann.features': 'What it does',
-        'ann.later': 'Later',
-        'ann.page': 'Page {n} of {total}',
-        'ann.openSettings': 'Open settings',
-        'ann.p1': 'No credentials: install and use it — no sign-up, no API key to paste.',
-        'ann.p2': 'The roster follows upstream: models, context lengths and capabilities are re-fetched on every refresh.',
-        'ann.p3': 'Honest capability claims: anything a probe cannot confirm stays hidden, and each effort level is a real output budget.',
-        'ann.n1': 'Two new models are live from OpenCode’s free tier: DeepSeek V4.1 Flash Free and GLM 5.3 Flash Free.',
-        'ann.n2': 'They lead the models page, marked with a red NEW / 爆 badge and a “Fast” tag.',
-        'ann.n3': 'Both expose real thinking levels (Low / High / Max), and DeepSeek can also switch thinking off; the level goes to the upstream as-is, not as a prompt hint.',
-        'ann.s1': 'Pick any model under the “Our Free Model” group in the composer’s model selector.',
-        'ann.s2': 'For harder reasoning, open the Effort menu — it sends a real budget, not a prompt hint.',
-        'ann.s3': 'To serve other local tools: Settings → Local forward → enable, then copy the base URL and key.',
-        'ann.s4': 'Region-limited models reclassify themselves once your network egress changes.',
-        'ann.f1': 'Model roster: availability, context length, vision, tunable thinking.',
-        'ann.f2': 'Token heatmap and cumulative curve, per total or per model.',
-        'ann.f3': 'Per-call samples of output speed (tok/s) and time to first token.',
-        'ann.f4': 'OpenAI-compatible forward port with a generated API key.',
-        'ann.f5': 'Everything stays on this machine — no telemetry.',
-        'ann.updates': 'News & upgrades',
-        'ann.u1': 'Announcement center: pushes from the repository owner arrive live, with rich (HTML) layout.',
-        'ann.u2': 'OS notifications: once enabled, new announcements and plugin updates raise system-level toasts.',
-        'ann.u3': 'In-app upgrades: self-managed installs can update from settings; host-managed installs use their original installation method.',
-        'ann.u4': 'Self-managed installs can use in-app upgrades and hot reload. For host-managed installs, update through the original installation method and reload as instructed by the host.',
         'section.news': 'Announcement center',
         'section.newsHint': 'Published by the repository owner; this page receives them live.',
         'section.upgrade': 'Plugin upgrade',
@@ -1158,20 +1016,15 @@ const sharedFactory = require => {
         'toast.annTitle': 'New announcement',
         'toast.updateTitle': 'Plugin update available',
         'toast.updateBody': 'Version {latest} is out (installed {current}). Upgrade from the settings page.',
-        'nav.tab.free': 'Free models',
         'nav.tab.channels': 'Free account channels',
         'star.cta': 'Star',
         'star.title': 'Star this repository on GitHub',
-        'free.title': 'Free models',
-        'free.sub': 'Anonymous free models share this pool. Water shows the selectable share; measured availability is shown separately.',
         'nav.tab.extensions': 'OFM channel extensions',
         'ext.title': 'OFM channel extensions',
-        'ext.bunMissing': 'Bun not installed',
         'ext.changelog': "What's new",
         'ext.viewSource': 'View source',
         'ext.indexFresh': 'Signed index generated {at}',
-        'ext.bunHint': 'OpenCode free-lane inference needs a local Bun. Install Bun (bun.sh or npm i -g bun) and restart, or point OUR_FREE_MODEL_BUN at its executable.',
-        'ext.sub': 'A marketplace for channel and enhancement modules: signed index, sandboxed runs, decoupled from the core — install a channel and its models appear on the free page.',
+        'ext.sub': 'A marketplace for channel and enhancement modules: signed index, sandboxed runs, decoupled from the core — install a channel and its models appear in the model picker.',
         'ext.tabInstalled': 'Installed',
         'ext.tabSecurity': 'Safety',
         'ext.install': 'Install',
@@ -1249,11 +1102,6 @@ const sharedFactory = require => {
         'ext.importFail': ', {n} failed (delisted or incompatible)',
         'ext.importInvalid': 'The file is not valid JSON, or carries no installable extensions',
         'ext.shelfTitle': 'Migration: the list carries ids, versions, toggles and config — never secrets',
-        'free.tankLabel': 'Selectable free-pool models',
-        'free.tankNote': 'Water = unblocked candidates / total ({selectable}/{total}); untested models remain candidates, not verified successes.',
-        'free.tankEmpty': 'No models have been discovered in this free pool.',
-        'free.statHint': 'The five status counts add up to all anonymous free models ({total}); listed but untested models are counted as not probed.',
-        'free.sources': 'Anonymous free {anonymous}',
         'chan.title': 'Free account channels',
         'chan.sub': 'Account channels',
         'chan.search': 'Search channel, vendor or ID',
@@ -1420,7 +1268,6 @@ const sharedFactory = require => {
         'gw.relayKey': 'Relay key',
         'gw.rotate': 'Rotate',
         'gw.relayNote': 'The relay forwards only the model routes (/v1/*) and demands the relay key; binding to the LAN means every device on the network can reach that port.',
-        'gw.freeLaneNote': 'The free lane (Our Free Model) has its own forward port under "Local forward" on the Free models page.',
         'chan.credits.left': 'Credits left',
         'chan.credits.tokens': 'Tokens left',
         'chan.credits.dollars': 'Balance left (USD)',
@@ -1660,13 +1507,12 @@ const sharedFactory = require => {
         'routing.deleteConfirm': 'Confirm delete',
         'routing.deleteWarn': 'Deleting it drops this model id from the roster immediately; a client still pointing at it gets a 404.',
         'routing.enabled': 'Enabled',
-        'routing.channel.free': 'Free lane',
         'routing.channel.aggregate': 'Aggregate',
         'routing.channel.combo': 'Chain',
         'gw.clientsTitle': 'Connect a client',
-        'gw.clientsHint': 'How the free lane\'s forward port (enabled under "Local forward" on the Free models page) plugs into each client: addresses and keys below are generated from the port that actually bound and the real key.',
+        'gw.clientsHint': 'How the forward port plugs into each client: addresses and keys below are generated from the port that actually bound and the real key.',
         'gw.clientsOff': 'The forward port is off',
-        'gw.clientsOffHint': 'Enable it under "Local forward" on the Free models page first; only then does this section have a usable address and recipes.',
+        'gw.clientsOffHint': 'Enable the local forward port in the plugin settings first; only then does this section have a usable address and recipes.',
         'gw.clientsModels': '{n} servable models',
       },
     }
@@ -1743,8 +1589,7 @@ const sharedFactory = require => {
 .ofm_tag.cap{background:color-mix(in srgb,var(--dsw-alias-state-business-primary) 10%,transparent);border-color:color-mix(in srgb,var(--dsw-alias-state-business-primary) 38%,transparent);color:var(--dsw-alias-state-business-primary);font-weight:600}
 .ofm_tag.cap.fast{background:color-mix(in srgb,var(--dsw-alias-state-success-primary) 12%,transparent);border-color:color-mix(in srgb,var(--dsw-alias-state-success-primary) 38%,transparent);color:var(--dsw-alias-state-success-primary)}
 .ofm_chantag{font-size:10px;font-weight:650;padding:2px 8px;border-radius:999px;border:1px solid color-mix(in srgb,var(--dsw-alias-state-business-primary) 50%,transparent);background:color-mix(in srgb,var(--dsw-alias-state-business-primary) 9%,transparent);color:var(--dsw-alias-state-business-primary);white-space:nowrap}
-/* ══ 新品/热门徽标与高速标签（置顶的 opencode 免费模型） ═════════════════ */
-.ofm_newtag{flex:none;font-size:9.5px;font-weight:750;letter-spacing:.4px;padding:2px 7px;border-radius:999px;color:#fff;background:var(--dsw-alias-state-error-primary);box-shadow:0 1px 4px color-mix(in srgb,var(--dsw-alias-state-error-primary) 45%,transparent);white-space:nowrap;text-transform:uppercase}
+/* ══ 高速标签与更新徽标 ═══════════════════════════════════════════════ */
 .ofm_hottag{flex:none;font-size:10px;font-weight:700;line-height:1;padding:2px 6px;border-radius:999px;color:#fff;background:var(--dsw-alias-state-error-primary);box-shadow:0 1px 4px color-mix(in srgb,var(--dsw-alias-state-error-primary) 45%,transparent);white-space:nowrap}
 .ofm_tag.fast{color:var(--dsw-alias-state-success-primary);border-color:color-mix(in srgb,var(--dsw-alias-state-success-primary) 45%,transparent);background:color-mix(in srgb,var(--dsw-alias-state-success-primary) 10%,transparent);font-weight:650}
 .ofm_card.pinned{border-color:color-mix(in srgb,var(--dsw-alias-state-error-primary) 42%,var(--dsw-alias-border-l2));box-shadow:inset 0 1px 0 rgb(255 255 255 / 6%),0 2px 6px color-mix(in srgb,var(--dsw-alias-state-error-primary) 14%,transparent),0 6px 18px color-mix(in srgb,var(--dsw-alias-state-error-primary) 8%,transparent)}
@@ -3384,8 +3229,6 @@ const sharedFactory = require => {
         // about seven pixels and the name rendered as "EA…". A name is the one
         // thing on the card that must never be the thing that gives way.
         h('div', { className: 'ofm_cardhead' },
-          m.isNew === true ? h('span', { className: 'ofm_newtag', title: t('tag.newTitle') }, t('tag.new')) : null,
-          m.hot === true ? h('span', { className: 'ofm_hottag', title: t('tag.hotTitle') }, t('tag.hot')) : null,
           h('span', { className: 'ofm_badge ' + (listed ? 'unknown' : m.availability), title: listed ? t('hint.listed') : undefined }, listed ? t('state.listed') : t(stateKey))),
         h('div', { className: 'ofm_cardname', title: m.name }, m.name),
         h('div', { className: 'ofm_id', title: m.id }, m.label ?? m.id),
@@ -3414,7 +3257,7 @@ const sharedFactory = require => {
           }, tag.label))),
         listed ? h('p', { className: 'ofm_note' }, t('hint.listed'))
           : manual && m.availability !== 'available' ? h('p', { className: 'ofm_note' }, m.detail || t(stateKey))
-          : m.availability === 'region-blocked' ? h('p', { className: 'ofm_note' }, t('hint.region'))
+          : m.availability === 'region-blocked' ? h('p', { className: 'ofm_note' }, t(stateKey))
           : m.availability === 'unknown' ? h('p', { className: 'ofm_note' }, t('hint.unknown'))
             : m.availability === 'unavailable' ? h('p', { className: 'ofm_note', title: m.detail ?? '' }, t('hint.hidden'))
               : h('div', { className: 'ofm_metrics' },
@@ -3648,34 +3491,10 @@ const sharedFactory = require => {
       return `${n.toFixed(1)}t/s`
     }
 
-    function isFreePoolModel(model) {
-      return !model.channel || model.channel === 'anonymous' || model.channel === 'extension'
-    }
-
-    function freePoolView(data) {
-      const rows = (data.catalog ?? []).filter(isFreePoolModel)
-      const counts = { available: 0, 'region-blocked': 0, unavailable: 0, throttled: 0, unknown: 0 }
-      for (const model of rows) {
-        const state = model.availabilitySource === 'listing' ? 'unknown' : model.availability
-        counts[Object.hasOwn(counts, state) ? state : 'unknown']++
-      }
-      // 选择器可能保留暂时限流的模型；这些已知受阻模型不应抬高水位。
-      const blocked = new Set(['throttled', 'unavailable', 'region-blocked'])
-      const selectable = data.settings?.enabled === false ? 0 : rows.filter(model => {
-        const state = model.availabilitySource === 'listing' ? 'unknown' : model.availability
-        return !blocked.has(state) && !model.hiddenByUser && !model.hiddenByGroup &&
-          (model.route === 'our-free-model' ||
-            (model.route === 'our-free-model-region' && data.settings?.exposeRegionModels !== false))
-      }).length
-      return { rows, counts, total: rows.length, selectable }
-    }
-
     function Roster(props) {
-      const { summary, t, onBench, benches = {}, only, onApply, busy } = props
+      const { summary, t, onBench, benches = {}, onApply, busy } = props
       const perfFigures = usePerfFigures()
-      // 免费页与水位采用相同范围：匿名免费模型。
-      const roster = only === undefined ? summary.catalog
-        : summary.catalog.filter(isFreePoolModel)
+      const roster = summary.catalog
       // Featured rows lead their group: the pinned flag rides the catalog row, so
       // the order is the same in the onboarding roster, and a
       // row that is not featured keeps its upstream order.
@@ -3702,12 +3521,8 @@ const sharedFactory = require => {
             bench: { running: benches[m.id]?.running === true, ...benches[m.id]?.result === undefined ? {} : { result: benches[m.id].result } },
           }))))
       return h(Fragment, null,
-        onApply === undefined ? null : h('div', { className: 'ofm_sec' },
-          h('p', { className: 'ofm_note' }, t('visibility.hint')),
-          h(Switch, { checked: summary.settings.hideFreeModels === true, disabled: busy,
-            label: t('pref.hideFreeModels'), onChange: () => onApply({ hideFreeModels: summary.settings.hideFreeModels !== true }) })),
         group(t('roster.selectable'), available),
-        group(t('state.region-blocked'), limited, t('hint.region')),
+        group(t('state.region-blocked'), limited),
         group(t('visibility.unlisted'), unlisted))
     }
 
@@ -4047,7 +3862,6 @@ const sharedFactory = require => {
       const status = running && live.data ? live.data : draft
       const node = typeof status?.node === 'string' ? status.node : ''
       const nodeDelayMs = Number(status?.nodeDelayMs ?? 0)
-      const latencyMs = Number(status?.latencyMs ?? 0)
       const subscription = draft?.mode !== 'client'
       const statusLine = text => h('code', { className: 'ofm_mono', style: { padding: '4px 8px', flex: 1, minWidth: 200 } }, text)
       // The stored address is never in the payload this panel was rendered
@@ -4109,145 +3923,7 @@ const sharedFactory = require => {
           statusLine(`${draft.outlet ?? ''} · ${draft.mode ?? ''}`)) : null,
         running ? h('div', { className: 'ofm_row' },
           h('span', { className: 'ofm_note' }, t('egress.node')),
-          statusLine(node === '' ? t('egress.measuring') : nodeDelayMs > 0 ? `${node} · ${nodeDelayMs}ms` : node)) : null,
-        running ? h('div', { className: 'ofm_row' },
-          h('span', { className: 'ofm_note' }, t('egress.latency')),
-          statusLine(latencyMs > 0 ? `${(latencyMs / 1000).toFixed(2)}s` : t('egress.measuring'))) : null)
-    }
-
-    /**
-     * The free lane's own exit pool.
-     *
-     * The free tier counts its allowance per egress IP, so a burned address
-     * answers every request with a multi-hour `Retry-After`. This panel is how
-     * the owner gives the lane somewhere else to go: a list of exits, each with
-     * its live cooldown, a per-exit "test" that reports the public IP the lane
-     * would leave from, and a "clear cooldowns" button for when the upstream has
-     * lifted a block.
-     *
-     * Addresses are credentials — a proxy URL routinely carries userinfo — so the
-     * panel never renders a saved value. Editing means pasting the whole list
-     * again, which is the same trade the global outlet makes.
-     */
-    function LaneExits(props) {
-      const { summary, t, onApply, busy } = props
-      const freeLane = summary?.freeLane ?? {}
-      const exits = Array.isArray(freeLane.exits) ? freeLane.exits : []
-      const configured = freeLane.proxyConfigured === true
-      const [draft, setDraft] = useState('')
-      const [maxTries, setMaxTries] = useState(Number(freeLane.maxTries) || 3)
-      const [pending, setPending] = useState('')
-      const [note, setNote] = useState('')
-      const [ipByExit, setIpByExit] = useState({})
-      const locked = busy === true || pending !== ''
-
-      useEffect(() => { setMaxTries(Number(freeLane.maxTries) || 3) }, [freeLane.maxTries])
-
-      const lines = () => draft.split('\n').map(line => line.trim()).filter(line => line !== '')
-
-      const apply = () => {
-        // An empty box with exits already saved would otherwise read as "clear
-        // them", so an empty draft keeps the stored list untouched.
-        const patch = { maxTries: Number(maxTries) || 3 }
-        const next = lines()
-        if (next.length > 0) patch.proxies = next
-        onApply({ freeLane: patch })
-        setDraft('')
-        setNote('')
-      }
-
-      const test = async index => {
-        setPending(`test:${index}`)
-        setNote('')
-        try {
-          const payload = await post('/lane/echo', { proxy: exits[index].label })
-          setIpByExit(current => ({ ...current, [index]: String(payload?.ip ?? '') }))
-        } catch (error) {
-          setIpByExit(current => ({ ...current, [index]: '' }))
-          setNote(t('laneExits.testFail').replace('{message}', String(error?.message ?? error).slice(0, 120)))
-        } finally {
-          setPending('')
-        }
-      }
-
-      const clearAll = async () => {
-        setPending('clear')
-        try {
-          const payload = await post('/lane/clear')
-          // `/lane/clear` answers both halves: `exits` is how many exit
-          // cooldowns went away, `cleared` whether the lane breaker itself was
-          // released. Reporting only the exit count said "cleared 0 exit(s)"
-          // while doing the one thing the user asked for.
-          const released = payload?.cleared === true
-          setNote(released
-            ? t('laneLock.released')
-            : t('laneExits.cleared').replace('{count}', String(payload?.exits ?? 0)))
-          summary.reload?.()
-        } catch (error) {
-          setNote(t('laneExits.testFail').replace('{message}', String(error?.message ?? error).slice(0, 120)))
-        } finally {
-          setPending('')
-        }
-      }
-
-      const stateOf = exit => {
-        if (exit.coolingMs > 0) return t('laneExits.cooling').replace('{seconds}', String(Math.ceil(exit.coolingMs / 1000)))
-        if (exit.pool === true) return t('laneExits.pool')
-        return t('laneExits.ok')
-      }
-
-      return h(Panel, null,
-        configured && exits.length > 0
-          ? h('div', { className: 'ofm_sec', style: { gap: 6 } },
-            ...exits.map((exit, index) => h('div', { className: 'ofm_row', key: `${exit.label}:${index}` },
-              h('span', { className: 'ofm_note', style: { minWidth: 200 } }, t('laneExits.status')),
-              h('code', { className: 'ofm_mono', style: { padding: '4px 8px', flex: 1, minWidth: 180 } }, exit.label),
-              h('span', { className: 'ofm_pill' },
-                h('span', { className: `ofm_dot ${exit.coolingMs > 0 ? 'err' : 'ok'}` }),
-                stateOf(exit)),
-              h(Button, { kind: 'ghost', disabled: locked, onClick: () => test(index) },
-                pending === `test:${index}` ? t('laneExits.testing') : t('laneExits.test')),
-              ipByExit[index]
-                ? h('span', { className: 'ofm_note' }, t('laneExits.testOk').replace('{ip}', ipByExit[index]))
-                : null,
-              exit.lastError ? h('span', { className: 'ofm_note' }, exit.lastError) : null)))
-          : h('div', { className: 'ofm_note' }, t('laneExits.none')),
-        field(t('laneExits.list'), h('textarea', {
-          className: 'ofm_input',
-          style: { flex: 1, minWidth: 320, minHeight: 76, fontFamily: 'monospace' },
-          value: draft,
-          placeholder: t('laneExits.placeholder'),
-          disabled: locked,
-          onChange: event => setDraft(event.target.value),
-        })),
-        h('div', { className: 'ofm_note' }, t('laneExits.hint')),
-        h('div', { className: 'ofm_row' },
-          field(t('laneExits.maxTries'), h('input', {
-            className: 'ofm_input',
-            style: { maxWidth: 90 },
-            inputMode: 'numeric',
-            value: maxTries,
-            disabled: locked,
-            onChange: event => setMaxTries(Number(String(event.target.value).replace(/\D/g, '')) || 1),
-          })),
-          h('span', { className: 'ofm_note' }, t('laneExits.maxTriesHint'))),
-        h('div', { className: 'ofm_row' },
-          h(Button, { kind: 'primary', disabled: locked || lines().length === 0, onClick: apply }, t('laneExits.apply')),
-          // Enabled when there is an exit to cool down OR a breaker to release.
-          // The old condition was `exits.every(exit => exit.coolingMs === 0)`,
-          // and `[].every(…)` is `true`: with no lane exits configured — the
-          // default, and the state the user in front of a locked lane is in —
-          // the only control that clears the lock was permanently greyed out.
-          // `/lane/clear` clears both, so the button's own name is the only
-          // thing the exit list should govern. `summary` is the `useAsync`
-          // wrapper, so the gate lives under `.data` (same bug as the banner).
-          h(Button, {
-            kind: 'ghost',
-            disabled: locked || (exits.every(exit => exit.coolingMs === 0) && (summary?.data ?? summary)?.laneGate?.ok !== false),
-            onClick: clearAll,
-          }, t('laneExits.clear'))),
-        note ? h('div', { className: 'ofm_note', role: 'status' }, note) : null,
-        h('div', { className: 'ofm_note' }, t('laneExits.never')))
+          statusLine(node === '' ? t('egress.measuring') : nodeDelayMs > 0 ? `${node} · ${nodeDelayMs}ms` : node)) : null)
     }
 
     const field = (label, control) => h('label', { className: 'ofm_field' }, h('span', null, label), control)
@@ -4263,7 +3939,6 @@ const sharedFactory = require => {
           h(Switch, { checked: settings.enabled !== false, label: t('pref.enabled'), onChange: () => onApply({ enabled: !(settings.enabled !== false) }) }),
           h(Switch, { checked: settings.exposeRegionModels !== false, label: t('pref.exposeRegion'), onChange: () => onApply({ exposeRegionModels: !(settings.exposeRegionModels !== false) }) })),
         h('div', { className: 'ofm_row', style: { gap: 20 } },
-          h(Switch, { checked: settings.hideFreeModels === true, disabled: busy, label: t('pref.hideFreeModels'), onChange: () => onApply({ hideFreeModels: settings.hideFreeModels !== true }) }),
           h(Switch, { checked: settings.hideEacModels === true, disabled: busy, label: t('pref.hideEacModels'), onChange: () => onApply({ hideEacModels: settings.hideEacModels !== true }) })),
         h('div', { className: 'ofm_row' },
           field(t('pref.interval'), h('input', { className: 'ofm_input', style: { maxWidth: 100 }, value: draft?.probeIntervalMinutes ?? 15, onChange: e => setDraft(c => ({ ...c, probeIntervalMinutes: Number(e.target.value.replace(/\D/g, '')) || 0 })) })),
@@ -5988,7 +5663,7 @@ const sharedFactory = require => {
 
     /** The gateway page: the pack's OpenAI endpoint plus this plugin's relay. */
     function GatewayPage(props) {
-      const { t, ctx } = props
+      const { t, ctx, settings, onApply, settingsBusy } = props
       const { available, rpc } = useChannelRpc(ctx)
       const [status, setStatus] = useState(undefined)
       const [busy, setBusy] = useState(false)
@@ -5997,7 +5672,7 @@ const sharedFactory = require => {
       const [relay, setRelay] = useState(undefined)
       const [relayKey, setRelayKey] = useState('')
       const [relayBusy, setRelayBusy] = useState(false)
-      // 免费车道转发端口的接入配方。它和上面这块网关是两条独立监听：这里的地址与
+      // 转发端口的接入配方。它和上面这块网关是两条独立监听：这里的地址与
       // 密钥由宿主按实际绑定的端口生成，端口没开就只给一句说明而不是一堆会骗人的
       // 配方（未启用时 /clients 回的是占位端口与占位 Key）。
       const clients = usePanel(() => api('/clients'), [])
@@ -6097,8 +5772,7 @@ const sharedFactory = require => {
                   kind: 'ghost', disabled: relayBusy,
                   onClick: async () => { try { setRelayKey((await post('/chan-gateway/rotate')).key ?? '') } catch (error) { setNotice(String(error?.message ?? error)) } },
                 }, t('gw.rotate'))),
-              h('p', { className: 'ofm_note' }, t('gw.relayNote')),
-              h('p', { className: 'ofm_note' }, t('gw.freeLaneNote')))),
+              h('p', { className: 'ofm_note' }, t('gw.relayNote')))),
         h(Section, { title: t('gw.clientsTitle'), hint: t('gw.clientsHint') },
           clients.status === 'loading' ? h('div', { className: 'ofm_skel', style: { minHeight: 96 } })
             : clients.status === 'error'
@@ -6129,7 +5803,8 @@ const sharedFactory = require => {
                     h('span', { className: 'ofm_cardname' }, snippet.name),
                     h('span', { className: 'ofm_tag' }, snippet.language)),
                   h('pre', { className: 'ofm_snippet' }, snippet.body),
-                  h('div', { className: 'ofm_row' }, h(CopyButton, { t, text: snippet.body }))))))))
+                  h('div', { className: 'ofm_row' }, h(CopyButton, { t, text: snippet.body }))))))),
+        h(Section, { title: t('section.egress'), hint: t('section.egressHint') }, h(Egress, { settings, t, onApply, busy: settingsBusy })))
     }
 
     /** Shared page hero for the three gateway-console pages. The caller
@@ -6250,7 +5925,6 @@ const sharedFactory = require => {
       'wenyan-ultra': t('saver.level.wenyanUltra'),
     })
     const LANE_LABEL = t => ({
-      free: t('routing.channel.free'),
       aggregate: t('routing.channel.aggregate'),
       combo: t('routing.channel.combo'),
     })
@@ -7327,35 +7001,18 @@ const sharedFactory = require => {
       const tagged = props.locale === undefined ? props.t : Object.assign(x => props.t(x), { locale: props.locale })
       const t = tagged
       const [busy, setBusy] = useState(false)
-      const [benches, setBenches] = useState({})
       const summary = useAsync(() => api('/summary'), [])
-      const stats = useAsync(() => api('/stats'), [])
 
       const apply = async patch => {
         setBusy(true)
         try {
           await post('/settings', patch)
-          summary.reload(); stats.reload()
+          summary.reload()
         } catch (error) {
           // The route can refuse a patch — a routable forward bind, for one — and a
           // rejection nobody shows is a button that appears to do nothing.
           showToast({ title: t('settings.failed'), body: String(error?.message ?? error), tone: 'warn' })
         } finally { setBusy(false) }
-      }
-      const bench = async model => {
-        setBenches(current => ({ ...current, [model.id]: { running: true } }))
-        try {
-          // 默认档（balanced）而不是 deep：测速要回答的是“这个模型日常多快”，
-          // 默认档就是日常档；deep 每次最多烧 32K 输出 token，且经常把固定
-          // bench 会话自己打到 429。
-          // The backend owns the 300s total budget; leave 30s for its final response.
-          const result = await post('/bench', { model: model.id }, 330_000)
-          setBenches(current => ({ ...current, [model.id]: { running: false, result: t('bench.result').replace('{ttft}', result.ttftMs).replace('{tps}', result.tokensPerSecond ?? '—').replace('{reasoning}', result.reasoningTokens ?? '—') + (result.persisted === false ? ' · ' + t('bench.notSaved') : '') } }))
-          summary.reload()
-        } catch (error) {
-          setBenches(current => ({ ...current, [model.id]: { running: false, result: String(error?.message ?? error) } }))
-          summary.reload()
-        }
       }
 
       if (summary.status === 'loading' && summary.data === undefined) return h('div', { className: 'ofm_root' }, h('p', { className: 'ofm_note' }, t('loading')))
@@ -7365,33 +7022,29 @@ const sharedFactory = require => {
           h('div', null, h(Button, { onClick: () => summary.reload() }, t('retry'))))
       }
       const data = summary.data
-      // 匿名免费共用状态统计；清单条目不会被当成实测成功。
-      const counts = freePoolView(data).counts
       return h(Shell, {
-        t: tagged, data, counts, summary, stats,
-        busy, setBusy, apply, bench, benches, ctx: props.ctx,
+        t: tagged, data, summary,
+        busy, setBusy, apply, ctx: props.ctx,
       })
     }
 
-    // ── the three-page shell ──────────────────────────────────────────────────
-    // The settings section used to be one long scroll. It is now three pages
-    // behind one glass navigation bar, because the three lanes answer three
-    // different questions and mixing them pushed the model roster — the thing
-    // people actually open this page for — below the fold:
-    //   免费模型       the no-account lane (this plugin's own gateway),
-    //   渠道           the current enabled account channels and their logins.
+    // ── the settings shell ────────────────────────────────────────────────────
+    // The settings section used to be one long scroll. It is now a set of pages
+    // behind one glass navigation bar, because each lane answers a different
+    // question and mixing them pushed the model roster — the thing people
+    // actually open this page for — below the fold.
     // The active page lives in localStorage so a reload — or the hot reload the
     // upgrader triggers — comes back to the page the user was reading.
     const EFFECTS_KEY = 'ofm.visualEffects'
     const TAB_KEY = 'ofm.tab'
-    const TABS = ['free', 'channels', 'aggregate', 'subscriptions', 'extensions', 'saver', 'routing', 'ledger', 'logs', 'gateway', 'upgrade']
+    const TABS = ['channels', 'aggregate', 'subscriptions', 'extensions', 'saver', 'routing', 'ledger', 'logs', 'gateway', 'upgrade']
     function Shell(props) {
-      const { t, data, counts, summary, stats, busy, setBusy, apply, bench, benches, ctx } = props
+      const { t, data, summary, busy, setBusy, apply, ctx } = props
       const [tab, setTab] = useState(() => {
         try {
           const saved = window.localStorage?.getItem(TAB_KEY)
-          return saved === 'workspace' ? 'subscriptions' : TABS.includes(saved) ? saved : 'free'
-        } catch { return 'free' }
+          return saved === 'workspace' ? 'subscriptions' : TABS.includes(saved) ? saved : 'channels'
+        } catch { return 'channels' }
       })
       const [effects, setEffects] = useState(() => {
         try { return window.localStorage?.getItem(EFFECTS_KEY) === 'on' } catch { return false }
@@ -7415,8 +7068,6 @@ const sharedFactory = require => {
       }, [])
       const tabRefs = useRef({})
       const [glider, setGlider] = useState({ left: 0, top: 0, width: 0, height: 0 })
-      const [catalogBusy, setCatalogBusy] = useState(false)
-      const catalogPending = useRef(false)
       useEffect(() => {
         try { window.localStorage?.setItem(TAB_KEY, tab) } catch { /* storage unavailable */ }
         const measure = () => {
@@ -7431,25 +7082,7 @@ const sharedFactory = require => {
         return () => { observer?.disconnect(); window.removeEventListener('resize', measure) }
       }, [tab, t.locale])
 
-      const runCatalog = async path => {
-        if (catalogPending.current) return
-        catalogPending.current = true
-        setCatalogBusy(true)
-        try {
-          await post(path, undefined, 600_000)
-          summary.reload(); stats.reload()
-        } catch (error) {
-          showToast({ title: t('settings.failed'), body: String(error?.message ?? error), tone: 'warn' })
-        } finally {
-          catalogPending.current = false
-          setCatalogBusy(false)
-        }
-      }
-      const refresh = () => runCatalog('/refresh')
-      const reprobe = () => runCatalog('/reprobe')
-
       const tabs = [
-        ['free', t('nav.tab.free'), freePoolView(data).total],
         ['channels', t('nav.tab.channels'), CHANNEL_PROVIDERS.length],
         ['aggregate', t('nav.tab.aggregate'), data.catalog.filter(m => m.channel === 'aggregate').length],
         ['subscriptions', t('nav.tab.subscriptions'), data.catalog.filter(m => m.channel === 'subscription').length],
@@ -7490,8 +7123,6 @@ const sharedFactory = require => {
       const page = tab === 'subscriptions'
         ? h(SubscriptionsPage, { t, summary })        : tab === 'extensions'
           ? h(ExtensionsPage, { t, onChanged: summary.reload })
-          : tab === 'channels'
-        ? h(ChannelsPage, { t, ctx, summary })
         : tab === 'aggregate'
           ? h(AggregatePage, { t, summary })
           : tab === 'saver'
@@ -7503,137 +7134,14 @@ const sharedFactory = require => {
                 : tab === 'logs'
                   ? h(LogsPage, { t, ctx })
                   : tab === 'gateway'
-                    ? h(GatewayPage, { t, ctx })
+                    ? h(GatewayPage, { t, ctx, settings: data.settings, onApply: apply, settingsBusy: busy })
                     : tab === 'upgrade'
                       ? h(UpgradePage, { t, settings: data.settings, onApply: apply, busy })
-                    : h(FreePage, { t, data, counts, summary, stats, busy, catalogBusy, apply, bench, benches, refresh, reprobe })
+                    : h(ChannelsPage, { t, ctx, summary })
 
       return h('div', { className: 'ofm_root ofm_shell', ref: shellRef, 'data-ofm-effects': effects ? 'on' : 'off', 'data-ofm-active': active ? 'true' : 'false' },
         nav,
         h('div', { className: 'ofm_workspace', id: 'ofm-workspace', role: 'tabpanel', 'aria-labelledby': `ofm-tab-${tab}` }, page))
-    }
-
-    /**
-     * The breaker's own banner, and the way out of it.
-     *
-     * The free lane refuses locally while a recorded window is open, and that
-     * refusal is the plugin's idea rather than an error the upstream sent — so
-     * the page has to say so, and has to offer the one action that clears it.
-     * It sits above everything else on this page because a user whose turns all
-     * fail reads the top of the page first, and the previous affordance was
-     * buried in the exits panel and disabled whenever no exit was configured
-     * (`[].every(...)` is `true`), which is exactly the case in which nobody
-     * can clear it.
-     *
-     * `gate.ok !== false` renders nothing: an expired or absent verdict is not
-     * news. The countdown is not a timer that ticks — the page re-reads
-     * `/summary` on the same cadence as the rest of the page, and the release
-     * button reloads it.
-     */
-    function LaneLockBanner(props) {
-      const { t, summary, busy } = props
-      // `summary` here is the `useAsync` wrapper (`{status, data, error,
-      // reload}`), not the response body — `FreePage` receives both, and the
-      // payload lives under `.data`. Reading `summary.laneGate` therefore always
-      // saw `undefined` and the banner never rendered, which is exactly the
-      // report this fixes: a locked lane with no way to see or clear it.
-      // Accept a bare payload too, so the component is not hostage to its caller.
-      const payload = summary?.data ?? summary
-      const gate = payload?.laneGate
-      const [pending, setPending] = useState(false)
-      const [note, setNote] = useState('')
-      if (gate === undefined || gate.ok !== false) return null
-      // Relative wording, deliberately: an absolute clock time invites the user
-      // to compare it against their own clock and timezone, and the interesting
-      // fact is "that was N minutes ago, and it lifts in M minutes".
-      const since = Number.isFinite(gate.since) ? ago(gate.since, t.locale) : '—'
-      const until = Number.isFinite(gate.retryAt) ? ago(gate.retryAt, t.locale) : '—'
-      // The upstream's own words, when the verdict recorded any. They are the
-      // only evidence the user has about *why* this exit was refused, and the
-      // summary sentence above is the plugin's paraphrase of it.
-      const said = typeof gate.message === 'string' && gate.message.trim() !== '' ? gate.message.trim() : ''
-      const release = async () => {
-        setPending(true)
-        setNote('')
-        try {
-          await post('/lane/clear')
-          setNote(t('laneLock.released'))
-          summary.reload?.()
-        } catch (error) {
-          setNote(t('laneLock.failed').replace('{message}', String(error?.message ?? error).slice(0, 140)))
-        } finally {
-          setPending(false)
-        }
-      }
-      return h('div', { className: 'ofm_callout ofm_error', role: 'alert' },
-        h('div', { style: { display: 'flex', flexDirection: 'column', gap: 6, flex: 1, minWidth: 0 } },
-          h('strong', null, t('laneLock.title')),
-          h('span', null, (gate.state === 'locked' ? t('laneLock.locked') : t('laneLock.quota'))
-            .replace('{since}', since).replace('{until}', until)),
-          said === '' ? null : h('span', { className: 'ofm_mono', style: { opacity: 0.85, wordBreak: 'break-word' } }, said),
-          h('span', { className: 'ofm_note' }, t('laneLock.stale')),
-          h('span', { className: 'ofm_note' }, t('laneLock.hint')),
-          note === '' ? null : h('span', { className: 'ofm_note', role: 'status' }, note)),
-        h(Button, { kind: 'primary', busy: pending, disabled: busy || pending, onClick: release },
-          pending ? t('laneLock.releasing') : t('laneLock.release')))
-    }
-
-    function FreePage(props) {
-      const { t, data, counts, summary, stats, busy, catalogBusy, apply, bench, benches, refresh, reprobe } = props
-      const { total, selectable } = freePoolView(data)
-      const ok = counts.available ?? 0
-      const pct = total > 0 ? Math.max(0, Math.min(100, Math.round(100 * selectable / total))) : null
-      const ratio = total > 0 ? selectable / total : 0
-      // 颜色跟随可选比例；实际探测结果仍由下方五格状态独立显示。
-      const level = ratio >= 0.6 ? 'ok' : ratio >= 0.3 ? 'busy' : 'over'
-      return h('div', { className: 'ofm_page' },
-        h(LaneLockBanner, { t, summary, busy }),
-        h('header', { className: 'ofm_hero ofm_glass' },
-          h('div', { className: 'ofm_pagehead' },
-            h('div', { className: 'ofm_pagetitle' },
-              h('h2', null, t('free.title')),
-              h('p', { className: 'ofm_pagesub' }, t('free.sub'))),
-            h('div', { className: 'ofm_pills' },
-              h(Pill, { strong: true, tone: data.settings.enabled !== false ? 'ok' : 'err' }, data.settings.enabled !== false ? t('pref.enabled') : 'off'),
-              /* Environment readiness: a missing Bun silently kills the official
-                 free lane's inference — surface it where the lane lives. */
-              data.bun === false ? h('span', { title: t('ext.bunHint') },
-                h(Pill, { strong: true, tone: 'err' }, t('ext.bunMissing'))) : null,
-              h(Pill, null, `${t('pref.egress')} ${data.egress?.country ?? data.egress?.ip ?? '—'}`),
-              h(Pill, null, `${t('pref.probedAt')} ${ago(data.probedAt, t.locale)}`))),
-          h('div', { className: 'ofm_tankrow' },
-            h(Tank, { pct, level, size: 'xl', label: `${t('free.tankLabel')} ${pct ?? '—'}%` }),
-            h('div', { className: 'ofm_tankside' },
-              h('div', { className: 'ofm_pooltop' },
-                h('span', { className: `ofm_poolbadge ${level}` },
-                  h('span', { className: 'ofm_pooldot' }),
-                  `${t('free.tankLabel')} ${pct ?? '—'}%`)),
-              h('div', { className: 'ofm_poolstats', title: t('free.statHint').replace('{total}', String(total)) },
-                h('div', { className: 'ofm_stat' }, h('b', null, String(ok)), h('span', null, t('state.available'))),
-                h('div', { className: `ofm_stat${(counts['region-blocked'] ?? 0) > 0 ? ' hot' : ''}` },
-                  h('b', null, String(counts['region-blocked'] ?? 0)), h('span', null, t('state.region-blocked'))),
-                h('div', { className: 'ofm_stat' }, h('b', null, String(counts.unavailable ?? 0)), h('span', null, t('state.unavailable'))),
-                h('div', { className: `ofm_stat${(counts.throttled ?? 0) > 0 ? ' hot' : ''}` },
-                  h('b', null, String(counts.throttled ?? 0)), h('span', null, t('state.throttled'))),
-                h('div', { className: 'ofm_stat' }, h('b', null, String(counts.unknown ?? 0)), h('span', null, t('state.unknown')))),
-              h('div', { className: 'ofm_poolmeta' },
-                h('span', { className: 'ofm_note' }, total > 0
-                  ? t('free.tankNote').replace('{selectable}', String(selectable)).replace('{total}', String(total))
-                  : t('free.tankEmpty')),
-                h('span', { className: 'ofm_note' }, t('free.sources').replace('{anonymous}', String(total))),
-                h('span', { className: 'ofm_note' }, t('meta.description'))),
-              h('div', { className: 'ofm_row' },
-                h(Button, { disabled: busy || catalogBusy, onClick: refresh }, catalogBusy || summary.status === 'loading' ? t('probing') : t('refresh')),
-                h(Button, { disabled: busy || catalogBusy, onClick: reprobe }, t('reprobe')))))),
-        h(Section, { title: t('section.models'), hint: t('section.modelsHint') }, h(Roster, { summary: data, t, onBench: bench, benches, only: 'free', onApply: apply, busy })),
-        h(Section, { title: t('section.dash'), hint: t('section.dashHint') },
-          stats.status === 'ready' && stats.data !== undefined ? h(Dashboard, { stats: stats.data, summary: data, t })
-            : h('p', { className: 'ofm_note' }, t('loading'))),
-        h(Section, { title: t('section.forward'), hint: t('section.forwardHint') }, h(Forward, { settings: data.settings, t, onApply: apply, busy })),
-        h(Section, { title: t('section.egress'), hint: t('section.egressHint') }, h(Egress, { settings: data.settings, t, onApply: apply, busy })),
-        h(Section, { title: t('section.laneExits'), hint: t('section.laneExitsHint') }, h(LaneExits, { summary: data, t, onApply: apply, busy })),
-        h(Section, { title: t('section.prefs'), hint: t('section.prefsHint') }, h(Preferences, { summary: data, t, onApply: apply, busy })),
-        h(Section, { title: t('section.news'), hint: t('section.newsHint') }, h(NewsPanel, { t })))
     }
 
     /** The extension shelf: installed cards and the safety contract. */
@@ -8116,77 +7624,6 @@ const sharedFactory = require => {
             h(Button, { onClick: onClose }, t('ext.close'))))), host)
     }
 
-    function Announcement(props) {
-      const { t, complete, openSection, page, setPage, summary, acknowledged } = props
-      useEffect(() => { if (acknowledged) complete() }, [acknowledged, complete])
-      /* Not `#root.inert`, even though the shell does that for its own onboarding
-         modals: those portal out of `#root`, while a slot-mounted step stays
-         inside it, and inert has no opt-out for descendants. Measured with it on,
-         `document.elementFromPoint` over the next-page button returned BODY — the
-         dialog could not be clicked at all. The full-viewport scrim already
-         swallows every pointer event aimed at the app behind it. */
-      const host = acknowledged ? null : announcementPortalHost()
-      useEffect(() => () => {
-        if (host && host.parentNode !== null) host.parentNode.removeChild(host)
-      }, [host])
-      if (acknowledged) return null
-      const last = page === PAGES.length - 1
-      const finish = async () => {
-        try { await post(`/announcement/ack?version=${encodeURIComponent(summary?.announcementVersion ?? '')}`) } catch { /* ack is best effort */ }
-        complete()
-      }
-      return ReactDOM.createPortal(h('div', { className: 'ofm_scrim' },
-        h('div', { className: 'ofm_ann', role: 'dialog', 'aria-modal': 'true', 'aria-label': t('title') },
-          h('div', { className: 'ofm_annhead' },
-            h('h2', { className: 'ofm_anntitle' }, t('title')),
-            h('p', { className: 'ofm_annsub' }, t(PAGES[page]))),
-          h('div', { className: 'ofm_steps', 'aria-hidden': 'true' },
-            PAGES.map((key, index) => h('span', { key, className: 'ofm_step', 'data-on': index <= page ? 'true' : 'false' }))),
-          h('div', { className: 'ofm_annbody' }, h(PageBody, { page, t, summary })),
-          h('div', { className: 'ofm_annfoot' },
-            h('span', { className: 'ofm_note' }, t('ann.page').replace('{n}', page + 1).replace('{total}', PAGES.length)),
-            h('span', { className: 'spacer' }),
-            page === 0 ? h(Button, { kind: 'ghost', onClick: finish }, t('ann.later')) : h(Button, { kind: 'ghost', onClick: () => setPage(p => Math.max(0, p - 1)) }, '‹'),
-            last
-              ? h(Button, { kind: 'primary', onClick: async () => { await finish(); openSection?.('our-free-model') } }, t('ann.openSettings'))
-              : h(Button, { kind: 'primary', onClick: () => setPage(p => Math.min(PAGES.length - 1, p + 1)) }, '›')))), host)
-    }
-
-    const list = (t, keys) => keys.map(key => h('li', { key }, t(key)))
-
-    function PageBody(props) {
-      const { page, t, summary } = props
-      if (page === 0) return h(Fragment, null,
-        h('h3', null, t('ann.preamble')),
-        h('p', null, t('ann.pitch')),
-        h('ul', null, list(t, ['ann.p1', 'ann.p2', 'ann.p3'])))
-      if (page === 1) return h(Fragment, null,
-        h('h3', null, t('ann.newlane')),
-        h('ul', null, list(t, ['ann.n1', 'ann.n2', 'ann.n3'])))
-      if (page === 2) {
-        // Advertised models first: this page is the tour a new user reads before
-        // they pick anything, and a refused id at the top of it is a bad first
-        // impression of a lane that is actually working.
-        const rows = (summary?.catalog ?? []).slice().sort((a, b) => (a.route === null ? 1 : 0) - (b.route === null ? 1 : 0))
-        if (rows.length === 0) return h('p', null, t('loading'))
-        return h(Fragment, null,
-          h('h3', null, t('ann.models')),
-          h('div', { className: 'ofm_kv' }, rows.slice(0, 8).map(m => h('div', { key: m.id, className: 'ofm_kvc' },
-            h('b', null, m.name),
-            h('span', null, `${t(`state.${m.availability}`)} · ${m.vision ? t('tag.vision') : t('tag.text')} · ${kilo(m.contextWindow)}`)))),
-          rows.some(m => m.availability === 'region-blocked') ? h('p', { className: 'ofm_note' }, t('hint.region')) : null)
-      }
-      if (page === 3) return h(Fragment, null,
-        h('h3', null, t('ann.steps')),
-        h('ul', null, list(t, ['ann.s1', 'ann.s2', 'ann.s3', 'ann.s4'])))
-      if (page === 4) return h(Fragment, null,
-        h('h3', null, t('ann.features')),
-        h('ul', null, list(t, ['ann.f1', 'ann.f2', 'ann.f3', 'ann.f4', 'ann.f5'])))
-      return h(Fragment, null,
-        h('h3', null, t('ann.updates')),
-        h('ul', null, list(t, ['ann.u1', 'ann.u2', 'ann.u3', 'ann.u4'])))
-    }
-
     // ── registration ──────────────────────────────────────────────────────────
     // The shell mirrors the active language onto <html lang>, so a render-time
     // read survives a language switch without owning a subscription.
@@ -8391,52 +7828,9 @@ const sharedFactory = require => {
         label: () => t('nav'),
         locale: NS,
       }, props => h(SettingsPage, { ...props, locale: localeTag(ctx), ctx })))
-
-      ctx.slots.inject('settings.onboarding', () => ctx.slots.register({
-        name: 'settings.onboarding',
-        id: 'our-free-model-announcement',
-        order: -50,
-        locale: NS,
-      }, props => h(AnnouncementGate, { ...props, t: Object.assign(x => t(x), { locale: localeTag(ctx) }) })))
-    }
-    /**
-     * Owns the announcement's readiness.
-     *
-     * The onboarding coordinator mounts one ordered step at a time and waits for
-     * the registrant to either show something or call `complete`. This renders
-     * null until the ack state is known — a step that paints a skeleton then
-     * removes it is worse than one that waits — and completes immediately when
-     * the user already acknowledged the current copy version.
-     */
-    function AnnouncementGate(props) {
-      const { t, complete, openSection, explicit } = props
-      const [ack, setAck] = useState(undefined)
-      const [summary, setSummary] = useState(undefined)
-      const [page, setPage] = useState(0)
-      useEffect(() => {
-        let alive = true
-        api('/announcement')
-          .then(payload => { if (alive) setAck(payload) })
-          .catch(() => { if (alive) setAck({ acknowledged: true, version: '' }) })
-        api('/summary').then(payload => { if (alive) setSummary(payload) }).catch(() => {})
-        // 超时兜底：3 秒拿不到 ack（后端挂起/超时/异常）→ 当作已 ack 主动放行——
-        // 本组件是 settings.onboarding 协调器最先执行的 step（order:-50），complete 依赖 ack；
-        // ack 永远 undefined 会永久卡住 onboarding 流程（连带阻塞后续 step 与主题启动画面）。
-        const timer = setTimeout(() => {
-          if (alive) setAck(current => current ?? { acknowledged: true, version: '' })
-        }, 3000)
-        return () => { alive = false; clearTimeout(timer) }
-      }, [])
-      const acknowledged = ack?.acknowledged === true && explicit !== true
-      useEffect(() => {
-        if (ack === undefined) return
-        if (acknowledged) complete?.()
-      }, [ack, acknowledged, complete])
-      if (ack === undefined || acknowledged) return null
-      return h(Announcement, { t, complete, openSection, page, setPage, summary, acknowledged: false })
     }
     // Headless test seams use the same stub React as scripts/client-lint.mjs.
-    exports.__test = { parseSafeHtml, safeUrl, sanitizeStyle, htmlToDom, buildHeatCells, Heatmap, ChannelsPage, UpgradePanel, DICT, useChannelRpc, Shell, SubscriptionsPage, CSS, reloadNoticePlan, announceReloadNotice, LaneLockBanner, ago, until }
+    exports.__test = { parseSafeHtml, safeUrl, sanitizeStyle, htmlToDom, buildHeatCells, Heatmap, ChannelsPage, UpgradePanel, DICT, useChannelRpc, Shell, SubscriptionsPage, CSS, reloadNoticePlan, announceReloadNotice, ago, until }
     return module.exports
 }
 

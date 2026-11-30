@@ -17,7 +17,7 @@
 
 import crypto from 'node:crypto'
 import { classifyFailure } from './http.js'
-import { restoreToolName } from './upstream.js'
+import { restoreToolName } from './messages.js'
 
 /** DeepSeek v4-family models occasionally leak internal DSML control markup
  * into the visible content at the reasoning→action boundary (observed live

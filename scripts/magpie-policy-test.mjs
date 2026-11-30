@@ -27,7 +27,7 @@ check('denial also matches names, packages and provider rows carrying an alias',
   for (const text of ['WorkBuddy', 'CodeBuddy 中国版', 'Huawei Cloud MaaS', '华为云 Token 套餐', 'CodeArts']) {
     assert.equal(isDeniedChannel(undefined, text), true, text)
   }
-  assert.equal(isDeniedChannel('@magpie-community/opencode-workbuddy-auth', 'A WorkBuddy login package'), true)
+  assert.equal(isDeniedChannel('@magpie-community/codebuddy-workbuddy-auth', 'A WorkBuddy login package'), true)
 })
 
 check('unrelated channels pass through', () => {

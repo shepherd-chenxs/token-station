@@ -90,8 +90,7 @@ LAN Key 保存在当前独立目录的 `settings.json` 的 `standaloneLanKey` �
 - `GET /v1/models`
 - `POST /v1/chat/completions`，包括流式与非流式请求
 - `POST /v1/responses`，包括流式与非流式请求
-- 匿名免费模型
-- LobsterAI、
+- 内置账号渠道：LobsterAI、
   Qoder、Qoder 中国版、TRAE、Cline、Loomy、Raccoon、MiniMax Code、ZCode、Gemini
 - 原渠道登录、账号池和轮换、续期、模型开关、每日签到、积分锁定、账本及备份
 - 本地模型缓存、用量统计、周期刷新、请求取消与退出清理

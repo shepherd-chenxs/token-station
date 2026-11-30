@@ -2,16 +2,31 @@
  * Harness message vocabulary <-> upstream wire shapes, plus the SSE readers that
  * turn provider events back into harness `StreamChunk`s.
  *
- * Three provider shapes are in play because the free lane is not one API:
- * `chat` (OpenAI Chat Completions), `responses` (OpenAI Responses) and
- * `messages` (Anthropic Messages). Which one a model answers on is fixed by
- * {@link module:src/upstream~endpointFor}.
+ * Three provider shapes are in play because the channels behind the gateway are
+ * not one API: `chat` (OpenAI Chat Completions), `responses` (OpenAI Responses)
+ * and `messages` (Anthropic Messages). Which one a model answers on is fixed by
+ * its catalog row's `wire` field.
  *
  * @module src/messages.js
  */
 
 import crypto from 'node:crypto'
-import { MAX_TOOL_NAME_LEN, baseModelId, restoreToolName } from './upstream.js'
+
+/** Hard ceiling on a tool name travelling the wire, whatever the caller sent. */
+export const MAX_TOOL_NAME_LEN = 128
+
+/** Strip a trailing "(level)" thinking suffix so lookups hit the base id. */
+export function baseModelId(model) {
+  return String(model ?? '').replace(/\([^()]+\)\s*$/, '').trim()
+}
+
+/** Restore the caller's tool spelling in a streaming delta or a final payload. */
+export function restoreToolName(name, map) {
+  if (!map) return name
+  if (typeof map.resolve === 'function') return map.resolve(name)
+  if (map.size === 0) return name
+  return map.get(name) ?? name
+}
 
 /** Content types an image lane can carry, matched against the verified media type. */
 const IMAGE_MEDIA = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/gif'])
@@ -492,5 +507,3 @@ export function toToolDefs(tools, style) {
   }
   return list
 }
-
-export { baseModelId, restoreToolName }

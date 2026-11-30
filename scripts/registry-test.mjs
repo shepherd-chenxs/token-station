@@ -46,9 +46,8 @@ const raw = fs.readFileSync(path.join(repo, 'src/providers/registry.json'), 'utf
 
 // Tripwires, not preferences: bump them together with a deliberate data change
 // so an accidental truncation of registry.json cannot pass as a smaller catalog.
-// The `free` category is empty on purpose: OpenCode's keyless pool needs a
-// per-request fingerprint the aggregate transport cannot carry, so it is not a
-// row here (see README's aggregate section) — the free lane serves it instead.
+// The `free` category is empty on purpose: a keyless pool that needs a
+// per-request fingerprint cannot be driven by the aggregate transport.
 const EXPECTED_PROVIDERS = 19
 const EXPECTED_BY_CATEGORY = { apikey: 17, 'free-tier': 1, local: 1 }
 const EXPECTED_MODELS = 133
@@ -284,7 +283,7 @@ check('defaultHeaders attaches a bearer token for apiKey providers only', () => 
     } else {
       // A keyless row never gains a credential: the aggregate transport is
       // generic, and a provider that needs its own fingerprint cannot be driven
-      // through it — see the note on the removed OpenCode row in registry.json.
+      // through it.
       assert.equal(headers.authorization, undefined, `${provider.id}: unexpected bearer`)
       assert.equal(headers['x-api-key'], undefined, `${provider.id}: unexpected x-api-key`)
     }

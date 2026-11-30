@@ -84,7 +84,7 @@ async function verify(provider, withImage) {
 }
 try {
   const { apply } = await import('../vendor/channel-pack/pack.js')
-  apply(ctx, { disableOpencode: true })
+  apply(ctx)
   await new Promise(resolve => setImmediate(resolve))
   assert.equal(adapters.size, 11)
   const free = new FreeModelAdapter({ state: () => ({ catalog: [], membership: {}, settings: {} }), recordUsage() {} })

@@ -14,6 +14,7 @@
  */
 
 import http from 'node:http'
+import { stubExtensionRuntime } from './lib/fake-kernel.mjs'
 
 /** Scripted SSE bodies, one per request, in order. */
 const SCRIPT = []
@@ -27,8 +28,7 @@ const server = http.createServer((req, res) => {
 })
 await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
 server.unref()
-// Set before the adapter module reads it: UPSTREAM_BASE is captured at import time.
-process.env.OUR_FREE_MODEL_BASE = `http://127.0.0.1:${server.address().port}`
+const extensionRuntime = stubExtensionRuntime(`http://127.0.0.1:${server.address().port}`)
 
 const { FreeModelAdapter, ROUTE_MAIN, ROUTE_REGION } = await import('../src/adapter.js')
 const { finishReason } = await import('../src/stream.js')
@@ -42,17 +42,20 @@ const check = (name, actual, expected) => {
 
 const CATALOG = [
   {
-    id: 'test-model-free', name: 'Test Model', availability: 'available',
+    id: 'test-model-free', name: 'Test Model',
+    channel: 'extension', extensionId: 'truncation-fixture', modelId: 'test-model-free', wire: 'chat',
     vision: false, reasoning: true, contextWindow: 128000, maxOutput: 8192,
   },
-  // The other two wires are chosen by model id (`src/upstream.js`), and a
-  // stream-closed check has to be proven on each of them separately.
+  // A stream-closed check has to be proven on every wire, so each extension row
+  // declares the wire it serves.
   {
-    id: 'muse-spark-1.3-contributor-free', name: 'Test Responses', availability: 'available',
+    id: 'muse-spark-1.3-contributor-free', name: 'Test Responses',
+    channel: 'extension', extensionId: 'truncation-fixture', modelId: 'muse-spark-1.3-contributor-free', wire: 'responses',
     vision: false, reasoning: true, contextWindow: 128000, maxOutput: 8192,
   },
   {
-    id: 'union-alpha', name: 'Test Messages', availability: 'available',
+    id: 'union-alpha', name: 'Test Messages',
+    channel: 'extension', extensionId: 'truncation-fixture', modelId: 'union-alpha', wire: 'messages',
     vision: false, reasoning: true, contextWindow: 128000, maxOutput: 8192,
   },
 ]
@@ -70,6 +73,7 @@ async function drive(sse, model = 'test-model-free') {
   const records = []
   const adapter = new FreeModelAdapter({
     state: STATE,
+    extensionRuntime,
     recordUsage: record => records.push(record),
     warn: () => {},
   })
@@ -146,10 +150,9 @@ const finishFrame = token => `data: ${JSON.stringify({ choices: [{ index: 0, del
 check('finish tokens map through', ['tool_calls', 'length', 'stop'].map(finishReason), [{ kind: 'tool-calls' }, { kind: 'max-tokens' }, { kind: 'stop' }])
 
 // ─── issue #10: the stream the gateway closed early ───────────────────────────
-// Measured live (`scripts/probes/stream-terminal-frames.mjs`): a complete answer
-// on this lane always ends with a finish_reason frame, then a usage frame, then
-// `data: [DONE]`. A stream that reaches none of them was not finished by the
-// model. Reporting that as `stop` — what `finishReason(undefined)` falls through
+// Measured live: a complete answer on this lane always ends with a finish_reason
+// frame, then a usage frame, then `data: [DONE]`. A stream that reaches none of
+// them was not finished by the model. Reporting that as `stop` — what `finishReason(undefined)` falls through
 // to — is how a five-minute thinking round ended silently, marked completed, and
 // logged 0/0 tokens.
 
@@ -245,7 +248,7 @@ const CONTINUE_STATE = () => ({
 async function driveContinue(firstBody, secondBody, model = 'test-model-free') {
   SCRIPT.push(firstBody, secondBody)
   const before = served
-  const adapter = new FreeModelAdapter({ state: CONTINUE_STATE, recordUsage: () => {}, warn: () => {} })
+  const adapter = new FreeModelAdapter({ state: CONTINUE_STATE, extensionRuntime, recordUsage: () => {}, warn: () => {} })
   const chunks = []
   for await (const chunk of adapter.stream({
     model,
@@ -275,9 +278,8 @@ async function driveContinue(firstBody, secondBody, model = 'test-model-free') {
 }
 {
   // Recovery off: the length cut is reported as max-tokens, one request, the
-  // pre-#28 behaviour users can still opt into. UPSTREAM_BASE is captured at
-  // module import (top of this file), so this stays on the shared server: trim
-  // SCRIPT back to the serving cursor (the tool-call block above pushed two
+  // pre-#28 behaviour users can still opt into. This stays on the shared server:
+  // trim SCRIPT back to the serving cursor (the tool-call block above pushed two
   // bodies but served one) and append the length-finish body for this drive.
   const lengthBody = frame({ content: '长文的开头' }) + finishFrame('length') + 'data: [DONE]\n\n'
   SCRIPT.length = served
@@ -285,7 +287,7 @@ async function driveContinue(firstBody, secondBody, model = 'test-model-free') {
   const adapter = new FreeModelAdapter({ state: () => ({
     catalog: CATALOG, membership: { [ROUTE_MAIN]: CATALOG.map(e => e.id), [ROUTE_REGION]: [] },
     settings: { enabled: true, defaultMaxTokens: 4096, streamRecovery: false }, attributionUserAgent: 'test/1.0',
-  }), recordUsage: () => {}, warn: () => {} })
+  }), extensionRuntime, recordUsage: () => {}, warn: () => {} })
   const chunks = []
   for await (const chunk of adapter.stream({ model: 'test-model-free', messages: [{ role: 'user', content: [{ type: 'text', text: '写一篇长文' }] }] })) chunks.push(chunk)
   check('with recovery off the cut stays max-tokens', chunks.find(chunk => chunk.type === 'finish')?.reason, { kind: 'max-tokens' })

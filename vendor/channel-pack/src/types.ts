@@ -1,6 +1,31 @@
 
 import type { BadgePreference } from './badge-preferences.js'
 import type { TokenLedgerSnapshot, TokenLedgerHistoryDay, TokenLedgerModelRow } from './token-ledger.js'
+import type { DpopPrivateJwk } from './oauth.js'
+
+/** snap-manager ticket 端点响应的传输格式。 */
+export interface CodeArtsCredentialResponse {
+  credential?: {
+    access?: string
+    secret?: string
+    securitytoken?: string
+    securityToken?: string
+    expires_at?: string
+    expiresAt?: string
+  }
+  result?: {
+    accessKeyId?: string
+    secretAccessKey?: string
+    securityToken?: string
+    expiration?: string
+    expiresAt?: string
+  }
+  domain_id?: string
+  user_id?: string
+  user_name?: string
+  error_code?: string
+  error_msg?: string
+}
 
 /**
  * ========================================
@@ -50,32 +75,6 @@ export interface ProviderAccountEntry {
    * 缺省/0 = 使用凭据原始 `device_id`，既有账号行为完全不变。
    */
   traeCheckinDeviceGeneration?: number
-  /**
-   * **opencode** 账号的出口代理（空/缺省 = 直连）。
-   *
-   * ⚠️ 代理是**账号维度**的：一个 NAT 后的多台 PC 共享同一出口 IP，而
-   * OpenCode Zen 的匿名通道按**出口 IP** 限流、认证通道按**账号**限流，
-   * 故「让各账号真正分开」只能给各账号各配一条出口。
-   *
-   * 空串是合法值（= 用户显式清除了代理，回到「与其它无代理账号共享本机
-   * 出口」），**不可**用 falsy 判据把它与「未设置」混为一谈 ——
-   * 那会让面板上的「清除代理」点了没反应。
-   */
-  opencodeProxy?: string
-  /**
-   * **opencode** 账号的指纹代次（见 `src/opencode.ts` 的 `deriveProjectId`）。
-   *
-   * 只存**整数代次**而非指纹本体：project id 由 `(api_key, generation)`
-   * 唯一决定，用户点「轮换」时 +1 即可整体换一份新 project id，
-   * 无需让调用方拼哈希（与 `traeCheckinDeviceGeneration` 同款取舍）。
-   *
-   * ⚠️ 接线层必须**以本字段为权威**重新派生 project id（`max(本字段,
-   * 凭据内代次)`），不能直接透传凭据里的 `fingerprint` ——
-   * 否则代次涨了而 project id 不变，且不报错，是最难排查的一类静默失效。
-   *
-   * 缺省/0 = 用凭据里派生的初始指纹。
-   */
-  opencodeFingerprintGeneration?: number
 }
 
 /** 账号详细状态（返回给 Client 展示） */
@@ -1079,6 +1078,53 @@ export interface RpcGatewayApiKey {
   /** 密钥文件路径；`fromEnv` 为真时为 `null`。 */
   path: string | null
 }
+
+/** 存储在 CODEARTS_ACCESS_TOKEN 下的归一化临时凭据。 */
+export interface CodeArtsCredential {
+  access_key_id: string
+  secret_access_key: string
+  security_token: string
+  expires_at: string
+  domain_id?: string
+  user_id?: string
+  user_name?: string
+  /** 刷新令牌（新式 IAM OAuth 流程签发；缺失表示旧 ticket 凭据，不可静默刷新）。 */
+  refresh_token?: string
+  /** PKCE 验证器，刷新换取时与 refresh_token 一起提交。 */
+  code_verifier?: string
+  /** DPoP ES256 私钥 JWK（随凭据持久化，刷新换取时签发 DPoP JWS）。 */
+  dpop_private_key_jwk?: DpopPrivateJwk
+  /** 模型速率限制/重置时间（框架层附加的运行时元数据，刷新凭据时需保留）。 */
+  model_rate_limits?: Record<string, unknown>
+}
+
+/** 一次登录流程的结果：已存储的凭据值及其过期时间。 */
+export interface LoginFlowResult {
+  /** 原始令牌（token/fingerprint 分支）或 JSON.stringify(CodeArtsCredential)（轮询分支）。 */
+  access: string
+  /** 凭据过期的毫秒时间戳。 */
+  expires: number
+  /** 展示给用户的登录 URL。 */
+  loginUrl: string
+}
+
+/** runLoginFlow 和 startCallbackServer 接受的选项。 */
+export interface LoginFlowOptions {
+  /** pollForCredential 使用的 fetch 实现；默认为全局 fetch。 */
+  fetcher?: typeof fetch
+  /** 在浏览器中打开登录 URL；默认使用平台打开器。 */
+  openBrowser?: (url: string) => void | Promise<void>
+  /** 轮询尝试次数上限；默认为 120。 */
+  maxAttempts?: number
+  /** 登录流程选择：'oauth'（默认）或 'ticket'（旧流程回退）。 */
+  flow?: 'oauth' | 'ticket'
+}
+
+/**
+ * buddy (腾讯 WorkBuddy) 凭据，存储在 WORKBUDDY_ACCESS_TOKEN / WORKBUDDYAI_ACCESS_TOKEN 下。
+ * 定义与解析工具放在 buddy.ts（与 CodeBuddy 协议常量同处一处）。
+ */
+export type { BuddyCredential } from './buddy.js'
 
 export type { StoredTokenCredential } from './credential-expiry.js'
 

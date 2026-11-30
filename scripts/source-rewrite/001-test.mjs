@@ -201,42 +201,9 @@ await check('the two Qoder WASM copies are still the same binary', () => {
   assert.ok(a.equals(b), 'the two WASM copies differ in content')
 })
 
-await check('the retained OpenCode assets are still referenced by the build', () => {
-  const builder = fs.readFileSync(path.join(REPO_ROOT, 'scripts', 'build-legacy-payload.mjs'), 'utf8')
-  assert.ok(builder.includes('ofm-agent-context.txt'), 'build-legacy-payload no longer inlines the system prompt')
-  assert.ok(builder.includes('ofm-tool-contracts.json'), 'build-legacy-payload no longer inlines the tool contracts')
-})
-
 // ── 7. known red lights still reproduce ─────────────────────────────────────
 const redLights = new Map((doc.knownFailures ?? []).map(red => [red.id, red]))
 
-
-await check('red light SRC-001-opencode-tool-name-restore is fixed in the shipped resolver', () => {
-  const red = redLights.get('SRC-001-opencode-tool-name-restore')
-  assert.ok(red !== undefined, 'the tool-name red light was removed from the contract')
-  assert.equal(red.status, 'FIXED_IN_SOURCE_AND_BUNDLE', 'the tool-name restore was repaired on 2026-11-22; the contract must say so')
-  const result = runNode(['--input-type=module', '-e', `
-    import { ToolRenameMap } from './src/o2a/tool-renames.js'
-    const map = new ToolRenameMap()
-    map.add('local_tool', 'mcp_0123456789ab')
-    process.stdout.write(JSON.stringify({
-      mapped: map.resolve('mcp_0123456789ab'),
-      external: map.resolve('mcp__github__search'),
-      orphan: map.resolve('mcp_bbbbbbbbbbbb'),
-    }))
-  `])
-  assert.equal(result.code, 0, `probe failed: ${result.stderr}`)
-  const actual = JSON.parse(result.stdout)
-  assert.equal(actual.mapped, 'local_tool', 'the mapped name no longer round-trips')
-  // A genuine MCP name must survive whole; stripping the namespace turned it
-  // into `_github__search`, a tool the caller never declared.
-  assert.equal(actual.external, 'mcp__github__search', 'a real mcp__ name is still being stripped')
-  assert.equal(actual.orphan, 'mcp_bbbbbbbbbbbb', 'an unmatched handle must pass through, not lose its namespace')
-  // The shipped bundle must carry the same behaviour, or the release still has
-  // the defect even though the source module is clean.
-  const bundle = fs.readFileSync(path.join(REPO_ROOT, 'src', 'o2a.js'), 'utf8')
-  assert.ok(bundle.includes('isWireToolName(wire)'), 'src/o2a.js was not regenerated from the fixed resolver')
-})
 
 await check('red light SRC-001-minimax-sse-abort-not-honoured still reproduces', () => {
   const red = redLights.get('SRC-001-minimax-sse-abort-not-honoured')
@@ -284,14 +251,6 @@ await check('a name shared by the registry and the account channels is still two
       `${id}: the registry wire (${registryFormats.get(id)}) and the account wire (${product.wire}) now match — re-check`,
     )
   }
-})
-
-await check('the registry does not carry an opencode account provider', () => {
-  const snapshot = JSON.parse(fs.readFileSync(snapshotPath, 'utf8'))
-  const registryIds = new Set(snapshot.providers.map(provider => provider.id))
-  assert.ok(!registryIds.has('opencode'), 'opencode appeared in the 76-provider registry; the free lane and the account channels are separate')
-  assert.equal(doc.opencodeAccountProvider?.inSourceTable, true, 'the contract should still record that opencode is in the source account table')
-  assert.equal(doc.opencodeAccountProvider?.enabledInHost, false, 'the contract should still record that opencode is disabled in this host')
 })
 
 // ── 9. the offline baseline that already existed is still green ────────────

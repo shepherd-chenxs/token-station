@@ -1,30 +1,15 @@
 /**
  * Test scaffolding shared by the offline suites that mount the plugin's Host
- * half: a gateway stand-in that answers the listing and the probe pings without
- * touching the real free lane, and a cordis-shaped context that withholds the
- * services a headless composition would not mount.
+ * half: a gateway stand-in that answers a model turn over a local loopback
+ * server, and a cordis-shaped context that withholds the services a headless
+ * composition would not mount.
  *
- * Nothing here imports the plugin, because `src/upstream.js` reads
- * `OUR_FREE_MODEL_BASE` once, at import time: a caller sets the environment
- * variable, then imports `../index.js` dynamically.
+ * Nothing here imports the plugin. The extension lane keeps the registry
+ * client off the network: without a pin, the marketplace client would reach
+ * for GitHub on every boot.
  */
 import http from 'node:http'
 
-// The offline discipline is "no suite reaches the network", and the plugin
-// mounts a keyless free lane. A suite that boots the whole plugin but does not
-// pin the base would silently send it live, so an unset variable defaults to a
-// closed loopback port. A suite that wants a stand-in sets its own value before
-// importing `../index.js` — the same contract the free lane has always had. The
-// extension registry gets the same treatment: without a pin, the marketplace
-// client would reach for GitHub on every boot.
-for (const name of ['OUR_FREE_MODEL_BASE']) {
-  if (process.env[name] === undefined) {
-    const dead = http.createServer()
-    await new Promise(resolve => dead.listen(0, '127.0.0.1', resolve))
-    process.env[name] = `http://127.0.0.1:${dead.address().port}`
-    await new Promise(resolve => dead.close(resolve))
-  }
-}
 if (process.env.OFM_EXTENSIONS_REGISTRY === undefined) {
   const dead = http.createServer()
   await new Promise(resolve => dead.listen(0, '127.0.0.1', resolve))
@@ -122,6 +107,46 @@ export async function stubUpstream({ listing = [], answer = () => ({ body: chatF
     requests,
     api,
     close: () => new Promise(resolve => server.close(resolve)),
+  }
+}
+
+/**
+ * The extension lane's runtime, pointed at a local stand-in.
+ *
+ * The adapter asks the runtime to turn an extension catalog row plus a built
+ * payload into a concrete request (`prepareChat` -> `{ url, headers, body }`),
+ * then hands that to the lane-neutral poster. This helper answers with the
+ * loopback endpoint the suite already runs, so a suite can drive the real
+ * adapter without any free-lane transport.
+ *
+ * @param {string|{base: string}} endpoint - the stand-in's base URL (or a
+ *   `stubUpstream` result, whose `base` is read).
+ * @param {object} [options]
+ * @param {string} [options.path='/v1/chat/completions'] - path appended to the base
+ * @param {Array<object>} [options.catalog=[]] - rows `createModelRuntime` merges
+ * @param {(entry: object, payload: object, session: string) => object|string|Promise<object|string>} [options.prepare]
+ *   an optional last shaping step before the body is serialized
+ */
+export function stubExtensionRuntime(endpoint, { path = '/v1/chat/completions', catalog = [], prepare } = {}) {
+  const base = typeof endpoint === 'string' ? endpoint : endpoint.base
+  const requests = []
+  return {
+    catalog,
+    requests,
+    async prepareChat(entry, payload, session) {
+      requests.push({ entry, payload, session })
+      const shaped = prepare === undefined ? payload : await prepare(entry, payload, session)
+      return {
+        url: `${base}${path}`,
+        headers: {
+          'content-type': 'application/json',
+          ...(typeof session === 'string' && session !== '' ? { 'x-session-id': session } : {}),
+        },
+        body: typeof shaped === 'string' ? shaped : JSON.stringify(shaped),
+        model: entry.modelId ?? entry.id,
+        wire: entry.wire ?? 'chat',
+      }
+    },
   }
 }
 

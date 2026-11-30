@@ -41,6 +41,14 @@ const file = new URL('../packages/standalone/channels/business.mjs', import.meta
  * 某个渠道时才会发现。所以先在两个产物各自的 REF 前缀表上比对 provider
  * id，只要少一个就拒绝写入并指名缺哪个。
  */
+/**
+ * 明确下线的渠道：生成结果里消失属于预期，不算「丢渠道」。
+ *
+ * opencode 于 2026-11-30 从源码层彻底移除（见 .trae/documents/
+ * opencode-freelane-removal.md），故允许它的 provider id 从产物中消失。
+ */
+const INTENTIONALLY_REMOVED = new Set(['opencode'])
+
 const providersOf = text => {
   const table = /var REF_PREFIX_TO_PROVIDER = \[([\s\S]*?)\];/.exec(text)?.[1] ?? ''
   return [...table.matchAll(/\[\s*"[A-Z0-9_]+"\s*,\s*"([a-z0-9_]+)"\s*\]/g)].map(m => m[1])
@@ -48,7 +56,7 @@ const providersOf = text => {
 if (fs.existsSync(file)) {
   const shipped = providersOf(fs.readFileSync(file, 'utf8'))
   const regenerated = providersOf(output)
-  const lost = shipped.filter(id => !regenerated.includes(id))
+  const lost = shipped.filter(id => !regenerated.includes(id) && !INTENTIONALLY_REMOVED.has(id))
   if (lost.length > 0) {
     throw new Error(`生成结果会丢失渠道：${lost.join(', ')}；vendor/channel-pack/src 缺失对应适配器源码，先恢复源码再重新生成`)
   }

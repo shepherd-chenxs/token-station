@@ -342,10 +342,8 @@ await check('a ref with an unknown prefix is refused', () => {
   assert.equal(accountFromCredentialRef('QODER_ACCOUNT_XYZ'), null, 'a non-hex suffix was accepted')
 })
 
-await check('the ten contracted providers are exactly the non-opencode table entries', () => {
+await check('the ten contracted providers are exactly the account table entries', () => {
   assert.equal(ACCOUNT_PROVIDERS.length, 10)
-  assert.ok(!ACCOUNT_PROVIDERS.includes('opencode'), 'opencode must not be one of the ten')
-  assert.ok(isKnownProvider('opencode'), 'opencode must still be recoverable from a ref')
   assert.ok(!isKnownProvider('nosuch'))
 })
 

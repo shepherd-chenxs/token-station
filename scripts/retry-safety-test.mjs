@@ -20,7 +20,7 @@
  *
  * Run: node scripts/retry-safety-test.mjs
  */
-import { chatFrames, stubUpstream } from './lib/fake-kernel.mjs'
+import { chatFrames, stubExtensionRuntime, stubUpstream } from './lib/fake-kernel.mjs'
 
 const stub = await stubUpstream({
   answer: model => {
@@ -46,8 +46,7 @@ const stub = await stubUpstream({
     return { body: chatFrames('fine') }
   },
 })
-// Set before the adapter module reads it: UPSTREAM_BASE is captured at import time.
-process.env.OUR_FREE_MODEL_BASE = stub.base
+const extensionRuntime = stubExtensionRuntime(stub)
 const { FreeModelAdapter, ROUTE_MAIN, ROUTE_REGION } = await import('../src/adapter.js')
 const { CODE } = await import('../src/http.js')
 
@@ -69,7 +68,8 @@ function isLosslessJson(value, seen = new Set()) {
 
 const MODELS = ['test-model-free', 'socket-model-free', 'region-model-free', 'quota-model-free', 'slow-model-free', 'refusal-model-free']
 const CATALOG = MODELS.map(id => ({
-  id, name: `Test ${id}`, availability: 'available',
+  id, name: `Test ${id}`,
+  channel: 'extension', extensionId: 'retry-fixture', modelId: id, wire: 'chat',
   vision: false, reasoning: true, contextWindow: 128000, maxOutput: 8192,
 }))
 
@@ -85,6 +85,7 @@ async function failureFor(model, { state = STATE, signal, abortAfterFirstText } 
   let regionSignal
   const adapter = new FreeModelAdapter({
     state,
+    extensionRuntime,
     recordUsage: () => {},
     warn: () => {},
     onRegionBlocked: id => { regionSignal = id },
@@ -114,7 +115,7 @@ async function failureFor(model, { state = STATE, signal, abortAfterFirstText } 
   return { failure, kind, streamed, regionSignal }
 }
 
-const policy = new FreeModelAdapter({ state: STATE, recordUsage: () => {}, warn: () => {} }).providerRetryPolicy()
+const policy = new FreeModelAdapter({ state: STATE, extensionRuntime, recordUsage: () => {}, warn: () => {} }).providerRetryPolicy()
 
 /**
  * `signal.abort(new Error(...))` rejects fetch with *that* error, whose `name` is

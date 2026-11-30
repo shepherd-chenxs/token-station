@@ -10,10 +10,10 @@
 
 </div>
 
-> A local model console that merges the anonymous free lanes and account
-> channels into one model catalog, plus an OpenAI-compatible local gateway.
+> A local model console that merges account channels and bring-your-own-key
+> providers into one model catalog, plus an OpenAI-compatible local gateway.
 >
-> The catalog follows the upstream listing; availability is measured from this
+> The catalog follows the configured channels; availability is measured from this
 > machine's own network egress.
 
 ## Quick start
@@ -34,7 +34,6 @@ service options are in [packages/standalone/README.md](packages/standalone/READM
 
 ## Features
 
-- **Free lanes** — the anonymous Zen pool, no account needed.
 - **Account channels** — sign in from the console, manage account pools, model switches and daily credits.
   The console list is authoritative; WorkBuddy / CodeBuddy and Huawei Cloud MaaS are not offered.
 - **Model catalog** — channels on the left, models on the right; search, capability and
@@ -68,7 +67,6 @@ npm run channel-pack
 
 ## Upstream sources
 
-- Anonymous models come from [OpenCode Zen](https://opencode.ai).
 - Account channels follow the original
   [Ebony-Vinyl/dsh-our-free-model](https://github.com/Ebony-Vinyl/dsh-our-free-model)
   project and its channel pack. See `vendor/channel-pack/NOTICE.md` for sources and licenses.

@@ -3,7 +3,7 @@
 本目录基于 [Jet（iJetLi）](https://gitee.com/iJetLi) 发布的 MIT 渠道实现
 吸收并裁剪的渠道实现，由 `dsh-our-free-model` 的 Host 半身在独立 fiber 上挂载，
 提供 LobsterAI、Qoder、Qoder 中国版、TRAE、Cline、Loomy、Raccoon、MiniMax Code、ZCode、Gemini 十个账号渠道的
-登录流程、账号池、积分领取、模型黑名单与本地 OpenAI 网关可用。OFM 挂载时关闭上游 OpenCode 账号接入，原有匿名免费车道保持独立。
+登录流程、账号池、积分领取、模型黑名单与本地 OpenAI 网关可用。本仓库版本已彻底移除上游的 OpenCode 账号接入与匿名免费车道。
 目录名与内部标识符在本插件的再构建中统一改为 channel-pack；出处与许可证不变。
 
 - 上游作者：Jet（https://gitee.com/iJetLi）
@@ -23,7 +23,7 @@
 宿主提供的依赖（`@deepseek-ai/dsh-llm`、`@deepseek-ai/dsh-credentials`、
 `@deepseek-ai/cordis`、`@deepseek-ai/schemastery`）不在此目录，按 Node 解析规则
 从安装它的 profile 的 `node_modules` 取；缺少时渠道包整体降级（`/summary.channels`
-报告 `state: "failed"` 与原因），免费车道不受影响。
+报告 `state: "failed"` 与原因）。
 
 ## 再构建
 
@@ -40,8 +40,8 @@ OFM_ESBUILD_DIR=/tmp/ofm-channel-build npm run channel-pack
 
 ## OFM 本地适配
 
-- `src/index.ts`：增加可选 `disableOpencode` 挂载配置；OFM 开启它时跳过重复 OpenCode adapter、默认匿名账号和能力表预热，保留历史账号及凭据。省略时维持上游行为。
-- `src/channel-pack-rpc.ts`：追加同一配置，关闭时拒绝 `opencode.*` 与通用 `account.create(provider=opencode)`。
+- `src/index.ts`：移除上游的 OpenCode adapter 注册块，`apply` 只接受 `outlet` 配置。
+- `src/channel-pack-rpc.ts`：移除 `opencode.*` 专用 RPC 分支与 `disableOpencode` 配置。
 - 打包入口改为 `src/index.ts`；宿主模块仍保持外部，undici 内联。
 - 再构建使用 esbuild 0.25.12，undici 8.12.2 使用根目录锁文件，与插件和独立端的运行产物保持一致。
 - `src/credential-expiry.ts` 与 `src/credit-expiry-window.ts` 提供渠道间共享的纯函数。积分临时窗口默认 15 天，可通过 `DSH_CREDIT_EXPIRING_WINDOW_DAYS` 显式设置为非负天数。

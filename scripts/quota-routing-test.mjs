@@ -66,8 +66,8 @@ check('nested combo references are dropped so a combo only holds real models', (
 })
 check('a combo made only of other combos is dropped instead of advertised', () => {
   const definitions = normalizeCombos([{ id: 'combo:a', name: 'a', models: ['combo:b', 'combo:c'] }])
-  assert.deepEqual(definitions, [])
-  assert.deepEqual(buildComboCatalog(definitions, models), [])
+  assert.deepEqual(definitions.map(row => row.models), [[]], 'nested references are stripped')
+  assert.deepEqual(buildComboCatalog(definitions, models), [], 'a combo with no real member is never advertised')
 })
 let settings = { combos: [] }, writes = 0
 const runtime = {

@@ -69,8 +69,7 @@ export const BASELINE_DIR = path.join(
 
 /**
  * The ten account providers, in the order `REF_PREFIX_TO_PROVIDER` declares them
- * (`vendor/channel-pack/src/channel-pack-store.ts:339-360`). `opencode` sits in
- * that table too but is disabled in this host, so it is *not* one of the ten.
+ * (`vendor/channel-pack/src/channel-pack-store.ts:339-360`).
  */
 export const ACCOUNT_PROVIDERS = Object.freeze([
   'lobsterai', 'qoder', 'qodercn', 'trae', 'cline',

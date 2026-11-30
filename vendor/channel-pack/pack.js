@@ -79,6 +79,1848 @@ var init_open_browser = __esm({
   }
 });
 
+// vendor/channel-pack/node_modules/jose/dist/webapi/lib/buffer_utils.js
+function concat(...buffers) {
+  const size = buffers.reduce((acc, { length }) => acc + length, 0);
+  const buf = new Uint8Array(size);
+  let i = 0;
+  for (const buffer of buffers) {
+    buf.set(buffer, i);
+    i += buffer.length;
+  }
+  return buf;
+}
+function encode(string) {
+  const bytes = new Uint8Array(string.length);
+  for (let i = 0; i < string.length; i++) {
+    const code = string.charCodeAt(i);
+    if (code > 127) {
+      throw new TypeError("non-ASCII string encountered in encode()");
+    }
+    bytes[i] = code;
+  }
+  return bytes;
+}
+var encoder, decoder, MAX_INT32;
+var init_buffer_utils = __esm({
+  "vendor/channel-pack/node_modules/jose/dist/webapi/lib/buffer_utils.js"() {
+    encoder = new TextEncoder();
+    decoder = new TextDecoder();
+    MAX_INT32 = 2 ** 32;
+  }
+});
+
+// vendor/channel-pack/node_modules/jose/dist/webapi/lib/base64.js
+function encodeBase64(input) {
+  if (Uint8Array.prototype.toBase64) {
+    return input.toBase64();
+  }
+  const CHUNK_SIZE = 32768;
+  const arr = [];
+  for (let i = 0; i < input.length; i += CHUNK_SIZE) {
+    arr.push(String.fromCharCode.apply(null, input.subarray(i, i + CHUNK_SIZE)));
+  }
+  return btoa(arr.join(""));
+}
+function decodeBase64(encoded) {
+  if (Uint8Array.fromBase64) {
+    return Uint8Array.fromBase64(encoded);
+  }
+  const binary = atob(encoded);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return bytes;
+}
+var init_base64 = __esm({
+  "vendor/channel-pack/node_modules/jose/dist/webapi/lib/base64.js"() {
+  }
+});
+
+// vendor/channel-pack/node_modules/jose/dist/webapi/util/base64url.js
+function decode(input) {
+  if (Uint8Array.fromBase64) {
+    return Uint8Array.fromBase64(typeof input === "string" ? input : decoder.decode(input), {
+      alphabet: "base64url"
+    });
+  }
+  let encoded = input;
+  if (encoded instanceof Uint8Array) {
+    encoded = decoder.decode(encoded);
+  }
+  encoded = encoded.replace(/-/g, "+").replace(/_/g, "/");
+  try {
+    return decodeBase64(encoded);
+  } catch {
+    throw new TypeError("The input to be decoded is not correctly encoded.");
+  }
+}
+function encode2(input) {
+  let unencoded = input;
+  if (typeof unencoded === "string") {
+    unencoded = encoder.encode(unencoded);
+  }
+  if (Uint8Array.prototype.toBase64) {
+    return unencoded.toBase64({ alphabet: "base64url", omitPadding: true });
+  }
+  return encodeBase64(unencoded).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
+}
+var init_base64url = __esm({
+  "vendor/channel-pack/node_modules/jose/dist/webapi/util/base64url.js"() {
+    init_buffer_utils();
+    init_base64();
+  }
+});
+
+// vendor/channel-pack/node_modules/jose/dist/webapi/util/errors.js
+var JOSEError, JOSENotSupported, JWSInvalid, JWTInvalid;
+var init_errors = __esm({
+  "vendor/channel-pack/node_modules/jose/dist/webapi/util/errors.js"() {
+    JOSEError = class extends Error {
+      static code = "ERR_JOSE_GENERIC";
+      code = "ERR_JOSE_GENERIC";
+      constructor(message2, options) {
+        super(message2, options);
+        this.name = this.constructor.name;
+        Error.captureStackTrace?.(this, this.constructor);
+      }
+    };
+    JOSENotSupported = class extends JOSEError {
+      static code = "ERR_JOSE_NOT_SUPPORTED";
+      code = "ERR_JOSE_NOT_SUPPORTED";
+    };
+    JWSInvalid = class extends JOSEError {
+      static code = "ERR_JWS_INVALID";
+      code = "ERR_JWS_INVALID";
+    };
+    JWTInvalid = class extends JOSEError {
+      static code = "ERR_JWT_INVALID";
+      code = "ERR_JWT_INVALID";
+    };
+  }
+});
+
+// vendor/channel-pack/node_modules/jose/dist/webapi/lib/crypto_key.js
+function getHashLength(hash) {
+  return parseInt(hash.name.slice(4), 10);
+}
+function getNamedCurve(alg) {
+  switch (alg) {
+    case "ES256":
+      return "P-256";
+    case "ES384":
+      return "P-384";
+    case "ES512":
+      return "P-521";
+    default:
+      throw new Error("unreachable");
+  }
+}
+function checkUsage(key, usage) {
+  if (usage && !key.usages.includes(usage)) {
+    throw new TypeError(`CryptoKey does not support this operation, its usages must include ${usage}.`);
+  }
+}
+function checkSigCryptoKey(key, alg, usage) {
+  switch (alg) {
+    case "HS256":
+    case "HS384":
+    case "HS512": {
+      if (!isAlgorithm(key.algorithm, "HMAC"))
+        throw unusable("HMAC");
+      const expected = parseInt(alg.slice(2), 10);
+      const actual = getHashLength(key.algorithm.hash);
+      if (actual !== expected)
+        throw unusable(`SHA-${expected}`, "algorithm.hash");
+      break;
+    }
+    case "RS256":
+    case "RS384":
+    case "RS512": {
+      if (!isAlgorithm(key.algorithm, "RSASSA-PKCS1-v1_5"))
+        throw unusable("RSASSA-PKCS1-v1_5");
+      const expected = parseInt(alg.slice(2), 10);
+      const actual = getHashLength(key.algorithm.hash);
+      if (actual !== expected)
+        throw unusable(`SHA-${expected}`, "algorithm.hash");
+      break;
+    }
+    case "PS256":
+    case "PS384":
+    case "PS512": {
+      if (!isAlgorithm(key.algorithm, "RSA-PSS"))
+        throw unusable("RSA-PSS");
+      const expected = parseInt(alg.slice(2), 10);
+      const actual = getHashLength(key.algorithm.hash);
+      if (actual !== expected)
+        throw unusable(`SHA-${expected}`, "algorithm.hash");
+      break;
+    }
+    case "Ed25519":
+    case "EdDSA": {
+      if (!isAlgorithm(key.algorithm, "Ed25519"))
+        throw unusable("Ed25519");
+      break;
+    }
+    case "ML-DSA-44":
+    case "ML-DSA-65":
+    case "ML-DSA-87": {
+      if (!isAlgorithm(key.algorithm, alg))
+        throw unusable(alg);
+      break;
+    }
+    case "ES256":
+    case "ES384":
+    case "ES512": {
+      if (!isAlgorithm(key.algorithm, "ECDSA"))
+        throw unusable("ECDSA");
+      const expected = getNamedCurve(alg);
+      const actual = key.algorithm.namedCurve;
+      if (actual !== expected)
+        throw unusable(expected, "algorithm.namedCurve");
+      break;
+    }
+    default:
+      throw new TypeError("CryptoKey does not support this operation");
+  }
+  checkUsage(key, usage);
+}
+var unusable, isAlgorithm;
+var init_crypto_key = __esm({
+  "vendor/channel-pack/node_modules/jose/dist/webapi/lib/crypto_key.js"() {
+    unusable = (name2, prop = "algorithm.name") => new TypeError(`CryptoKey does not support this operation, its ${prop} must be ${name2}`);
+    isAlgorithm = (algorithm, name2) => algorithm.name === name2;
+  }
+});
+
+// vendor/channel-pack/node_modules/jose/dist/webapi/lib/invalid_key_input.js
+function message(msg, actual, ...types) {
+  types = types.filter(Boolean);
+  if (types.length > 2) {
+    const last = types.pop();
+    msg += `one of type ${types.join(", ")}, or ${last}.`;
+  } else if (types.length === 2) {
+    msg += `one of type ${types[0]} or ${types[1]}.`;
+  } else {
+    msg += `of type ${types[0]}.`;
+  }
+  if (actual == null) {
+    msg += ` Received ${actual}`;
+  } else if (typeof actual === "function" && actual.name) {
+    msg += ` Received function ${actual.name}`;
+  } else if (typeof actual === "object" && actual != null) {
+    if (actual.constructor?.name) {
+      msg += ` Received an instance of ${actual.constructor.name}`;
+    }
+  }
+  return msg;
+}
+var invalidKeyInput, withAlg;
+var init_invalid_key_input = __esm({
+  "vendor/channel-pack/node_modules/jose/dist/webapi/lib/invalid_key_input.js"() {
+    invalidKeyInput = (actual, ...types) => message("Key must be ", actual, ...types);
+    withAlg = (alg, actual, ...types) => message(`Key for the ${alg} algorithm must be `, actual, ...types);
+  }
+});
+
+// vendor/channel-pack/node_modules/jose/dist/webapi/lib/is_key_like.js
+var isCryptoKey, isKeyObject, isKeyLike;
+var init_is_key_like = __esm({
+  "vendor/channel-pack/node_modules/jose/dist/webapi/lib/is_key_like.js"() {
+    isCryptoKey = (key) => {
+      if (key?.[Symbol.toStringTag] === "CryptoKey")
+        return true;
+      try {
+        return key instanceof CryptoKey;
+      } catch {
+        return false;
+      }
+    };
+    isKeyObject = (key) => key?.[Symbol.toStringTag] === "KeyObject";
+    isKeyLike = (key) => isCryptoKey(key) || isKeyObject(key);
+  }
+});
+
+// vendor/channel-pack/node_modules/jose/dist/webapi/lib/is_disjoint.js
+function isDisjoint(...headers) {
+  const sources = headers.filter(Boolean);
+  if (sources.length === 0 || sources.length === 1) {
+    return true;
+  }
+  let acc;
+  for (const header of sources) {
+    const parameters = Object.keys(header);
+    if (!acc || acc.size === 0) {
+      acc = new Set(parameters);
+      continue;
+    }
+    for (const parameter of parameters) {
+      if (acc.has(parameter)) {
+        return false;
+      }
+      acc.add(parameter);
+    }
+  }
+  return true;
+}
+var init_is_disjoint = __esm({
+  "vendor/channel-pack/node_modules/jose/dist/webapi/lib/is_disjoint.js"() {
+  }
+});
+
+// vendor/channel-pack/node_modules/jose/dist/webapi/lib/is_object.js
+function isObject(input) {
+  if (!isObjectLike(input) || Object.prototype.toString.call(input) !== "[object Object]") {
+    return false;
+  }
+  if (Object.getPrototypeOf(input) === null) {
+    return true;
+  }
+  let proto = input;
+  while (Object.getPrototypeOf(proto) !== null) {
+    proto = Object.getPrototypeOf(proto);
+  }
+  return Object.getPrototypeOf(input) === proto;
+}
+var isObjectLike;
+var init_is_object = __esm({
+  "vendor/channel-pack/node_modules/jose/dist/webapi/lib/is_object.js"() {
+    isObjectLike = (value) => typeof value === "object" && value !== null;
+  }
+});
+
+// vendor/channel-pack/node_modules/jose/dist/webapi/lib/check_key_length.js
+function checkKeyLength(alg, key) {
+  if (alg.startsWith("RS") || alg.startsWith("PS")) {
+    const { modulusLength } = key.algorithm;
+    if (typeof modulusLength !== "number" || modulusLength < 2048) {
+      throw new TypeError(`${alg} requires key modulusLength to be 2048 bits or larger`);
+    }
+  }
+}
+var init_check_key_length = __esm({
+  "vendor/channel-pack/node_modules/jose/dist/webapi/lib/check_key_length.js"() {
+  }
+});
+
+// vendor/channel-pack/node_modules/jose/dist/webapi/lib/jwk_to_key.js
+function subtleMapping(jwk) {
+  let algorithm;
+  let keyUsages;
+  switch (jwk.kty) {
+    case "AKP": {
+      switch (jwk.alg) {
+        case "ML-DSA-44":
+        case "ML-DSA-65":
+        case "ML-DSA-87":
+          algorithm = { name: jwk.alg };
+          keyUsages = jwk.priv ? ["sign"] : ["verify"];
+          break;
+        default:
+          throw new JOSENotSupported('Invalid or unsupported JWK "alg" (Algorithm) Parameter value');
+      }
+      break;
+    }
+    case "RSA": {
+      switch (jwk.alg) {
+        case "PS256":
+        case "PS384":
+        case "PS512":
+          algorithm = { name: "RSA-PSS", hash: `SHA-${jwk.alg.slice(-3)}` };
+          keyUsages = jwk.d ? ["sign"] : ["verify"];
+          break;
+        case "RS256":
+        case "RS384":
+        case "RS512":
+          algorithm = { name: "RSASSA-PKCS1-v1_5", hash: `SHA-${jwk.alg.slice(-3)}` };
+          keyUsages = jwk.d ? ["sign"] : ["verify"];
+          break;
+        case "RSA-OAEP":
+        case "RSA-OAEP-256":
+        case "RSA-OAEP-384":
+        case "RSA-OAEP-512":
+          algorithm = {
+            name: "RSA-OAEP",
+            hash: `SHA-${parseInt(jwk.alg.slice(-3), 10) || 1}`
+          };
+          keyUsages = jwk.d ? ["decrypt", "unwrapKey"] : ["encrypt", "wrapKey"];
+          break;
+        default:
+          throw new JOSENotSupported('Invalid or unsupported JWK "alg" (Algorithm) Parameter value');
+      }
+      break;
+    }
+    case "EC": {
+      switch (jwk.alg) {
+        case "ES256":
+          algorithm = { name: "ECDSA", namedCurve: "P-256" };
+          keyUsages = jwk.d ? ["sign"] : ["verify"];
+          break;
+        case "ES384":
+          algorithm = { name: "ECDSA", namedCurve: "P-384" };
+          keyUsages = jwk.d ? ["sign"] : ["verify"];
+          break;
+        case "ES512":
+          algorithm = { name: "ECDSA", namedCurve: "P-521" };
+          keyUsages = jwk.d ? ["sign"] : ["verify"];
+          break;
+        case "ECDH-ES":
+        case "ECDH-ES+A128KW":
+        case "ECDH-ES+A192KW":
+        case "ECDH-ES+A256KW":
+          algorithm = { name: "ECDH", namedCurve: jwk.crv };
+          keyUsages = jwk.d ? ["deriveBits"] : [];
+          break;
+        default:
+          throw new JOSENotSupported('Invalid or unsupported JWK "alg" (Algorithm) Parameter value');
+      }
+      break;
+    }
+    case "OKP": {
+      switch (jwk.alg) {
+        case "Ed25519":
+        case "EdDSA":
+          algorithm = { name: "Ed25519" };
+          keyUsages = jwk.d ? ["sign"] : ["verify"];
+          break;
+        case "ECDH-ES":
+        case "ECDH-ES+A128KW":
+        case "ECDH-ES+A192KW":
+        case "ECDH-ES+A256KW":
+          algorithm = { name: jwk.crv };
+          keyUsages = jwk.d ? ["deriveBits"] : [];
+          break;
+        default:
+          throw new JOSENotSupported('Invalid or unsupported JWK "alg" (Algorithm) Parameter value');
+      }
+      break;
+    }
+    default:
+      throw new JOSENotSupported('Invalid or unsupported JWK "kty" (Key Type) Parameter value');
+  }
+  return { algorithm, keyUsages };
+}
+async function jwkToKey(jwk) {
+  if (!jwk.alg) {
+    throw new TypeError('"alg" argument is required when "jwk.alg" is not present');
+  }
+  const { algorithm, keyUsages } = subtleMapping(jwk);
+  const keyData = { ...jwk };
+  if (keyData.kty !== "AKP") {
+    delete keyData.alg;
+  }
+  delete keyData.use;
+  return crypto.subtle.importKey("jwk", keyData, algorithm, jwk.ext ?? (jwk.d || jwk.priv ? false : true), jwk.key_ops ?? keyUsages);
+}
+var init_jwk_to_key = __esm({
+  "vendor/channel-pack/node_modules/jose/dist/webapi/lib/jwk_to_key.js"() {
+    init_errors();
+  }
+});
+
+// vendor/channel-pack/node_modules/jose/dist/webapi/key/import.js
+async function importJWK(jwk, alg, options) {
+  if (!isObject(jwk)) {
+    throw new TypeError("JWK must be an object");
+  }
+  let ext;
+  alg ??= jwk.alg;
+  ext ??= options?.extractable ?? jwk.ext;
+  switch (jwk.kty) {
+    case "oct":
+      if (typeof jwk.k !== "string" || !jwk.k) {
+        throw new TypeError('missing "k" (Key Value) Parameter value');
+      }
+      return decode(jwk.k);
+    case "RSA":
+      if ("oth" in jwk && jwk.oth !== void 0) {
+        throw new JOSENotSupported('RSA JWK "oth" (Other Primes Info) Parameter value is not supported');
+      }
+      return jwkToKey({ ...jwk, alg, ext });
+    case "AKP": {
+      if (typeof jwk.alg !== "string" || !jwk.alg) {
+        throw new TypeError('missing "alg" (Algorithm) Parameter value');
+      }
+      if (alg !== void 0 && alg !== jwk.alg) {
+        throw new TypeError("JWK alg and alg option value mismatch");
+      }
+      return jwkToKey({ ...jwk, ext });
+    }
+    case "EC":
+    case "OKP":
+      return jwkToKey({ ...jwk, alg, ext });
+    default:
+      throw new JOSENotSupported('Unsupported "kty" (Key Type) Parameter value');
+  }
+}
+var init_import = __esm({
+  "vendor/channel-pack/node_modules/jose/dist/webapi/key/import.js"() {
+    init_base64url();
+    init_jwk_to_key();
+    init_errors();
+    init_is_object();
+  }
+});
+
+// vendor/channel-pack/node_modules/jose/dist/webapi/lib/validate_crit.js
+function validateCrit(Err, recognizedDefault, recognizedOption, protectedHeader, joseHeader) {
+  if (joseHeader.crit !== void 0 && protectedHeader?.crit === void 0) {
+    throw new Err('"crit" (Critical) Header Parameter MUST be integrity protected');
+  }
+  if (!protectedHeader || protectedHeader.crit === void 0) {
+    return /* @__PURE__ */ new Set();
+  }
+  if (!Array.isArray(protectedHeader.crit) || protectedHeader.crit.length === 0 || protectedHeader.crit.some((input) => typeof input !== "string" || input.length === 0)) {
+    throw new Err('"crit" (Critical) Header Parameter MUST be an array of non-empty strings when present');
+  }
+  let recognized;
+  if (recognizedOption !== void 0) {
+    recognized = new Map([...Object.entries(recognizedOption), ...recognizedDefault.entries()]);
+  } else {
+    recognized = recognizedDefault;
+  }
+  for (const parameter of protectedHeader.crit) {
+    if (!recognized.has(parameter)) {
+      throw new JOSENotSupported(`Extension Header Parameter "${parameter}" is not recognized`);
+    }
+    if (joseHeader[parameter] === void 0) {
+      throw new Err(`Extension Header Parameter "${parameter}" is missing`);
+    }
+    if (recognized.get(parameter) && protectedHeader[parameter] === void 0) {
+      throw new Err(`Extension Header Parameter "${parameter}" MUST be integrity protected`);
+    }
+  }
+  return new Set(protectedHeader.crit);
+}
+var init_validate_crit = __esm({
+  "vendor/channel-pack/node_modules/jose/dist/webapi/lib/validate_crit.js"() {
+    init_errors();
+  }
+});
+
+// vendor/channel-pack/node_modules/jose/dist/webapi/lib/is_jwk.js
+var isJWK, isPrivateJWK, isPublicJWK, isSecretJWK;
+var init_is_jwk = __esm({
+  "vendor/channel-pack/node_modules/jose/dist/webapi/lib/is_jwk.js"() {
+    init_is_object();
+    isJWK = (key) => isObject(key) && typeof key.kty === "string";
+    isPrivateJWK = (key) => key.kty !== "oct" && (key.kty === "AKP" && typeof key.priv === "string" || typeof key.d === "string");
+    isPublicJWK = (key) => key.kty !== "oct" && key.d === void 0 && key.priv === void 0;
+    isSecretJWK = (key) => key.kty === "oct" && typeof key.k === "string";
+  }
+});
+
+// vendor/channel-pack/node_modules/jose/dist/webapi/lib/normalize_key.js
+async function normalizeKey2(key, alg) {
+  if (key instanceof Uint8Array) {
+    return key;
+  }
+  if (isCryptoKey(key)) {
+    return key;
+  }
+  if (isKeyObject(key)) {
+    if (key.type === "secret") {
+      return key.export();
+    }
+    if ("toCryptoKey" in key && typeof key.toCryptoKey === "function") {
+      try {
+        return handleKeyObject(key, alg);
+      } catch (err) {
+        if (err instanceof TypeError) {
+          throw err;
+        }
+      }
+    }
+    let jwk = key.export({ format: "jwk" });
+    return handleJWK(key, jwk, alg);
+  }
+  if (isJWK(key)) {
+    if (key.k) {
+      return decode(key.k);
+    }
+    return handleJWK(key, key, alg, true);
+  }
+  throw new Error("unreachable");
+}
+var cache3, handleJWK, handleKeyObject;
+var init_normalize_key = __esm({
+  "vendor/channel-pack/node_modules/jose/dist/webapi/lib/normalize_key.js"() {
+    init_is_jwk();
+    init_base64url();
+    init_jwk_to_key();
+    init_is_key_like();
+    handleJWK = async (key, jwk, alg, freeze = false) => {
+      cache3 ||= /* @__PURE__ */ new WeakMap();
+      let cached2 = cache3.get(key);
+      if (cached2?.[alg]) {
+        return cached2[alg];
+      }
+      const cryptoKey = await jwkToKey({ ...jwk, alg });
+      if (freeze)
+        Object.freeze(key);
+      if (!cached2) {
+        cache3.set(key, { [alg]: cryptoKey });
+      } else {
+        cached2[alg] = cryptoKey;
+      }
+      return cryptoKey;
+    };
+    handleKeyObject = (keyObject, alg) => {
+      cache3 ||= /* @__PURE__ */ new WeakMap();
+      let cached2 = cache3.get(keyObject);
+      if (cached2?.[alg]) {
+        return cached2[alg];
+      }
+      const isPublic = keyObject.type === "public";
+      const extractable = isPublic ? true : false;
+      let cryptoKey;
+      if (keyObject.asymmetricKeyType === "x25519") {
+        switch (alg) {
+          case "ECDH-ES":
+          case "ECDH-ES+A128KW":
+          case "ECDH-ES+A192KW":
+          case "ECDH-ES+A256KW":
+            break;
+          default:
+            throw new TypeError("given KeyObject instance cannot be used for this algorithm");
+        }
+        cryptoKey = keyObject.toCryptoKey(keyObject.asymmetricKeyType, extractable, isPublic ? [] : ["deriveBits"]);
+      }
+      if (keyObject.asymmetricKeyType === "ed25519") {
+        if (alg !== "EdDSA" && alg !== "Ed25519") {
+          throw new TypeError("given KeyObject instance cannot be used for this algorithm");
+        }
+        cryptoKey = keyObject.toCryptoKey(keyObject.asymmetricKeyType, extractable, [
+          isPublic ? "verify" : "sign"
+        ]);
+      }
+      switch (keyObject.asymmetricKeyType) {
+        case "ml-dsa-44":
+        case "ml-dsa-65":
+        case "ml-dsa-87": {
+          if (alg !== keyObject.asymmetricKeyType.toUpperCase()) {
+            throw new TypeError("given KeyObject instance cannot be used for this algorithm");
+          }
+          cryptoKey = keyObject.toCryptoKey(keyObject.asymmetricKeyType, extractable, [
+            isPublic ? "verify" : "sign"
+          ]);
+        }
+      }
+      if (keyObject.asymmetricKeyType === "rsa") {
+        let hash;
+        switch (alg) {
+          case "RSA-OAEP":
+            hash = "SHA-1";
+            break;
+          case "RS256":
+          case "PS256":
+          case "RSA-OAEP-256":
+            hash = "SHA-256";
+            break;
+          case "RS384":
+          case "PS384":
+          case "RSA-OAEP-384":
+            hash = "SHA-384";
+            break;
+          case "RS512":
+          case "PS512":
+          case "RSA-OAEP-512":
+            hash = "SHA-512";
+            break;
+          default:
+            throw new TypeError("given KeyObject instance cannot be used for this algorithm");
+        }
+        if (alg.startsWith("RSA-OAEP")) {
+          return keyObject.toCryptoKey({
+            name: "RSA-OAEP",
+            hash
+          }, extractable, isPublic ? ["encrypt"] : ["decrypt"]);
+        }
+        cryptoKey = keyObject.toCryptoKey({
+          name: alg.startsWith("PS") ? "RSA-PSS" : "RSASSA-PKCS1-v1_5",
+          hash
+        }, extractable, [isPublic ? "verify" : "sign"]);
+      }
+      if (keyObject.asymmetricKeyType === "ec") {
+        const nist = /* @__PURE__ */ new Map([
+          ["prime256v1", "P-256"],
+          ["secp384r1", "P-384"],
+          ["secp521r1", "P-521"]
+        ]);
+        const namedCurve = nist.get(keyObject.asymmetricKeyDetails?.namedCurve);
+        if (!namedCurve) {
+          throw new TypeError("given KeyObject instance cannot be used for this algorithm");
+        }
+        if (alg === "ES256" && namedCurve === "P-256") {
+          cryptoKey = keyObject.toCryptoKey({
+            name: "ECDSA",
+            namedCurve
+          }, extractable, [isPublic ? "verify" : "sign"]);
+        }
+        if (alg === "ES384" && namedCurve === "P-384") {
+          cryptoKey = keyObject.toCryptoKey({
+            name: "ECDSA",
+            namedCurve
+          }, extractable, [isPublic ? "verify" : "sign"]);
+        }
+        if (alg === "ES512" && namedCurve === "P-521") {
+          cryptoKey = keyObject.toCryptoKey({
+            name: "ECDSA",
+            namedCurve
+          }, extractable, [isPublic ? "verify" : "sign"]);
+        }
+        if (alg.startsWith("ECDH-ES")) {
+          cryptoKey = keyObject.toCryptoKey({
+            name: "ECDH",
+            namedCurve
+          }, extractable, isPublic ? [] : ["deriveBits"]);
+        }
+      }
+      if (!cryptoKey) {
+        throw new TypeError("given KeyObject instance cannot be used for this algorithm");
+      }
+      if (!cached2) {
+        cache3.set(keyObject, { [alg]: cryptoKey });
+      } else {
+        cached2[alg] = cryptoKey;
+      }
+      return cryptoKey;
+    };
+  }
+});
+
+// vendor/channel-pack/node_modules/jose/dist/webapi/lib/check_key_type.js
+function checkKeyType(alg, key, usage) {
+  switch (alg.substring(0, 2)) {
+    case "A1":
+    case "A2":
+    case "di":
+    case "HS":
+    case "PB":
+      symmetricTypeCheck(alg, key, usage);
+      break;
+    default:
+      asymmetricTypeCheck(alg, key, usage);
+  }
+}
+var tag, jwkMatchesOp, symmetricTypeCheck, asymmetricTypeCheck;
+var init_check_key_type = __esm({
+  "vendor/channel-pack/node_modules/jose/dist/webapi/lib/check_key_type.js"() {
+    init_invalid_key_input();
+    init_is_key_like();
+    init_is_jwk();
+    tag = (key) => key?.[Symbol.toStringTag];
+    jwkMatchesOp = (alg, key, usage) => {
+      if (key.use !== void 0) {
+        let expected;
+        switch (usage) {
+          case "sign":
+          case "verify":
+            expected = "sig";
+            break;
+          case "encrypt":
+          case "decrypt":
+            expected = "enc";
+            break;
+        }
+        if (key.use !== expected) {
+          throw new TypeError(`Invalid key for this operation, its "use" must be "${expected}" when present`);
+        }
+      }
+      if (key.alg !== void 0 && key.alg !== alg) {
+        throw new TypeError(`Invalid key for this operation, its "alg" must be "${alg}" when present`);
+      }
+      if (Array.isArray(key.key_ops)) {
+        let expectedKeyOp;
+        switch (true) {
+          case (usage === "sign" || usage === "verify"):
+          case alg === "dir":
+          case alg.includes("CBC-HS"):
+            expectedKeyOp = usage;
+            break;
+          case alg.startsWith("PBES2"):
+            expectedKeyOp = "deriveBits";
+            break;
+          case /^A\d{3}(?:GCM)?(?:KW)?$/.test(alg):
+            if (!alg.includes("GCM") && alg.endsWith("KW")) {
+              expectedKeyOp = usage === "encrypt" ? "wrapKey" : "unwrapKey";
+            } else {
+              expectedKeyOp = usage;
+            }
+            break;
+          case (usage === "encrypt" && alg.startsWith("RSA")):
+            expectedKeyOp = "wrapKey";
+            break;
+          case usage === "decrypt":
+            expectedKeyOp = alg.startsWith("RSA") ? "unwrapKey" : "deriveBits";
+            break;
+        }
+        if (expectedKeyOp && key.key_ops?.includes?.(expectedKeyOp) === false) {
+          throw new TypeError(`Invalid key for this operation, its "key_ops" must include "${expectedKeyOp}" when present`);
+        }
+      }
+      return true;
+    };
+    symmetricTypeCheck = (alg, key, usage) => {
+      if (key instanceof Uint8Array)
+        return;
+      if (isJWK(key)) {
+        if (isSecretJWK(key) && jwkMatchesOp(alg, key, usage))
+          return;
+        throw new TypeError(`JSON Web Key for symmetric algorithms must have JWK "kty" (Key Type) equal to "oct" and the JWK "k" (Key Value) present`);
+      }
+      if (!isKeyLike(key)) {
+        throw new TypeError(withAlg(alg, key, "CryptoKey", "KeyObject", "JSON Web Key", "Uint8Array"));
+      }
+      if (key.type !== "secret") {
+        throw new TypeError(`${tag(key)} instances for symmetric algorithms must be of type "secret"`);
+      }
+    };
+    asymmetricTypeCheck = (alg, key, usage) => {
+      if (isJWK(key)) {
+        switch (usage) {
+          case "decrypt":
+          case "sign":
+            if (isPrivateJWK(key) && jwkMatchesOp(alg, key, usage))
+              return;
+            throw new TypeError(`JSON Web Key for this operation must be a private JWK`);
+          case "encrypt":
+          case "verify":
+            if (isPublicJWK(key) && jwkMatchesOp(alg, key, usage))
+              return;
+            throw new TypeError(`JSON Web Key for this operation must be a public JWK`);
+        }
+      }
+      if (!isKeyLike(key)) {
+        throw new TypeError(withAlg(alg, key, "CryptoKey", "KeyObject", "JSON Web Key"));
+      }
+      if (key.type === "secret") {
+        throw new TypeError(`${tag(key)} instances for asymmetric algorithms must not be of type "secret"`);
+      }
+      if (key.type === "public") {
+        switch (usage) {
+          case "sign":
+            throw new TypeError(`${tag(key)} instances for asymmetric algorithm signing must be of type "private"`);
+          case "decrypt":
+            throw new TypeError(`${tag(key)} instances for asymmetric algorithm decryption must be of type "private"`);
+        }
+      }
+      if (key.type === "private") {
+        switch (usage) {
+          case "verify":
+            throw new TypeError(`${tag(key)} instances for asymmetric algorithm verifying must be of type "public"`);
+          case "encrypt":
+            throw new TypeError(`${tag(key)} instances for asymmetric algorithm encryption must be of type "public"`);
+        }
+      }
+    };
+  }
+});
+
+// vendor/channel-pack/node_modules/jose/dist/webapi/lib/key_to_jwk.js
+async function keyToJWK(key) {
+  if (isKeyObject(key)) {
+    if (key.type === "secret") {
+      key = key.export();
+    } else {
+      return key.export({ format: "jwk" });
+    }
+  }
+  if (key instanceof Uint8Array) {
+    return {
+      kty: "oct",
+      k: encode2(key)
+    };
+  }
+  if (!isCryptoKey(key)) {
+    throw new TypeError(invalidKeyInput(key, "CryptoKey", "KeyObject", "Uint8Array"));
+  }
+  if (!key.extractable) {
+    throw new TypeError("non-extractable CryptoKey cannot be exported as a JWK");
+  }
+  const { ext, key_ops, alg, use, ...jwk } = await crypto.subtle.exportKey("jwk", key);
+  if (jwk.kty === "AKP") {
+    ;
+    jwk.alg = alg;
+  }
+  return jwk;
+}
+var init_key_to_jwk = __esm({
+  "vendor/channel-pack/node_modules/jose/dist/webapi/lib/key_to_jwk.js"() {
+    init_invalid_key_input();
+    init_base64url();
+    init_is_key_like();
+  }
+});
+
+// vendor/channel-pack/node_modules/jose/dist/webapi/key/export.js
+async function exportJWK(key) {
+  return keyToJWK(key);
+}
+var init_export = __esm({
+  "vendor/channel-pack/node_modules/jose/dist/webapi/key/export.js"() {
+    init_key_to_jwk();
+  }
+});
+
+// vendor/channel-pack/node_modules/jose/dist/webapi/lib/subtle_dsa.js
+function subtleAlgorithm(alg, algorithm) {
+  const hash = `SHA-${alg.slice(-3)}`;
+  switch (alg) {
+    case "HS256":
+    case "HS384":
+    case "HS512":
+      return { hash, name: "HMAC" };
+    case "PS256":
+    case "PS384":
+    case "PS512":
+      return { hash, name: "RSA-PSS", saltLength: parseInt(alg.slice(-3), 10) >> 3 };
+    case "RS256":
+    case "RS384":
+    case "RS512":
+      return { hash, name: "RSASSA-PKCS1-v1_5" };
+    case "ES256":
+    case "ES384":
+    case "ES512":
+      return { hash, name: "ECDSA", namedCurve: algorithm.namedCurve };
+    case "Ed25519":
+    case "EdDSA":
+      return { name: "Ed25519" };
+    case "ML-DSA-44":
+    case "ML-DSA-65":
+    case "ML-DSA-87":
+      return { name: alg };
+    default:
+      throw new JOSENotSupported(`alg ${alg} is not supported either by JOSE or your javascript runtime`);
+  }
+}
+var init_subtle_dsa = __esm({
+  "vendor/channel-pack/node_modules/jose/dist/webapi/lib/subtle_dsa.js"() {
+    init_errors();
+  }
+});
+
+// vendor/channel-pack/node_modules/jose/dist/webapi/lib/get_sign_verify_key.js
+async function getSigKey(alg, key, usage) {
+  if (key instanceof Uint8Array) {
+    if (!alg.startsWith("HS")) {
+      throw new TypeError(invalidKeyInput(key, "CryptoKey", "KeyObject", "JSON Web Key"));
+    }
+    return crypto.subtle.importKey("raw", key, { hash: `SHA-${alg.slice(-3)}`, name: "HMAC" }, false, [usage]);
+  }
+  checkSigCryptoKey(key, alg, usage);
+  return key;
+}
+var init_get_sign_verify_key = __esm({
+  "vendor/channel-pack/node_modules/jose/dist/webapi/lib/get_sign_verify_key.js"() {
+    init_crypto_key();
+    init_invalid_key_input();
+  }
+});
+
+// vendor/channel-pack/node_modules/jose/dist/webapi/lib/jwt_claims_set.js
+function secs(str) {
+  const matched = REGEX.exec(str);
+  if (!matched || matched[4] && matched[1]) {
+    throw new TypeError("Invalid time period format");
+  }
+  const value = parseFloat(matched[2]);
+  const unit = matched[3].toLowerCase();
+  let numericDate;
+  switch (unit) {
+    case "sec":
+    case "secs":
+    case "second":
+    case "seconds":
+    case "s":
+      numericDate = Math.round(value);
+      break;
+    case "minute":
+    case "minutes":
+    case "min":
+    case "mins":
+    case "m":
+      numericDate = Math.round(value * minute);
+      break;
+    case "hour":
+    case "hours":
+    case "hr":
+    case "hrs":
+    case "h":
+      numericDate = Math.round(value * hour);
+      break;
+    case "day":
+    case "days":
+    case "d":
+      numericDate = Math.round(value * day);
+      break;
+    case "week":
+    case "weeks":
+    case "w":
+      numericDate = Math.round(value * week);
+      break;
+    default:
+      numericDate = Math.round(value * year);
+      break;
+  }
+  if (matched[1] === "-" || matched[4] === "ago") {
+    return -numericDate;
+  }
+  return numericDate;
+}
+function validateInput(label, input) {
+  if (!Number.isFinite(input)) {
+    throw new TypeError(`Invalid ${label} input`);
+  }
+  return input;
+}
+var epoch, minute, hour, day, week, year, REGEX, JWTClaimsBuilder;
+var init_jwt_claims_set = __esm({
+  "vendor/channel-pack/node_modules/jose/dist/webapi/lib/jwt_claims_set.js"() {
+    init_buffer_utils();
+    init_is_object();
+    epoch = (date) => Math.floor(date.getTime() / 1e3);
+    minute = 60;
+    hour = minute * 60;
+    day = hour * 24;
+    week = day * 7;
+    year = day * 365.25;
+    REGEX = /^(\+|\-)? ?(\d+|\d+\.\d+) ?(seconds?|secs?|s|minutes?|mins?|m|hours?|hrs?|h|days?|d|weeks?|w|years?|yrs?|y)(?: (ago|from now))?$/i;
+    JWTClaimsBuilder = class {
+      #payload;
+      constructor(payload) {
+        if (!isObject(payload)) {
+          throw new TypeError("JWT Claims Set MUST be an object");
+        }
+        this.#payload = structuredClone(payload);
+      }
+      data() {
+        return encoder.encode(JSON.stringify(this.#payload));
+      }
+      get iss() {
+        return this.#payload.iss;
+      }
+      set iss(value) {
+        this.#payload.iss = value;
+      }
+      get sub() {
+        return this.#payload.sub;
+      }
+      set sub(value) {
+        this.#payload.sub = value;
+      }
+      get aud() {
+        return this.#payload.aud;
+      }
+      set aud(value) {
+        this.#payload.aud = value;
+      }
+      set jti(value) {
+        this.#payload.jti = value;
+      }
+      set nbf(value) {
+        if (typeof value === "number") {
+          this.#payload.nbf = validateInput("setNotBefore", value);
+        } else if (value instanceof Date) {
+          this.#payload.nbf = validateInput("setNotBefore", epoch(value));
+        } else {
+          this.#payload.nbf = epoch(/* @__PURE__ */ new Date()) + secs(value);
+        }
+      }
+      set exp(value) {
+        if (typeof value === "number") {
+          this.#payload.exp = validateInput("setExpirationTime", value);
+        } else if (value instanceof Date) {
+          this.#payload.exp = validateInput("setExpirationTime", epoch(value));
+        } else {
+          this.#payload.exp = epoch(/* @__PURE__ */ new Date()) + secs(value);
+        }
+      }
+      set iat(value) {
+        if (value === void 0) {
+          this.#payload.iat = epoch(/* @__PURE__ */ new Date());
+        } else if (value instanceof Date) {
+          this.#payload.iat = validateInput("setIssuedAt", epoch(value));
+        } else if (typeof value === "string") {
+          this.#payload.iat = validateInput("setIssuedAt", epoch(/* @__PURE__ */ new Date()) + secs(value));
+        } else {
+          this.#payload.iat = validateInput("setIssuedAt", value);
+        }
+      }
+    };
+  }
+});
+
+// vendor/channel-pack/node_modules/jose/dist/webapi/lib/sign.js
+async function sign(alg, key, data) {
+  const cryptoKey = await getSigKey(alg, key, "sign");
+  checkKeyLength(alg, cryptoKey);
+  const signature = await crypto.subtle.sign(subtleAlgorithm(alg, cryptoKey.algorithm), cryptoKey, data);
+  return new Uint8Array(signature);
+}
+var init_sign = __esm({
+  "vendor/channel-pack/node_modules/jose/dist/webapi/lib/sign.js"() {
+    init_subtle_dsa();
+    init_check_key_length();
+    init_get_sign_verify_key();
+  }
+});
+
+// vendor/channel-pack/node_modules/jose/dist/webapi/jws/flattened/sign.js
+var FlattenedSign;
+var init_sign2 = __esm({
+  "vendor/channel-pack/node_modules/jose/dist/webapi/jws/flattened/sign.js"() {
+    init_base64url();
+    init_sign();
+    init_is_disjoint();
+    init_errors();
+    init_buffer_utils();
+    init_check_key_type();
+    init_validate_crit();
+    init_normalize_key();
+    FlattenedSign = class {
+      #payload;
+      #protectedHeader;
+      #unprotectedHeader;
+      constructor(payload) {
+        if (!(payload instanceof Uint8Array)) {
+          throw new TypeError("payload must be an instance of Uint8Array");
+        }
+        this.#payload = payload;
+      }
+      setProtectedHeader(protectedHeader) {
+        if (this.#protectedHeader) {
+          throw new TypeError("setProtectedHeader can only be called once");
+        }
+        this.#protectedHeader = protectedHeader;
+        return this;
+      }
+      setUnprotectedHeader(unprotectedHeader) {
+        if (this.#unprotectedHeader) {
+          throw new TypeError("setUnprotectedHeader can only be called once");
+        }
+        this.#unprotectedHeader = unprotectedHeader;
+        return this;
+      }
+      async sign(key, options) {
+        if (!this.#protectedHeader && !this.#unprotectedHeader) {
+          throw new JWSInvalid("either setProtectedHeader or setUnprotectedHeader must be called before #sign()");
+        }
+        if (!isDisjoint(this.#protectedHeader, this.#unprotectedHeader)) {
+          throw new JWSInvalid("JWS Protected and JWS Unprotected Header Parameter names must be disjoint");
+        }
+        const joseHeader = {
+          ...this.#protectedHeader,
+          ...this.#unprotectedHeader
+        };
+        const extensions = validateCrit(JWSInvalid, /* @__PURE__ */ new Map([["b64", true]]), options?.crit, this.#protectedHeader, joseHeader);
+        let b64 = true;
+        if (extensions.has("b64")) {
+          b64 = this.#protectedHeader.b64;
+          if (typeof b64 !== "boolean") {
+            throw new JWSInvalid('The "b64" (base64url-encode payload) Header Parameter must be a boolean');
+          }
+        }
+        const { alg } = joseHeader;
+        if (typeof alg !== "string" || !alg) {
+          throw new JWSInvalid('JWS "alg" (Algorithm) Header Parameter missing or invalid');
+        }
+        checkKeyType(alg, key, "sign");
+        let payloadS;
+        let payloadB;
+        if (b64) {
+          payloadS = encode2(this.#payload);
+          payloadB = encode(payloadS);
+        } else {
+          payloadB = this.#payload;
+          payloadS = "";
+        }
+        let protectedHeaderString;
+        let protectedHeaderBytes;
+        if (this.#protectedHeader) {
+          protectedHeaderString = encode2(JSON.stringify(this.#protectedHeader));
+          protectedHeaderBytes = encode(protectedHeaderString);
+        } else {
+          protectedHeaderString = "";
+          protectedHeaderBytes = new Uint8Array();
+        }
+        const data = concat(protectedHeaderBytes, encode("."), payloadB);
+        const k = await normalizeKey2(key, alg);
+        const signature = await sign(alg, k, data);
+        const jws = {
+          signature: encode2(signature),
+          payload: payloadS
+        };
+        if (this.#unprotectedHeader) {
+          jws.header = this.#unprotectedHeader;
+        }
+        if (this.#protectedHeader) {
+          jws.protected = protectedHeaderString;
+        }
+        return jws;
+      }
+    };
+  }
+});
+
+// vendor/channel-pack/node_modules/jose/dist/webapi/jws/compact/sign.js
+var CompactSign;
+var init_sign3 = __esm({
+  "vendor/channel-pack/node_modules/jose/dist/webapi/jws/compact/sign.js"() {
+    init_sign2();
+    CompactSign = class {
+      #flattened;
+      constructor(payload) {
+        this.#flattened = new FlattenedSign(payload);
+      }
+      setProtectedHeader(protectedHeader) {
+        this.#flattened.setProtectedHeader(protectedHeader);
+        return this;
+      }
+      async sign(key, options) {
+        const jws = await this.#flattened.sign(key, options);
+        if (jws.payload === void 0) {
+          throw new TypeError("use the flattened module for creating JWS with b64: false");
+        }
+        return `${jws.protected}.${jws.payload}.${jws.signature}`;
+      }
+    };
+  }
+});
+
+// vendor/channel-pack/node_modules/jose/dist/webapi/jwt/sign.js
+var SignJWT;
+var init_sign4 = __esm({
+  "vendor/channel-pack/node_modules/jose/dist/webapi/jwt/sign.js"() {
+    init_sign3();
+    init_errors();
+    init_jwt_claims_set();
+    SignJWT = class {
+      #protectedHeader;
+      #jwt;
+      constructor(payload = {}) {
+        this.#jwt = new JWTClaimsBuilder(payload);
+      }
+      setIssuer(issuer) {
+        this.#jwt.iss = issuer;
+        return this;
+      }
+      setSubject(subject) {
+        this.#jwt.sub = subject;
+        return this;
+      }
+      setAudience(audience) {
+        this.#jwt.aud = audience;
+        return this;
+      }
+      setJti(jwtId) {
+        this.#jwt.jti = jwtId;
+        return this;
+      }
+      setNotBefore(input) {
+        this.#jwt.nbf = input;
+        return this;
+      }
+      setExpirationTime(input) {
+        this.#jwt.exp = input;
+        return this;
+      }
+      setIssuedAt(input) {
+        this.#jwt.iat = input;
+        return this;
+      }
+      setProtectedHeader(protectedHeader) {
+        this.#protectedHeader = protectedHeader;
+        return this;
+      }
+      async sign(key, options) {
+        const sig = new CompactSign(this.#jwt.data());
+        sig.setProtectedHeader(this.#protectedHeader);
+        if (Array.isArray(this.#protectedHeader?.crit) && this.#protectedHeader.crit.includes("b64") && this.#protectedHeader.b64 === false) {
+          throw new JWTInvalid("JWTs MUST NOT use unencoded payload");
+        }
+        return sig.sign(key, options);
+      }
+    };
+  }
+});
+
+// vendor/channel-pack/node_modules/jose/dist/webapi/key/generate_key_pair.js
+function getModulusLengthOption(options) {
+  const modulusLength = options?.modulusLength ?? 2048;
+  if (typeof modulusLength !== "number" || modulusLength < 2048) {
+    throw new JOSENotSupported("Invalid or unsupported modulusLength option provided, 2048 bits or larger keys must be used");
+  }
+  return modulusLength;
+}
+async function generateKeyPair(alg, options) {
+  let algorithm;
+  let keyUsages;
+  switch (alg) {
+    case "PS256":
+    case "PS384":
+    case "PS512":
+      algorithm = {
+        name: "RSA-PSS",
+        hash: `SHA-${alg.slice(-3)}`,
+        publicExponent: Uint8Array.of(1, 0, 1),
+        modulusLength: getModulusLengthOption(options)
+      };
+      keyUsages = ["sign", "verify"];
+      break;
+    case "RS256":
+    case "RS384":
+    case "RS512":
+      algorithm = {
+        name: "RSASSA-PKCS1-v1_5",
+        hash: `SHA-${alg.slice(-3)}`,
+        publicExponent: Uint8Array.of(1, 0, 1),
+        modulusLength: getModulusLengthOption(options)
+      };
+      keyUsages = ["sign", "verify"];
+      break;
+    case "RSA-OAEP":
+    case "RSA-OAEP-256":
+    case "RSA-OAEP-384":
+    case "RSA-OAEP-512":
+      algorithm = {
+        name: "RSA-OAEP",
+        hash: `SHA-${parseInt(alg.slice(-3), 10) || 1}`,
+        publicExponent: Uint8Array.of(1, 0, 1),
+        modulusLength: getModulusLengthOption(options)
+      };
+      keyUsages = ["decrypt", "unwrapKey", "encrypt", "wrapKey"];
+      break;
+    case "ES256":
+      algorithm = { name: "ECDSA", namedCurve: "P-256" };
+      keyUsages = ["sign", "verify"];
+      break;
+    case "ES384":
+      algorithm = { name: "ECDSA", namedCurve: "P-384" };
+      keyUsages = ["sign", "verify"];
+      break;
+    case "ES512":
+      algorithm = { name: "ECDSA", namedCurve: "P-521" };
+      keyUsages = ["sign", "verify"];
+      break;
+    case "Ed25519":
+    case "EdDSA": {
+      keyUsages = ["sign", "verify"];
+      algorithm = { name: "Ed25519" };
+      break;
+    }
+    case "ML-DSA-44":
+    case "ML-DSA-65":
+    case "ML-DSA-87": {
+      keyUsages = ["sign", "verify"];
+      algorithm = { name: alg };
+      break;
+    }
+    case "ECDH-ES":
+    case "ECDH-ES+A128KW":
+    case "ECDH-ES+A192KW":
+    case "ECDH-ES+A256KW": {
+      keyUsages = ["deriveBits"];
+      const crv = options?.crv ?? "P-256";
+      switch (crv) {
+        case "P-256":
+        case "P-384":
+        case "P-521": {
+          algorithm = { name: "ECDH", namedCurve: crv };
+          break;
+        }
+        case "X25519":
+          algorithm = { name: "X25519" };
+          break;
+        default:
+          throw new JOSENotSupported("Invalid or unsupported crv option provided, supported values are P-256, P-384, P-521, and X25519");
+      }
+      break;
+    }
+    default:
+      throw new JOSENotSupported('Invalid or unsupported JWK "alg" (Algorithm) Parameter value');
+  }
+  return crypto.subtle.generateKey(algorithm, options?.extractable ?? false, keyUsages);
+}
+var init_generate_key_pair = __esm({
+  "vendor/channel-pack/node_modules/jose/dist/webapi/key/generate_key_pair.js"() {
+    init_errors();
+  }
+});
+
+// vendor/channel-pack/node_modules/jose/dist/webapi/index.js
+var init_webapi = __esm({
+  "vendor/channel-pack/node_modules/jose/dist/webapi/index.js"() {
+    init_sign4();
+    init_export();
+    init_import();
+    init_generate_key_pair();
+  }
+});
+
+// vendor/channel-pack/src/oauth.ts
+import { createHash as createHash5, randomBytes as randomBytes6 } from "node:crypto";
+function generatePkcePair() {
+  const codeVerifier = randomBytes6(48).toString("base64url");
+  const codeChallenge = createHash5("sha256").update(codeVerifier).digest("base64url");
+  return { codeVerifier, codeChallenge };
+}
+async function generateDpopKeyPair() {
+  const { privateKey, publicKey } = await generateKeyPair("ES256", { extractable: true, crv: "P-256" });
+  return {
+    privateKeyJwk: await exportJWK(privateKey),
+    publicKeyJwk: await exportJWK(publicKey)
+  };
+}
+async function signDpopJws(keyPair, htm, htu) {
+  const key = await importJWK(keyPair.privateKeyJwk, "ES256", { extractable: false });
+  const payload = {
+    htm,
+    htu,
+    iat: Math.floor(Date.now() / 1e3),
+    jti: randomBytes6(32).toString("hex")
+  };
+  return new SignJWT(payload).setProtectedHeader({ alg: "ES256", typ: "dpop+jwt", jwk: keyPair.publicKeyJwk }).sign(key);
+}
+async function requestToken(body, keyPair, fetcher = fetch) {
+  const dpop = await signDpopJws(keyPair, "POST", STS_TOKEN_ENDPOINT);
+  let response;
+  try {
+    response = await fetcher(STS_TOKEN_ENDPOINT, {
+      method: "POST",
+      headers: {
+        DPoP: dpop,
+        "Content-Type": "application/x-www-form-urlencoded"
+      },
+      body: new URLSearchParams(body).toString(),
+      signal: AbortSignal.timeout(TOKEN_TIMEOUT_MS)
+    });
+  } catch (error) {
+    throw new Error(`CodeArts token request network error: ${String(error)}`);
+  }
+  let data = null;
+  try {
+    data = await response.json();
+  } catch {
+    data = null;
+  }
+  if (!response.ok || !data?.credentials) {
+    const message2 = `CodeArts token request failed: ${response.status}${data ? ` ${JSON.stringify(data)}` : ""}`;
+    const errorCode = String(data?.error_code ?? "");
+    if (data?.error === "invalid_grant" || errorCode.includes("ExpiredRefreshToken")) {
+      throw new RefreshTokenExpiredError7(message2);
+    }
+    throw new Error(message2);
+  }
+  return data;
+}
+async function exchangeAuthorizationCode(code, codeVerifier, port, keyPair, fetcher = fetch) {
+  return requestToken({
+    client_id: CLIENT_ID,
+    code,
+    code_verifier: codeVerifier,
+    grant_type: GRANT_AUTHORIZATION_CODE,
+    redirect_uri: `http://127.0.0.1:${port}${REDIRECT_PATH}`
+  }, keyPair, fetcher);
+}
+async function exchangeRefreshToken(refreshToken2, codeVerifier, keyPair, fetcher = fetch) {
+  return requestToken({
+    client_id: CLIENT_ID,
+    code_verifier: codeVerifier,
+    grant_type: GRANT_REFRESH_TOKEN,
+    refresh_token: refreshToken2
+  }, keyPair, fetcher);
+}
+function credentialFromTokenResponse(token, pkce, keyPair) {
+  const credentials = token.credentials ?? {};
+  return {
+    access_key_id: credentials.access_key_id ?? "",
+    secret_access_key: credentials.secret_access_key ?? "",
+    security_token: credentials.security_token ?? "",
+    expires_at: credentials.expiration ?? "",
+    refresh_token: token.refresh_token,
+    code_verifier: pkce.codeVerifier,
+    dpop_private_key_jwk: keyPair.privateKeyJwk
+  };
+}
+function keyPairFromStoredJwk(jwk) {
+  return {
+    privateKeyJwk: jwk,
+    publicKeyJwk: { kty: jwk.kty, crv: jwk.crv, x: jwk.x, y: jwk.y }
+  };
+}
+var CLIENT_ID, REDIRECT_PATH, STS_TOKEN_ENDPOINT, TOKEN_TIMEOUT_MS, GRANT_AUTHORIZATION_CODE, GRANT_REFRESH_TOKEN, RefreshTokenExpiredError7;
+var init_oauth = __esm({
+  "vendor/channel-pack/src/oauth.ts"() {
+    "use strict";
+    init_webapi();
+    CLIENT_ID = "codearts-agent";
+    REDIRECT_PATH = "/oauth/callback";
+    STS_TOKEN_ENDPOINT = "https://sts.cn-north-4.myhuaweicloud.com/v1/oauth2/tokens";
+    TOKEN_TIMEOUT_MS = 6e4;
+    GRANT_AUTHORIZATION_CODE = "authorization_code";
+    GRANT_REFRESH_TOKEN = "refresh_token";
+    RefreshTokenExpiredError7 = class extends Error {
+      constructor(message2) {
+        super(message2);
+        this.name = "RefreshTokenExpiredError";
+      }
+    };
+  }
+});
+
+// vendor/channel-pack/src/login.ts
+var login_exports = {};
+__export(login_exports, {
+  CODEARTS_LOGIN_BASE: () => CODEARTS_LOGIN_BASE,
+  CREDENTIAL_ENDPOINT: () => CREDENTIAL_ENDPOINT,
+  HUAWEI_AUTH_BASE: () => HUAWEI_AUTH_BASE,
+  LOGIN_PLUGIN_NAME: () => LOGIN_PLUGIN_NAME,
+  LOGIN_PLUGIN_VERSION: () => LOGIN_PLUGIN_VERSION,
+  OAUTH_LOCALE: () => OAUTH_LOCALE,
+  OAUTH_THEME: () => OAUTH_THEME,
+  PORTAL_AUTHORIZE_BASE: () => PORTAL_AUTHORIZE_BASE,
+  PORTAL_LOGIN_BASE: () => PORTAL_LOGIN_BASE,
+  buildLoginUrl: () => buildLoginUrl,
+  buildOAuthLoginUrl: () => buildOAuthLoginUrl,
+  buildPortalLoginResultUrl: () => buildPortalLoginResultUrl,
+  expiresFromCredential: () => expiresFromCredential,
+  generateRandomSecret: () => generateRandomSecret,
+  openBrowser: () => openBrowser2,
+  parseCredentialResponse: () => parseCredentialResponse,
+  pollForCredential: () => pollForCredential,
+  runLoginFlow: () => runLoginFlow,
+  runOAuthFlow: () => runOAuthFlow,
+  startCallbackServer: () => startCallbackServer2,
+  startOAuthCallbackServer: () => startOAuthCallbackServer,
+  startOAuthFlow: () => startOAuthFlow
+});
+import { createServer as createServer6 } from "node:http";
+import { spawn as spawn3 } from "node:child_process";
+import { getRandomValues, randomUUID as randomUUID7, randomBytes as randomBytes7 } from "node:crypto";
+function generateRandomSecret() {
+  const bytes = getRandomValues(new Uint8Array(32));
+  return Array.from(bytes).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+function buildLoginUrl(port, ticketId) {
+  const callbackUrl = `http://127.0.0.1:${port}/authentication`;
+  const redirectUrl = `${CODEARTS_LOGIN_BASE}?IdeaType=jetbrains&auth_callback_url=${encodeURIComponent(callbackUrl)}&plugin-name=${PLUGIN_NAME}&plugin-version=${PLUGIN_VERSION}&ticket_id=${encodeURIComponent(ticketId)}`;
+  const loginUrl = `${HUAWEI_AUTH_BASE}?service=${encodeURIComponent(redirectUrl)}`;
+  return { redirectUrl, loginUrl };
+}
+function parseCredentialResponse(data) {
+  if (data.credential) {
+    const access = data.credential.access ?? "";
+    const st = data.credential.securitytoken ?? data.credential.securityToken ?? "";
+    if (access && st) {
+      return {
+        access_key_id: access,
+        secret_access_key: data.credential.secret ?? "",
+        security_token: st,
+        expires_at: data.credential.expires_at ?? data.credential.expiresAt ?? "",
+        domain_id: data.domain_id ?? "",
+        user_id: data.user_id ?? "",
+        user_name: data.user_name ?? ""
+      };
+    }
+  }
+  if (data.result) {
+    const ak = data.result.accessKeyId ?? "";
+    const st = data.result.securityToken ?? "";
+    if (ak && st) {
+      return {
+        access_key_id: ak,
+        secret_access_key: data.result.secretAccessKey ?? "",
+        security_token: st,
+        expires_at: data.result.expiration ?? data.result.expiresAt ?? ""
+      };
+    }
+  }
+  return null;
+}
+function expiresFromCredential(credential) {
+  if (credential.expires_at) {
+    const parsed = Date.parse(credential.expires_at);
+    if (!Number.isNaN(parsed)) return parsed;
+  }
+  return Date.now() + 864e5;
+}
+async function pollForCredential(ticketId, secret, options = {}) {
+  const fetcher = options.fetcher ?? fetch;
+  const maxAttempts = options.maxAttempts ?? 120;
+  const pluginName = options.pluginName ?? PLUGIN_NAME;
+  const pluginVersion = options.pluginVersion ?? PLUGIN_VERSION;
+  const url = `${CREDENTIAL_ENDPOINT}?ticket_id=${encodeURIComponent(ticketId)}&secret=${encodeURIComponent(secret)}`;
+  for (let i = 0; i < maxAttempts; i++) {
+    if (i > 0) await new Promise((resolve2) => setTimeout(resolve2, 1e3));
+    let response;
+    try {
+      response = await fetcher(url, {
+        method: "GET",
+        headers: {
+          "Content-Type": "application/json;charset=UTF-8",
+          "plugin-name": pluginName,
+          "plugin-version": pluginVersion
+        }
+      });
+    } catch {
+      continue;
+    }
+    if (!response.ok) continue;
+    let data;
+    try {
+      data = await response.json();
+    } catch {
+      continue;
+    }
+    const credential = data ? parseCredentialResponse(data) : null;
+    if (credential) return credential;
+  }
+  throw new Error("CodeArts login timed out");
+}
+function openBrowser2(url) {
+  const warn = (error) => {
+    console.error("[codearts-auth] failed to open browser; open manually:", url, error);
+  };
+  const win = process.platform === "win32";
+  if (win) {
+    const args = ["/c", "start", '""', `"${url}"`];
+    try {
+      const child = spawn3("cmd", args, { detached: true, stdio: "ignore", windowsVerbatimArguments: true });
+      child.on("error", warn);
+      child.unref();
+      return;
+    } catch (error) {
+      warn(error);
+      return;
+    }
+  }
+  const cmd = process.platform === "darwin" ? "open" : "xdg-open";
+  try {
+    const child = spawn3(cmd, [url], { detached: true, stdio: "ignore" });
+    child.on("error", warn);
+    child.unref();
+  } catch (error) {
+    warn(error);
+  }
+}
+function pickToken(params) {
+  return params.get("token") ?? params.get("access_token") ?? params.get("accessToken") ?? params.get("authCode") ?? "";
+}
+function startCallbackServer2(ticketId, secret, options) {
+  let resolveResult;
+  let rejectResult;
+  const result = new Promise((resolve2, reject) => {
+    resolveResult = resolve2;
+    rejectResult = reject;
+  });
+  const server = createServer6((request2, response) => {
+    const url = new URL(request2.url ?? "/", `http://127.0.0.1:${request2.socket.localPort}`);
+    if (url.pathname !== "/authentication" && !url.pathname.startsWith("/authentication")) {
+      response.writeHead(404).end("Not found");
+      return;
+    }
+    if (request2.method === "OPTIONS") {
+      response.writeHead(204, CORS_HEADERS).end();
+      return;
+    }
+    const params = url.searchParams;
+    const directToken = pickToken(params);
+    if (directToken) {
+      response.writeHead(200, CORS_HEADERS).end();
+      resolveResult({ access: directToken, expires: Date.now() + 864e5, loginUrl: "" });
+      return;
+    }
+    const fingerprint = params.get("fingerprint");
+    if (fingerprint) {
+      try {
+        const decoded = Buffer.from(fingerprint, "base64").toString();
+        const fpToken = pickToken(new URL(decoded).searchParams);
+        if (fpToken) {
+          response.writeHead(200, CORS_HEADERS).end();
+          resolveResult({ access: fpToken, expires: Date.now() + 864e5, loginUrl: "" });
+          return;
+        }
+      } catch {
+      }
+    }
+    const callbackSecret = params.get("secret");
+    if (callbackSecret) {
+      response.writeHead(200, CORS_HEADERS).end();
+      void pollForCredential(ticketId, callbackSecret, options).then(
+        (credential) => resolveResult({
+          access: JSON.stringify(credential),
+          expires: expiresFromCredential(credential),
+          loginUrl: ""
+        }),
+        (error) => rejectResult(error)
+      );
+      return;
+    }
+    response.writeHead(400).end("Missing token or secret");
+  });
+  return new Promise((resolveStart, rejectStart) => {
+    server.on("error", (error) => rejectStart(error));
+    server.listen(0, "127.0.0.1", () => {
+      const address = server.address();
+      const port = typeof address === "object" && address ? address.port : 0;
+      resolveStart({ port, server, result });
+    });
+  });
+}
+async function runLoginFlow(options = {}) {
+  const ticketId = randomUUID7();
+  const secret = generateRandomSecret();
+  const { port, server, result } = await startCallbackServer2(ticketId, secret, options);
+  const { loginUrl } = buildLoginUrl(port, ticketId);
+  try {
+    const opener = options.openBrowser ?? openBrowser2;
+    await opener(loginUrl);
+    const outcome = await result;
+    return { ...outcome, loginUrl };
+  } finally {
+    await new Promise((resolve2) => server.close(resolve2));
+  }
+}
+function buildPortalLoginResultUrl(succeeded) {
+  return `${PORTAL_LOGIN_BASE}?login_succeed=${succeeded}&uri_scheme=${CLIENT_ID}&locale=${OAUTH_LOCALE}`;
+}
+function buildOAuthLoginUrl(port, pkce, ticketId) {
+  return `${PORTAL_AUTHORIZE_BASE}?theme=${OAUTH_THEME}&locale=${OAUTH_LOCALE}&uri_scheme=${CLIENT_ID}&client_id=${CLIENT_ID}&port=${port}&code_challenge=${pkce.codeChallenge}&code_challenge_method=SHA-256&ticket_id=${ticketId}&plugin-name=${LOGIN_PLUGIN_NAME}&plugin-version=${LOGIN_PLUGIN_VERSION}`;
+}
+function startOAuthCallbackServer(ticketId, pkce, keyPair, options) {
+  let resolveResult;
+  let rejectResult;
+  const result = new Promise((resolve2, reject) => {
+    resolveResult = resolve2;
+    rejectResult = reject;
+  });
+  const server = createServer6((request2, response) => {
+    const url = new URL(request2.url ?? "/", `http://127.0.0.1:${request2.socket.localPort}`);
+    if (url.pathname !== REDIRECT_PATH && !url.pathname.startsWith(REDIRECT_PATH)) {
+      response.writeHead(404).end("Not found");
+      return;
+    }
+    if (request2.method === "OPTIONS") {
+      response.writeHead(204, CORS_HEADERS).end();
+      return;
+    }
+    const callbackSecret = url.searchParams.get("secret");
+    if (callbackSecret) {
+      const redirectTo = url.searchParams.get("redirect") ?? buildPortalLoginResultUrl(true);
+      response.writeHead(307, { ...CORS_HEADERS, Location: redirectTo }).end();
+      void pollForCredential(ticketId, callbackSecret, {
+        ...options,
+        pluginName: LOGIN_PLUGIN_NAME,
+        pluginVersion: LOGIN_PLUGIN_VERSION
+      }).then(
+        (credential) => resolveResult({ access: JSON.stringify(credential), expires: expiresFromCredential(credential), loginUrl: "" }),
+        (error) => rejectResult(error)
+      );
+      return;
+    }
+    const code = url.searchParams.get("code");
+    if (code) {
+      void exchangeAuthorizationCode(code, pkce.codeVerifier, request2.socket.localPort ?? 0, keyPair, options.fetcher).then(
+        (token) => {
+          const credential = credentialFromTokenResponse(token, pkce, keyPair);
+          response.writeHead(307, { ...CORS_HEADERS, Location: buildPortalLoginResultUrl(true) }).end();
+          resolveResult({ access: JSON.stringify(credential), expires: expiresFromCredential(credential), loginUrl: "" });
+        },
+        (error) => {
+          response.writeHead(307, { ...CORS_HEADERS, Location: buildPortalLoginResultUrl(false) }).end();
+          rejectResult(error);
+        }
+      );
+      return;
+    }
+    response.writeHead(400).end("Missing authorization code or secret");
+  });
+  return listenOnCallbackPort(server).then((port) => ({ port, server, result }));
+}
+function listenOnCallbackPort(server) {
+  return new Promise((resolve2, reject) => {
+    const tryListen = (port) => {
+      server.once("error", reject);
+      server.listen(port, "127.0.0.1", () => {
+        const address = server.address();
+        const assigned = typeof address === "object" && address ? address.port : 0;
+        if (assigned >= MIN_CALLBACK_PORT) {
+          resolve2(assigned);
+          return;
+        }
+        server.close(() => {
+          const retry = Math.floor(Math.random() * (65536 - MIN_CALLBACK_PORT)) + MIN_CALLBACK_PORT;
+          tryListen(retry);
+        });
+      });
+    };
+    tryListen(0);
+  });
+}
+async function startOAuthFlow(options = {}) {
+  const ticketId = randomBytes7(32).toString("hex");
+  const pkce = generatePkcePair();
+  const keyPair = await generateDpopKeyPair();
+  const { port, server, result } = await startOAuthCallbackServer(ticketId, pkce, keyPair, options);
+  const loginUrl = buildOAuthLoginUrl(port, pkce, ticketId);
+  let closed = false;
+  const close = async () => {
+    if (closed) return;
+    closed = true;
+    await new Promise((resolve2) => server.close(() => resolve2()));
+  };
+  const resultWithUrl = Promise.race([
+    result,
+    new Promise((_, reject) => {
+      const timer = setTimeout(() => reject(new Error("CodeArts OAuth login timed out")), OAUTH_CALLBACK_TIMEOUT_MS);
+      timer.unref?.();
+    })
+  ]).then((outcome) => ({ ...outcome, loginUrl }));
+  resultWithUrl.catch(() => {
+  }).finally(() => {
+    void close();
+  });
+  return { loginUrl, result: resultWithUrl, close };
+}
+async function runOAuthFlow(options = {}) {
+  const started = await startOAuthFlow(options);
+  try {
+    const opener = options.openBrowser ?? openBrowser2;
+    await opener(started.loginUrl);
+    return await started.result;
+  } finally {
+    await started.close();
+  }
+}
+var CODEARTS_LOGIN_BASE, HUAWEI_AUTH_BASE, CREDENTIAL_ENDPOINT, PLUGIN_NAME, PLUGIN_VERSION, CORS_HEADERS, PORTAL_AUTHORIZE_BASE, PORTAL_LOGIN_BASE, LOGIN_PLUGIN_NAME, LOGIN_PLUGIN_VERSION, OAUTH_THEME, OAUTH_LOCALE, OAUTH_CALLBACK_TIMEOUT_MS, MIN_CALLBACK_PORT;
+var init_login = __esm({
+  "vendor/channel-pack/src/login.ts"() {
+    "use strict";
+    init_oauth();
+    CODEARTS_LOGIN_BASE = "https://devcloud.cn-north-4.huaweicloud.com/doer/redirect";
+    HUAWEI_AUTH_BASE = "https://auth.huaweicloud.com/authui/login.html";
+    CREDENTIAL_ENDPOINT = "https://snap-access.cn-north-4.myhuaweicloud.com/snap-manager/v1/login/ticket";
+    PLUGIN_NAME = "snap_jetbrains";
+    PLUGIN_VERSION = "26.3.3";
+    CORS_HEADERS = {
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+      "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Requested-With",
+      "Access-Control-Max-Age": "86400"
+    };
+    PORTAL_AUTHORIZE_BASE = "https://codearts.huaweicloud.com/portal/authorize";
+    PORTAL_LOGIN_BASE = "https://codearts.huaweicloud.com/portal/login";
+    LOGIN_PLUGIN_NAME = "snap_AIIDE";
+    LOGIN_PLUGIN_VERSION = "5.2.0";
+    OAUTH_THEME = "2";
+    OAUTH_LOCALE = "zh-cn";
+    OAUTH_CALLBACK_TIMEOUT_MS = 18e4;
+    MIN_CALLBACK_PORT = 1e4;
+  }
+});
+
 // node_modules/undici/lib/core/symbols.js
 var require_symbols = __commonJS({
   "node_modules/undici/lib/core/symbols.js"(exports, module) {
@@ -266,9 +2108,9 @@ var require_timers = __commonJS({
        * before the specified function or code is executed.
        * @param {*} arg
        */
-      constructor(callback, delay, arg) {
+      constructor(callback, delay2, arg) {
         this._onTimeout = callback;
-        this._idleTimeout = delay;
+        this._idleTimeout = delay2;
         this._timerArg = arg;
         this.refresh();
       }
@@ -313,8 +2155,8 @@ var require_timers = __commonJS({
        * when the timer expires.
        * @returns {NodeJS.Timeout|FastTimer}
        */
-      setTimeout(callback, delay, arg) {
-        return delay <= RESOLUTION_MS ? setTimeout(callback, delay, arg) : new FastTimer(callback, delay, arg);
+      setTimeout(callback, delay2, arg) {
+        return delay2 <= RESOLUTION_MS ? setTimeout(callback, delay2, arg) : new FastTimer(callback, delay2, arg);
       },
       /**
        * The clearTimeout method cancels an instantiated Timer previously created
@@ -340,8 +2182,8 @@ var require_timers = __commonJS({
        * when the timer expires.
        * @returns {FastTimer}
        */
-      setFastTimeout(callback, delay, arg) {
-        return new FastTimer(callback, delay, arg);
+      setFastTimeout(callback, delay2, arg) {
+        return new FastTimer(callback, delay2, arg);
       },
       /**
        * The clearTimeout method cancels an instantiated FastTimer previously
@@ -367,8 +2209,8 @@ var require_timers = __commonJS({
        * @deprecated
        * @param {number} [delay=0] The delay in milliseconds to add to the now value.
        */
-      tick(delay = 0) {
-        fastNow += delay - RESOLUTION_MS + 1;
+      tick(delay2 = 0) {
+        fastNow += delay2 - RESOLUTION_MS + 1;
         onTick();
         onTick();
       },
@@ -400,8 +2242,8 @@ var require_errors = __commonJS({
     "use strict";
     var kUndiciError = Symbol.for("undici.error.UND_ERR");
     var UndiciError = class extends Error {
-      constructor(message, options) {
-        super(message, options);
+      constructor(message2, options) {
+        super(message2, options);
         this.name = "UndiciError";
         this.code = "UND_ERR";
       }
@@ -414,10 +2256,10 @@ var require_errors = __commonJS({
     };
     var kConnectTimeoutError = Symbol.for("undici.error.UND_ERR_CONNECT_TIMEOUT");
     var ConnectTimeoutError = class extends UndiciError {
-      constructor(message) {
-        super(message);
+      constructor(message2) {
+        super(message2);
         this.name = "ConnectTimeoutError";
-        this.message = message || "Connect Timeout Error";
+        this.message = message2 || "Connect Timeout Error";
         this.code = "UND_ERR_CONNECT_TIMEOUT";
       }
       static [Symbol.hasInstance](instance) {
@@ -429,10 +2271,10 @@ var require_errors = __commonJS({
     };
     var kHeadersTimeoutError = Symbol.for("undici.error.UND_ERR_HEADERS_TIMEOUT");
     var HeadersTimeoutError = class extends UndiciError {
-      constructor(message) {
-        super(message);
+      constructor(message2) {
+        super(message2);
         this.name = "HeadersTimeoutError";
-        this.message = message || "Headers Timeout Error";
+        this.message = message2 || "Headers Timeout Error";
         this.code = "UND_ERR_HEADERS_TIMEOUT";
       }
       static [Symbol.hasInstance](instance) {
@@ -444,10 +2286,10 @@ var require_errors = __commonJS({
     };
     var kHeadersOverflowError = Symbol.for("undici.error.UND_ERR_HEADERS_OVERFLOW");
     var HeadersOverflowError = class extends UndiciError {
-      constructor(message) {
-        super(message);
+      constructor(message2) {
+        super(message2);
         this.name = "HeadersOverflowError";
-        this.message = message || "Headers Overflow Error";
+        this.message = message2 || "Headers Overflow Error";
         this.code = "UND_ERR_HEADERS_OVERFLOW";
       }
       static [Symbol.hasInstance](instance) {
@@ -459,10 +2301,10 @@ var require_errors = __commonJS({
     };
     var kBodyTimeoutError = Symbol.for("undici.error.UND_ERR_BODY_TIMEOUT");
     var BodyTimeoutError = class extends UndiciError {
-      constructor(message) {
-        super(message);
+      constructor(message2) {
+        super(message2);
         this.name = "BodyTimeoutError";
-        this.message = message || "Body Timeout Error";
+        this.message = message2 || "Body Timeout Error";
         this.code = "UND_ERR_BODY_TIMEOUT";
       }
       static [Symbol.hasInstance](instance) {
@@ -474,10 +2316,10 @@ var require_errors = __commonJS({
     };
     var kInvalidArgumentError = Symbol.for("undici.error.UND_ERR_INVALID_ARG");
     var InvalidArgumentError = class extends UndiciError {
-      constructor(message) {
-        super(message);
+      constructor(message2) {
+        super(message2);
         this.name = "InvalidArgumentError";
-        this.message = message || "Invalid Argument Error";
+        this.message = message2 || "Invalid Argument Error";
         this.code = "UND_ERR_INVALID_ARG";
       }
       static [Symbol.hasInstance](instance) {
@@ -489,10 +2331,10 @@ var require_errors = __commonJS({
     };
     var kInvalidReturnValueError = Symbol.for("undici.error.UND_ERR_INVALID_RETURN_VALUE");
     var InvalidReturnValueError = class extends UndiciError {
-      constructor(message) {
-        super(message);
+      constructor(message2) {
+        super(message2);
         this.name = "InvalidReturnValueError";
-        this.message = message || "Invalid Return Value Error";
+        this.message = message2 || "Invalid Return Value Error";
         this.code = "UND_ERR_INVALID_RETURN_VALUE";
       }
       static [Symbol.hasInstance](instance) {
@@ -504,10 +2346,10 @@ var require_errors = __commonJS({
     };
     var kAbortError = Symbol.for("undici.error.UND_ERR_ABORT");
     var AbortError = class extends UndiciError {
-      constructor(message) {
-        super(message);
+      constructor(message2) {
+        super(message2);
         this.name = "AbortError";
-        this.message = message || "The operation was aborted";
+        this.message = message2 || "The operation was aborted";
         this.code = "UND_ERR_ABORT";
       }
       static [Symbol.hasInstance](instance) {
@@ -519,10 +2361,10 @@ var require_errors = __commonJS({
     };
     var kRequestAbortedError = Symbol.for("undici.error.UND_ERR_ABORTED");
     var RequestAbortedError = class extends AbortError {
-      constructor(message) {
-        super(message);
+      constructor(message2) {
+        super(message2);
         this.name = "AbortError";
-        this.message = message || "Request aborted";
+        this.message = message2 || "Request aborted";
         this.code = "UND_ERR_ABORTED";
       }
       static [Symbol.hasInstance](instance) {
@@ -534,10 +2376,10 @@ var require_errors = __commonJS({
     };
     var kInformationalError = Symbol.for("undici.error.UND_ERR_INFO");
     var InformationalError = class extends UndiciError {
-      constructor(message, options) {
-        super(message, options);
+      constructor(message2, options) {
+        super(message2, options);
         this.name = "InformationalError";
-        this.message = message || "Request information";
+        this.message = message2 || "Request information";
         this.code = "UND_ERR_INFO";
       }
       static [Symbol.hasInstance](instance) {
@@ -549,10 +2391,10 @@ var require_errors = __commonJS({
     };
     var kRequestContentLengthMismatchError = Symbol.for("undici.error.UND_ERR_REQ_CONTENT_LENGTH_MISMATCH");
     var RequestContentLengthMismatchError = class extends UndiciError {
-      constructor(message) {
-        super(message);
+      constructor(message2) {
+        super(message2);
         this.name = "RequestContentLengthMismatchError";
-        this.message = message || "Request body length does not match content-length header";
+        this.message = message2 || "Request body length does not match content-length header";
         this.code = "UND_ERR_REQ_CONTENT_LENGTH_MISMATCH";
       }
       static [Symbol.hasInstance](instance) {
@@ -564,10 +2406,10 @@ var require_errors = __commonJS({
     };
     var kResponseContentLengthMismatchError = Symbol.for("undici.error.UND_ERR_RES_CONTENT_LENGTH_MISMATCH");
     var ResponseContentLengthMismatchError = class extends UndiciError {
-      constructor(message) {
-        super(message);
+      constructor(message2) {
+        super(message2);
         this.name = "ResponseContentLengthMismatchError";
-        this.message = message || "Response body length does not match content-length header";
+        this.message = message2 || "Response body length does not match content-length header";
         this.code = "UND_ERR_RES_CONTENT_LENGTH_MISMATCH";
       }
       static [Symbol.hasInstance](instance) {
@@ -579,10 +2421,10 @@ var require_errors = __commonJS({
     };
     var kClientDestroyedError = Symbol.for("undici.error.UND_ERR_DESTROYED");
     var ClientDestroyedError = class extends UndiciError {
-      constructor(message) {
-        super(message);
+      constructor(message2) {
+        super(message2);
         this.name = "ClientDestroyedError";
-        this.message = message || "The client is destroyed";
+        this.message = message2 || "The client is destroyed";
         this.code = "UND_ERR_DESTROYED";
       }
       static [Symbol.hasInstance](instance) {
@@ -594,10 +2436,10 @@ var require_errors = __commonJS({
     };
     var kClientClosedError = Symbol.for("undici.error.UND_ERR_CLOSED");
     var ClientClosedError = class extends UndiciError {
-      constructor(message) {
-        super(message);
+      constructor(message2) {
+        super(message2);
         this.name = "ClientClosedError";
-        this.message = message || "The client is closed";
+        this.message = message2 || "The client is closed";
         this.code = "UND_ERR_CLOSED";
       }
       static [Symbol.hasInstance](instance) {
@@ -609,10 +2451,10 @@ var require_errors = __commonJS({
     };
     var kSocketError = Symbol.for("undici.error.UND_ERR_SOCKET");
     var SocketError = class extends UndiciError {
-      constructor(message, socket) {
-        super(message);
+      constructor(message2, socket) {
+        super(message2);
         this.name = "SocketError";
-        this.message = message || "Socket error";
+        this.message = message2 || "Socket error";
         this.code = "UND_ERR_SOCKET";
         this.socket = socket;
       }
@@ -625,10 +2467,10 @@ var require_errors = __commonJS({
     };
     var kNotSupportedError = Symbol.for("undici.error.UND_ERR_NOT_SUPPORTED");
     var NotSupportedError = class extends UndiciError {
-      constructor(message) {
-        super(message);
+      constructor(message2) {
+        super(message2);
         this.name = "NotSupportedError";
-        this.message = message || "Not supported error";
+        this.message = message2 || "Not supported error";
         this.code = "UND_ERR_NOT_SUPPORTED";
       }
       static [Symbol.hasInstance](instance) {
@@ -640,10 +2482,10 @@ var require_errors = __commonJS({
     };
     var kBalancedPoolMissingUpstreamError = Symbol.for("undici.error.UND_ERR_BPL_MISSING_UPSTREAM");
     var BalancedPoolMissingUpstreamError = class extends UndiciError {
-      constructor(message) {
-        super(message);
+      constructor(message2) {
+        super(message2);
         this.name = "MissingUpstreamError";
-        this.message = message || "No upstream has been added to the BalancedPool";
+        this.message = message2 || "No upstream has been added to the BalancedPool";
         this.code = "UND_ERR_BPL_MISSING_UPSTREAM";
       }
       static [Symbol.hasInstance](instance) {
@@ -655,8 +2497,8 @@ var require_errors = __commonJS({
     };
     var kWebAssemblyNotSupportedError = Symbol.for("undici.error.ERR_WEBASSEMBLY_NOT_SUPPORTED");
     var WebAssemblyNotSupportedError = class extends Error {
-      constructor(message) {
-        super(message || "WebAssembly is not supported in this environment, but is required for HTTP/1 parsing");
+      constructor(message2) {
+        super(message2 || "WebAssembly is not supported in this environment, but is required for HTTP/1 parsing");
         this.code = "ERR_WEBASSEMBLY_NOT_SUPPORTED";
       }
       static [Symbol.hasInstance](instance) {
@@ -668,8 +2510,8 @@ var require_errors = __commonJS({
     };
     var kHTTPParserError = Symbol.for("undici.error.UND_ERR_HTTP_PARSER");
     var HTTPParserError = class extends Error {
-      constructor(message, code, data) {
-        super(message);
+      constructor(message2, code, data) {
+        super(message2);
         this.name = "HTTPParserError";
         this.code = code ? `HPE_${code}` : void 0;
         this.data = data ? data.toString() : void 0;
@@ -683,10 +2525,10 @@ var require_errors = __commonJS({
     };
     var kResponseExceededMaxSizeError = Symbol.for("undici.error.UND_ERR_RES_EXCEEDED_MAX_SIZE");
     var ResponseExceededMaxSizeError = class extends UndiciError {
-      constructor(message) {
-        super(message);
+      constructor(message2) {
+        super(message2);
         this.name = "ResponseExceededMaxSizeError";
-        this.message = message || "Response content exceeded max size";
+        this.message = message2 || "Response content exceeded max size";
         this.code = "UND_ERR_RES_EXCEEDED_MAX_SIZE";
       }
       static [Symbol.hasInstance](instance) {
@@ -698,10 +2540,10 @@ var require_errors = __commonJS({
     };
     var kRequestRetryError = Symbol.for("undici.error.UND_ERR_REQ_RETRY");
     var RequestRetryError = class extends UndiciError {
-      constructor(message, code, { headers, data }) {
-        super(message);
+      constructor(message2, code, { headers, data }) {
+        super(message2);
         this.name = "RequestRetryError";
-        this.message = message || "Request retry error";
+        this.message = message2 || "Request retry error";
         this.code = "UND_ERR_REQ_RETRY";
         this.statusCode = code;
         this.data = data;
@@ -716,10 +2558,10 @@ var require_errors = __commonJS({
     };
     var kResponseError = Symbol.for("undici.error.UND_ERR_RESPONSE");
     var ResponseError = class extends UndiciError {
-      constructor(message, code, { headers, body, bodyTruncated = false }) {
-        super(message);
+      constructor(message2, code, { headers, body, bodyTruncated = false }) {
+        super(message2);
         this.name = "ResponseError";
-        this.message = message || "Response error";
+        this.message = message2 || "Response error";
         this.code = "UND_ERR_RESPONSE";
         this.statusCode = code;
         this.body = body;
@@ -735,10 +2577,10 @@ var require_errors = __commonJS({
     };
     var kSecureProxyConnectionError = Symbol.for("undici.error.UND_ERR_PRX_TLS");
     var SecureProxyConnectionError = class extends UndiciError {
-      constructor(cause, message, options = {}) {
-        super(message, { cause, ...options });
+      constructor(cause, message2, options = {}) {
+        super(message2, { cause, ...options });
         this.name = "SecureProxyConnectionError";
-        this.message = message || "Secure Proxy Connection failed";
+        this.message = message2 || "Secure Proxy Connection failed";
         this.code = "UND_ERR_PRX_TLS";
         this.cause = cause;
       }
@@ -751,10 +2593,10 @@ var require_errors = __commonJS({
     };
     var kProxyConnectionError = Symbol.for("undici.error.UND_ERR_PRX_CONN");
     var ProxyConnectionError = class extends UndiciError {
-      constructor(cause, message, options = {}) {
-        super(message, { cause, ...options });
+      constructor(cause, message2, options = {}) {
+        super(message2, { cause, ...options });
         this.name = "ProxyConnectionError";
-        this.message = message || "Proxy Connection failed";
+        this.message = message2 || "Proxy Connection failed";
         this.code = "UND_ERR_PRX_CONN";
         this.cause = cause;
       }
@@ -767,10 +2609,10 @@ var require_errors = __commonJS({
     };
     var kMaxRedirectsError = Symbol.for("undici.error.UND_ERR_REDIRECT_MAX");
     var MaxRedirectsError = class extends UndiciError {
-      constructor(message) {
-        super(message);
+      constructor(message2) {
+        super(message2);
         this.name = "MaxRedirectsError";
-        this.message = message || "max redirects";
+        this.message = message2 || "max redirects";
         this.code = "UND_ERR_REDIRECT_MAX";
       }
       static [Symbol.hasInstance](instance) {
@@ -782,10 +2624,10 @@ var require_errors = __commonJS({
     };
     var kMaxOriginsReachedError = Symbol.for("undici.error.UND_ERR_MAX_ORIGINS_REACHED");
     var MaxOriginsReachedError = class extends UndiciError {
-      constructor(message) {
-        super(message);
+      constructor(message2) {
+        super(message2);
         this.name = "MaxOriginsReachedError";
-        this.message = message || "Maximum allowed origins reached";
+        this.message = message2 || "Maximum allowed origins reached";
         this.code = "UND_ERR_MAX_ORIGINS_REACHED";
       }
       static [Symbol.hasInstance](instance) {
@@ -796,19 +2638,19 @@ var require_errors = __commonJS({
       }
     };
     var Socks5ProxyError = class extends UndiciError {
-      constructor(message, code) {
-        super(message);
+      constructor(message2, code) {
+        super(message2);
         this.name = "Socks5ProxyError";
-        this.message = message || "SOCKS5 proxy error";
+        this.message = message2 || "SOCKS5 proxy error";
         this.code = code || "UND_ERR_SOCKS5";
       }
     };
     var kMessageSizeExceededError = Symbol.for("undici.error.UND_ERR_WS_MESSAGE_SIZE_EXCEEDED");
     var MessageSizeExceededError = class extends UndiciError {
-      constructor(message) {
-        super(message);
+      constructor(message2) {
+        super(message2);
         this.name = "MessageSizeExceededError";
-        this.message = message || "Max decompressed message size exceeded";
+        this.message = message2 || "Max decompressed message size exceeded";
         this.code = "UND_ERR_WS_MESSAGE_SIZE_EXCEEDED";
       }
       static [Symbol.hasInstance](instance) {
@@ -1805,10 +3647,10 @@ var require_util = __commonJS({
       }
       return obj;
     }
-    function errorRequest(client, request, err) {
+    function errorRequest(client, request2, err) {
       try {
-        request.onResponseError(err);
-        assert(request.aborted);
+        request2.onResponseError(err);
+        assert(request2.aborted);
       } catch (err2) {
         client.emit("error", err2);
       }
@@ -1848,14 +3690,14 @@ var require_util = __commonJS({
       if (socket == null) {
         return;
       }
-      let message = "Connect Timeout Error";
+      let message2 = "Connect Timeout Error";
       if (Array.isArray(socket.autoSelectFamilyAttemptedAddresses)) {
-        message += ` (attempted addresses: ${socket.autoSelectFamilyAttemptedAddresses.join(", ")},`;
+        message2 += ` (attempted addresses: ${socket.autoSelectFamilyAttemptedAddresses.join(", ")},`;
       } else {
-        message += ` (attempted address: ${opts.hostname}:${opts.port},`;
+        message2 += ` (attempted address: ${opts.hostname}:${opts.port},`;
       }
-      message += ` timeout: ${opts.timeout}ms)`;
-      destroy(socket, new ConnectTimeoutError(message));
+      message2 += ` timeout: ${opts.timeout}ms)`;
+      destroy(socket, new ConnectTimeoutError(message2));
     }
     var lastUrlString = null;
     var lastProtocol = null;
@@ -2613,7 +4455,7 @@ var require_data_url = __commonJS({
     "use strict";
     var assert = __require("node:assert");
     var { asciiLowercase, forgivingBase64, collectASequenceOfCodePoints, collectASequenceOfCodePointsFast, isomorphicDecode, removeASCIIWhitespace, removeChars } = require_infra();
-    var encoder = new TextEncoder();
+    var encoder2 = new TextEncoder();
     var HTTP_TOKEN_CODEPOINTS = /^[-!#$%&'*+.^_`|~A-Za-z0-9]+$/u;
     var HTTP_WHITESPACE_REGEX = /[\u000A\u000D\u0009\u0020]/u;
     var HTTP_QUOTED_STRING_TOKENS = /^[\u0009\u0020-\u007E\u0080-\u00FF]+$/u;
@@ -2667,7 +4509,7 @@ var require_data_url = __commonJS({
       return serialized;
     }
     function stringPercentDecode(input) {
-      const bytes = encoder.encode(input);
+      const bytes = encoder2.encode(input);
       return percentDecode(bytes);
     }
     function isHexCharByte(byte) {
@@ -2908,15 +4750,15 @@ var require_webidl = __commonJS({
       errors: {},
       is: {}
     };
-    webidl.errors.exception = function(message) {
-      return new TypeError(`${message.header}: ${message.message}`);
+    webidl.errors.exception = function(message2) {
+      return new TypeError(`${message2.header}: ${message2.message}`);
     };
     webidl.errors.conversionFailed = function(opts) {
       const plural = opts.types.length === 1 ? "" : " one of";
-      const message = `${opts.argument} could not be converted to${plural}: ${opts.types.join(", ")}.`;
+      const message2 = `${opts.argument} could not be converted to${plural}: ${opts.types.join(", ")}.`;
       return webidl.errors.exception({
         header: opts.prefix,
-        message
+        message: message2
       });
     };
     webidl.errors.invalidArgument = function(context) {
@@ -3526,11 +5368,11 @@ var require_util2 = __commonJS({
     function normalizeBinaryStringToUtf8(value) {
       return Buffer.from(value, "binary").toString("utf8");
     }
-    function requestCurrentURL(request) {
-      return request.urlList[request.urlList.length - 1];
+    function requestCurrentURL(request2) {
+      return request2.urlList[request2.urlList.length - 1];
     }
-    function requestBadPort(request) {
-      const url = requestCurrentURL(request);
+    function requestBadPort(request2) {
+      const url = requestCurrentURL(request2);
       if (urlIsHttpHttpsScheme(url) && badPortsSet.has(url.port)) {
         return "blocked";
       }
@@ -3568,10 +5410,10 @@ var require_util2 = __commonJS({
       }
       return policy;
     }
-    function setRequestReferrerPolicyOnRedirect(request, actualResponse) {
+    function setRequestReferrerPolicyOnRedirect(request2, actualResponse) {
       const policy = parseReferrerPolicy(actualResponse);
       if (policy !== "") {
-        request.referrerPolicy = policy;
+        request2.referrerPolicy = policy;
       }
     }
     function crossOriginResourcePolicyCheck() {
@@ -3591,33 +5433,33 @@ var require_util2 = __commonJS({
       header = httpRequest.mode;
       httpRequest.headersList.set("sec-fetch-mode", header, true);
     }
-    function appendRequestOriginHeader(request) {
-      let serializedOrigin = request.origin;
+    function appendRequestOriginHeader(request2) {
+      let serializedOrigin = request2.origin;
       if (serializedOrigin === "client" || serializedOrigin === void 0) {
         return;
       }
-      if (request.responseTainting === "cors" || request.mode === "websocket") {
-        request.headersList.append("origin", serializedOrigin, true);
-      } else if (request.method !== "GET" && request.method !== "HEAD") {
-        switch (request.referrerPolicy) {
+      if (request2.responseTainting === "cors" || request2.mode === "websocket") {
+        request2.headersList.append("origin", serializedOrigin, true);
+      } else if (request2.method !== "GET" && request2.method !== "HEAD") {
+        switch (request2.referrerPolicy) {
           case "no-referrer":
             serializedOrigin = null;
             break;
           case "no-referrer-when-downgrade":
           case "strict-origin":
           case "strict-origin-when-cross-origin":
-            if (request.origin && urlHasHttpsScheme(request.origin) && !urlHasHttpsScheme(requestCurrentURL(request))) {
+            if (request2.origin && urlHasHttpsScheme(request2.origin) && !urlHasHttpsScheme(requestCurrentURL(request2))) {
               serializedOrigin = null;
             }
             break;
           case "same-origin":
-            if (!sameOrigin(request, requestCurrentURL(request))) {
+            if (!sameOrigin(request2, requestCurrentURL(request2))) {
               serializedOrigin = null;
             }
             break;
           default:
         }
-        request.headersList.append("origin", serializedOrigin, true);
+        request2.headersList.append("origin", serializedOrigin, true);
       }
     }
     function coarsenTime(timestamp, crossOriginIsolatedCapability) {
@@ -3671,18 +5513,18 @@ var require_util2 = __commonJS({
         referrerPolicy: policyContainer.referrerPolicy
       };
     }
-    function determineRequestsReferrer(request) {
-      const policy = request.referrerPolicy;
+    function determineRequestsReferrer(request2) {
+      const policy = request2.referrerPolicy;
       assert(policy);
       let referrerSource = null;
-      if (request.referrer === "client") {
+      if (request2.referrer === "client") {
         const globalOrigin = getGlobalOrigin();
         if (!globalOrigin || globalOrigin.origin === "null") {
           return "no-referrer";
         }
         referrerSource = new URL(globalOrigin);
-      } else if (webidl.is.URL(request.referrer)) {
-        referrerSource = request.referrer;
+      } else if (webidl.is.URL(request2.referrer)) {
+        referrerSource = request2.referrer;
       }
       let referrerURL = stripURLForReferrer(referrerSource);
       const referrerOrigin = stripURLForReferrer(referrerSource, true);
@@ -3700,14 +5542,14 @@ var require_util2 = __commonJS({
         case "unsafe-url":
           return referrerURL;
         case "strict-origin": {
-          const currentURL = requestCurrentURL(request);
+          const currentURL = requestCurrentURL(request2);
           if (isURLPotentiallyTrustworthy(referrerURL) && !isURLPotentiallyTrustworthy(currentURL)) {
             return "no-referrer";
           }
           return referrerOrigin;
         }
         case "strict-origin-when-cross-origin": {
-          const currentURL = requestCurrentURL(request);
+          const currentURL = requestCurrentURL(request2);
           if (sameOrigin(referrerURL, currentURL)) {
             return referrerURL;
           }
@@ -3717,17 +5559,17 @@ var require_util2 = __commonJS({
           return referrerOrigin;
         }
         case "same-origin":
-          if (sameOrigin(request, referrerURL)) {
+          if (sameOrigin(request2, referrerURL)) {
             return referrerURL;
           }
           return "no-referrer";
         case "origin-when-cross-origin":
-          if (sameOrigin(request, referrerURL)) {
+          if (sameOrigin(request2, referrerURL)) {
             return referrerURL;
           }
           return referrerOrigin;
         case "no-referrer-when-downgrade": {
-          const currentURL = requestCurrentURL(request);
+          const currentURL = requestCurrentURL(request2);
           if (isURLPotentiallyTrustworthy(referrerURL) && !isURLPotentiallyTrustworthy(currentURL)) {
             return "no-referrer";
           }
@@ -3794,7 +5636,7 @@ var require_util2 = __commonJS({
       if (url.protocol === "blob:") return true;
       return isOriginPotentiallyTrustworthy(url.origin);
     }
-    function tryUpgradeRequestToAPotentiallyTrustworthyURL(request) {
+    function tryUpgradeRequestToAPotentiallyTrustworthyURL(request2) {
     }
     function sameOrigin(A, B) {
       if (A.origin === B.origin && A.origin === "null") {
@@ -4173,7 +6015,7 @@ var require_util2 = __commonJS({
       }
       return gettingDecodingSplitting(value);
     }
-    function hasAuthenticationEntry(request) {
+    function hasAuthenticationEntry(request2) {
       return false;
     }
     function includesCredentials(url) {
@@ -4856,7 +6698,7 @@ var require_request = __commonJS({
         return this;
       }
     };
-    function processHeader(request, key, val) {
+    function processHeader(request2, key, val) {
       if (val && (typeof val === "object" && !Array.isArray(val))) {
         throw new InvalidArgumentError(`invalid ${key} header`);
       } else if (val === void 0) {
@@ -4903,24 +6745,24 @@ var require_request = __commonJS({
         }
       }
       if (headerName === "host") {
-        if (request.host !== null) {
+        if (request2.host !== null) {
           throw new InvalidArgumentError("duplicate host header");
         }
         if (typeof val !== "string") {
           throw new InvalidArgumentError("invalid host header");
         }
-        request.host = val;
+        request2.host = val;
       } else if (headerName === "content-length") {
-        if (request.contentLength !== null) {
+        if (request2.contentLength !== null) {
           throw new InvalidArgumentError("duplicate content-length header");
         }
         if (!isValidContentLengthHeaderValue(val)) {
           throw new InvalidArgumentError("invalid content-length header");
         }
-        request.contentLength = parseInt(val, 10);
-      } else if (request.contentType === null && headerName === "content-type") {
-        request.contentType = val;
-        request.headers.push(key, val);
+        request2.contentLength = parseInt(val, 10);
+      } else if (request2.contentType === null && headerName === "content-type") {
+        request2.contentType = val;
+        request2.headers.push(key, val);
       } else if (headerName === "transfer-encoding" || headerName === "keep-alive" || headerName === "upgrade") {
         throw new InvalidArgumentError(`invalid ${headerName} header`);
       } else if (headerName === "connection") {
@@ -4934,13 +6776,13 @@ var require_request = __commonJS({
             throw new InvalidArgumentError("invalid connection header");
           }
           if (trimmed === "close") {
-            request.reset = true;
+            request2.reset = true;
           }
         }
       } else if (headerName === "expect") {
         throw new NotSupportedError("expect header not supported");
       } else {
-        request.headers.push(key, val);
+        request2.headers.push(key, val);
       }
     }
     var isFormData;
@@ -5308,14 +7150,14 @@ var require_connect = __commonJS({
     }
     function maybeNormalizeConnectError(err, socket, opts) {
       if (err instanceof AggregateError && (err.code === "ETIMEDOUT" || err.errors.some((e) => e != null && e.code === "ETIMEDOUT"))) {
-        let message = "Connect Timeout Error";
+        let message2 = "Connect Timeout Error";
         if (Array.isArray(socket.autoSelectFamilyAttemptedAddresses)) {
-          message += ` (attempted addresses: ${socket.autoSelectFamilyAttemptedAddresses.join(", ")},`;
+          message2 += ` (attempted addresses: ${socket.autoSelectFamilyAttemptedAddresses.join(", ")},`;
         } else {
-          message += ` (attempted address: ${opts.hostname}:${opts.port},`;
+          message2 += ` (attempted address: ${opts.hostname}:${opts.port},`;
         }
-        message += ` timeout: ${opts.timeout}ms)`;
-        const wrapped = new ConnectTimeoutError(message);
+        message2 += ` timeout: ${opts.timeout}ms)`;
+        const wrapped = new ConnectTimeoutError(message2);
         wrapped.cause = err;
         return wrapped;
       }
@@ -7985,29 +9827,29 @@ var require_parser_h1 = __commonJS({
           this.updateBuffers();
         }
       }
-      setTimeout(delay, type) {
-        if (delay !== this.timeoutValue || type & USE_FAST_TIMER ^ this.timeoutType & USE_FAST_TIMER) {
+      setTimeout(delay2, type) {
+        if (delay2 !== this.timeoutValue || type & USE_FAST_TIMER ^ this.timeoutType & USE_FAST_TIMER) {
           if (this.timeout) {
             timers.clearTimeout(this.timeout);
             this.timeout = null;
           }
-          if (delay) {
+          if (delay2) {
             if (type & USE_FAST_TIMER) {
               this.timeout = timers.setFastTimeout(
                 onParserTimeout,
-                delay,
+                delay2,
                 this.timeoutWeakRef
               );
             } else {
               this.timeout = setTimeout(
                 onParserTimeout,
-                delay,
+                delay2,
                 this.timeoutWeakRef
               );
               this.timeout?.unref();
             }
           }
-          this.timeoutValue = delay;
+          this.timeoutValue = delay2;
         } else if (this.timeout?.refresh) {
           this.timeout.refresh();
         }
@@ -8170,8 +10012,8 @@ var require_parser_h1 = __commonJS({
           this.timeout.refresh();
         }
         if (len > 0) {
-          const request = client[kQueue][client[kRunningIdx]];
-          assert(request);
+          const request2 = client[kQueue][client[kRunningIdx]];
+          assert(request2);
           assert(this.timeoutType === TIMEOUT_BODY);
           assert(this.statusCode >= 200);
           if (maxResponseSize > -1 && this.bytesRead + len > maxResponseSize) {
@@ -8179,7 +10021,7 @@ var require_parser_h1 = __commonJS({
           }
           this.bytesRead += len;
           this.directBodyRemaining -= len;
-          if (request.onResponseData(data.subarray(0, len)) === false) {
+          if (request2.onResponseData(data.subarray(0, len)) === false) {
             this.directBodyCompletePending = this.directBodyRemaining === 0;
             this.pauseParser();
             this[kPausedByHandler] = true;
@@ -8297,11 +10139,11 @@ var require_parser_h1 = __commonJS({
           if (socket.destroyed) {
             return this.fail(this.milo.ERROR_CALLBACK_ERROR, "Other side closed");
           }
-          const request = client[kQueue][client[kRunningIdx]];
-          if (!request) {
+          const request2 = client[kQueue][client[kRunningIdx]];
+          if (!request2) {
             return this.fail(this.milo.ERROR_CALLBACK_ERROR, "Missing request");
           }
-          request.onResponseStarted();
+          request2.onResponseStarted();
         }
         for (; ; ) {
           const event = this.parserEvents[cursor];
@@ -8332,8 +10174,8 @@ var require_parser_h1 = __commonJS({
                 return;
               }
               assert(statusCode >= 100);
-              const request = client2[kQueue][client2[kRunningIdx]];
-              assert(request);
+              const request2 = client2[kQueue][client2[kRunningIdx]];
+              assert(request2);
               this.statusCode = 0;
               this.statusText = "";
               this.bytesRead = 0;
@@ -8349,12 +10191,12 @@ var require_parser_h1 = __commonJS({
               if (statusCode < 200) {
                 break;
               }
-              if (request.method !== "HEAD" && contentLength !== -1 && bytesRead !== contentLength) {
+              if (request2.method !== "HEAD" && contentLength !== -1 && bytesRead !== contentLength) {
                 util.destroy(socket2, new ResponseContentLengthMismatchError());
                 this.pauseParser();
                 break;
               }
-              request.onResponseEnd(trailers);
+              request2.onResponseEnd(trailers);
               client2[kQueue][client2[kRunningIdx]++] = null;
               if (socket2[kWriting]) {
                 assert(client2[kRunning] === 0);
@@ -8436,8 +10278,8 @@ var require_parser_h1 = __commonJS({
               if (socket2.destroyed) {
                 return this.fail(milo.ERROR_CALLBACK_ERROR, "Other side closed");
               }
-              const request = client2[kQueue][client2[kRunningIdx]];
-              if (!request) {
+              const request2 = client2[kQueue][client2[kRunningIdx]];
+              if (!request2) {
                 return this.fail(milo.ERROR_CALLBACK_ERROR, "Missing request");
               }
               assert(!this.upgrade);
@@ -8449,7 +10291,7 @@ var require_parser_h1 = __commonJS({
                 );
                 return this.fail(milo.ERROR_CALLBACK_ERROR, "Bad response");
               }
-              if (shouldUpgrade && !request.upgrade) {
+              if (shouldUpgrade && !request2.upgrade) {
                 util.destroy(
                   socket2,
                   new SocketError("bad upgrade", util.getSocketInfo(socket2))
@@ -8458,15 +10300,15 @@ var require_parser_h1 = __commonJS({
               }
               assert(this.timeoutType === TIMEOUT_HEADERS);
               this.statusCode = statusCode;
-              this.shouldKeepAlive = shouldKeepAlive || request.method === "HEAD" && !socket2[kReset] && /(?:^|,)[\t ]*keep-alive[\t ]*(?:,|$)/i.test(this.connection) && !/(?:^|,)[\t ]*close[\t ]*(?:,|$)/i.test(this.connection);
+              this.shouldKeepAlive = shouldKeepAlive || request2.method === "HEAD" && !socket2[kReset] && /(?:^|,)[\t ]*keep-alive[\t ]*(?:,|$)/i.test(this.connection) && !/(?:^|,)[\t ]*close[\t ]*(?:,|$)/i.test(this.connection);
               this.contentLength = bodyKind === BODY_KIND_CONTENT_LENGTH ? contentLength : -1;
               if (this.statusCode >= 200) {
-                const bodyTimeout = request.bodyTimeout != null ? request.bodyTimeout : client2[kBodyTimeout];
+                const bodyTimeout = request2.bodyTimeout != null ? request2.bodyTimeout : client2[kBodyTimeout];
                 this.setTimeout(bodyTimeout, TIMEOUT_BODY);
               } else if (this.timeout?.refresh) {
                 this.timeout.refresh();
               }
-              if (request.method === "CONNECT") {
+              if (request2.method === "CONNECT") {
                 assert(client2[kRunning] === 1);
                 milo.setIsConnect(this.parser, true);
                 this.upgrade = true;
@@ -8498,20 +10340,20 @@ var require_parser_h1 = __commonJS({
               } else {
                 socket2[kReset] = true;
               }
-              const pause = request.onResponseStart(
+              const pause = request2.onResponseStart(
                 statusCode,
                 headers,
                 this.resume,
                 statusText
               ) === false;
-              if (request.aborted) {
+              if (request2.aborted) {
                 return this.fail(milo.ERROR_CALLBACK_ERROR, "Request aborted");
               }
-              if (request.method === "HEAD" || statusCode < 200) {
+              if (request2.method === "HEAD" || statusCode < 200) {
                 this.setShouldSkipBody(true);
               }
               this.headersSuspended = true;
-              if (!pause && request.method !== "HEAD" && statusCode >= 200 && statusCode !== 204 && statusCode !== 205 && statusCode !== 304 && bodyKind === BODY_KIND_CONTENT_LENGTH && contentLength > 0 && !hasTrailers) {
+              if (!pause && request2.method !== "HEAD" && statusCode >= 200 && statusCode !== 204 && statusCode !== 205 && statusCode !== 304 && bodyKind === BODY_KIND_CONTENT_LENGTH && contentLength > 0 && !hasTrailers) {
                 this.directBodyRemaining = contentLength;
               }
               if (socket2[kBlocking]) {
@@ -8521,7 +10363,7 @@ var require_parser_h1 = __commonJS({
               if (pause) {
                 this.pauseParser();
                 this[kPausedByHandler] = true;
-              } else if (request.method === "HEAD" || statusCode < 200 || statusCode === 204 || statusCode === 205 || statusCode === 304 || bodyKind === BODY_KIND_CONTENT_LENGTH && contentLength === 0) {
+              } else if (request2.method === "HEAD" || statusCode < 200 || statusCode === 204 || statusCode === 205 || statusCode === 304 || bodyKind === BODY_KIND_CONTENT_LENGTH && contentLength === 0) {
                 this.directBodyCompletePending = true;
               }
               break;
@@ -8533,8 +10375,8 @@ var require_parser_h1 = __commonJS({
               if (socket2.destroyed) {
                 return this.fail(milo.ERROR_CALLBACK_ERROR, "Other side closed");
               }
-              const request = client2[kQueue][client2[kRunningIdx]];
-              assert(request);
+              const request2 = client2[kQueue][client2[kRunningIdx]];
+              assert(request2);
               assert(this.timeoutType === TIMEOUT_BODY);
               if (this.timeout?.refresh) {
                 this.timeout.refresh();
@@ -8549,7 +10391,7 @@ var require_parser_h1 = __commonJS({
               }
               this.bytesRead += len;
               const buffer = currentBufferRef;
-              if (request.onResponseData(
+              if (request2.onResponseData(
                 new FastBuffer(buffer.buffer, buffer.byteOffset + at, len)
               ) === false) {
                 this.pauseParser();
@@ -8595,8 +10437,8 @@ var require_parser_h1 = __commonJS({
           cursor += eventLen;
         }
       }
-      fail(code, message) {
-        this.milo.fail(this.parser, code, message);
+      fail(code, message2) {
+        this.milo.fail(this.parser, code, message2);
         this.errored = true;
       }
       onUpgrade(head) {
@@ -8605,9 +10447,9 @@ var require_parser_h1 = __commonJS({
         assert(client[kSocket] === socket);
         assert(!socket.destroyed);
         assert(!this.paused);
-        const request = client[kQueue][client[kRunningIdx]];
-        assert(request);
-        assert(request.upgrade || request.method === "CONNECT");
+        const request2 = client[kQueue][client[kRunningIdx]];
+        assert(request2);
+        assert(request2.upgrade || request2.method === "CONNECT");
         this.statusCode = 0;
         this.statusText = "";
         this.shouldKeepAlive = false;
@@ -8629,7 +10471,7 @@ var require_parser_h1 = __commonJS({
           new InformationalError("upgrade")
         );
         try {
-          request.onRequestUpgrade(statusCode, headers, socket);
+          request2.onRequestUpgrade(statusCode, headers, socket);
         } catch (err) {
           util.destroy(socket, err);
         }
@@ -8687,7 +10529,7 @@ var require_formdata_parser = __commonJS({
     var assert = __require("node:assert");
     var { isomorphicDecode } = require_infra();
     var dd = Buffer.from("--");
-    var decoder = new TextDecoder();
+    var decoder2 = new TextDecoder();
     var decoderIgnoreBOM = new TextDecoder("utf-8", { ignoreBOM: true });
     function isAsciiString(chars) {
       for (let i = 0; i < chars.length; ++i) {
@@ -8824,7 +10666,7 @@ var require_formdata_parser = __commonJS({
         headerValue[4] !== 56) {
           throw parsingError("unknown charset, expected utf-8");
         }
-        value = decodeURIComponent(decoder.decode(headerValue.subarray(languageSeparator + 1)));
+        value = decodeURIComponent(decoder2.decode(headerValue.subarray(languageSeparator + 1)));
       } else if (input[position.position] === 34) {
         position.position++;
         const quotedValue = collectASequenceOfBytes(
@@ -8837,7 +10679,7 @@ var require_formdata_parser = __commonJS({
           throw parsingError("Closing quote not found");
         }
         position.position++;
-        value = decoder.decode(quotedValue).replace(/%0A/ig, "\n").replace(/%0D/ig, "\r").replace(/%22/g, '"');
+        value = decoder2.decode(quotedValue).replace(/%0A/ig, "\n").replace(/%0D/ig, "\r").replace(/%22/g, '"');
       } else {
         const tokenValue2 = collectASequenceOfBytes(
           (char) => isToken(char) && char !== 59,
@@ -8845,7 +10687,7 @@ var require_formdata_parser = __commonJS({
           input,
           position
         );
-        value = decoder.decode(tokenValue2);
+        value = decoder2.decode(tokenValue2);
       }
       return { name: attrNameStr, value, extended: isExtended };
     }
@@ -9263,8 +11105,8 @@ Content-Type: ${value.type || "application/octet-stream"}\r
             return emptyStream;
           }
           const stream = this_.body.stream;
-          const decoder = new TextDecoderStream("UTF-8");
-          return stream.pipeThrough(decoder);
+          const decoder2 = new TextDecoderStream("UTF-8");
+          return stream.pipeThrough(decoder2);
         }
       };
       return methods;
@@ -9542,21 +11384,21 @@ var require_client_h1 = __commonJS({
         this.connection = "";
         this.maxResponseSize = client[kMaxResponseSize];
       }
-      setTimeout(delay, type) {
-        if (delay !== this.timeoutValue || type & USE_FAST_TIMER ^ this.timeoutType & USE_FAST_TIMER) {
+      setTimeout(delay2, type) {
+        if (delay2 !== this.timeoutValue || type & USE_FAST_TIMER ^ this.timeoutType & USE_FAST_TIMER) {
           if (this.timeout) {
             timers.clearTimeout(this.timeout);
             this.timeout = null;
           }
-          if (delay) {
+          if (delay2) {
             if (type & USE_FAST_TIMER) {
-              this.timeout = timers.setFastTimeout(onParserTimeout, delay, this.timeoutWeakRef);
+              this.timeout = timers.setFastTimeout(onParserTimeout, delay2, this.timeoutWeakRef);
             } else {
-              this.timeout = setTimeout(onParserTimeout, delay, this.timeoutWeakRef);
+              this.timeout = setTimeout(onParserTimeout, delay2, this.timeoutWeakRef);
               this.timeout?.unref();
             }
           }
-          this.timeoutValue = delay;
+          this.timeoutValue = delay2;
         } else if (this.timeout) {
           if (this.timeout.refresh) {
             this.timeout.refresh();
@@ -9673,12 +11515,12 @@ var require_client_h1 = __commonJS({
           return new ResponseContentLengthMismatchError();
         }
         const ptr = llhttp.llhttp_get_error_reason(this.ptr);
-        let message = "";
+        let message2 = "";
         if (ptr) {
           const len = new Uint8Array(llhttp.memory.buffer, ptr).indexOf(0);
-          message = "Response does not match the HTTP/1.1 protocol (" + Buffer.from(llhttp.memory.buffer, ptr, len).toString() + ")";
+          message2 = "Response does not match the HTTP/1.1 protocol (" + Buffer.from(llhttp.memory.buffer, ptr, len).toString() + ")";
         }
-        return new HTTPParserError(message, constants.ERROR[ret], data);
+        return new HTTPParserError(message2, constants.ERROR[ret], data);
       }
       destroy() {
         assert(currentParser === null);
@@ -9711,11 +11553,11 @@ var require_client_h1 = __commonJS({
           util.destroy(socket, new SocketError("bad response", util.getSocketInfo(socket)));
           return -1;
         }
-        const request = client[kQueue][client[kRunningIdx]];
-        if (!request) {
+        const request2 = client[kQueue][client[kRunningIdx]];
+        if (!request2) {
           return -1;
         }
-        request.onResponseStarted();
+        request2.onResponseStarted();
         return 0;
       }
       /**
@@ -9785,9 +11627,9 @@ var require_client_h1 = __commonJS({
         assert(!socket.destroyed);
         assert(!this.paused);
         assert((headers.length & 1) === 0);
-        const request = client[kQueue][client[kRunningIdx]];
-        assert(request);
-        assert(request.upgrade || request.method === "CONNECT");
+        const request2 = client[kQueue][client[kRunningIdx]];
+        assert(request2);
+        assert(request2.upgrade || request2.method === "CONNECT");
         this.statusCode = 0;
         this.statusText = "";
         this.shouldKeepAlive = false;
@@ -9804,9 +11646,9 @@ var require_client_h1 = __commonJS({
         client[kQueue][client[kRunningIdx]++] = null;
         client.emit("disconnect", client[kUrl], [client], new InformationalError("upgrade"));
         try {
-          request.onRequestUpgrade(statusCode, headers, socket, statusText);
+          request2.onRequestUpgrade(statusCode, headers, socket, statusText);
         } catch (err) {
-          util.errorRequest(client, request, err);
+          util.errorRequest(client, request2, err);
           util.destroy(socket, err);
         }
         client[kResume]();
@@ -9826,8 +11668,8 @@ var require_client_h1 = __commonJS({
           util.destroy(socket, new SocketError("bad response", util.getSocketInfo(socket)));
           return -1;
         }
-        const request = client[kQueue][client[kRunningIdx]];
-        if (!request) {
+        const request2 = client[kQueue][client[kRunningIdx]];
+        if (!request2) {
           return -1;
         }
         assert(!this.upgrade);
@@ -9836,29 +11678,29 @@ var require_client_h1 = __commonJS({
           util.destroy(socket, new SocketError("bad response", util.getSocketInfo(socket)));
           return -1;
         }
-        if (upgrade && !request.upgrade) {
+        if (upgrade && !request2.upgrade) {
           util.destroy(socket, new SocketError("bad upgrade", util.getSocketInfo(socket)));
           return -1;
         }
         assert(this.timeoutType === TIMEOUT_HEADERS);
         this.statusCode = statusCode;
         this.shouldKeepAlive = shouldKeepAlive || // Override llhttp value which does not allow keepAlive for HEAD.
-        request.method === "HEAD" && !socket[kReset] && /(?:^|,)[\t ]*keep-alive[\t ]*(?:,|$)/i.test(this.connection) && !/(?:^|,)[\t ]*close[\t ]*(?:,|$)/i.test(this.connection);
-        if (request.method === "HEAD" || statusCode === 204 || statusCode === 304) {
-          if (request.method !== "HEAD" && (this.contentLength > 0 || this.hasTransferEncoding)) {
+        request2.method === "HEAD" && !socket[kReset] && /(?:^|,)[\t ]*keep-alive[\t ]*(?:,|$)/i.test(this.connection) && !/(?:^|,)[\t ]*close[\t ]*(?:,|$)/i.test(this.connection);
+        if (request2.method === "HEAD" || statusCode === 204 || statusCode === 304) {
+          if (request2.method !== "HEAD" && (this.contentLength > 0 || this.hasTransferEncoding)) {
             this.shouldKeepAlive = false;
           }
           this.contentLength = -1;
         }
         if (this.statusCode >= 200) {
-          const bodyTimeout = request.bodyTimeout != null ? request.bodyTimeout : client[kBodyTimeout];
+          const bodyTimeout = request2.bodyTimeout != null ? request2.bodyTimeout : client[kBodyTimeout];
           this.setTimeout(bodyTimeout, TIMEOUT_BODY);
         } else if (this.timeout) {
           if (this.timeout.refresh) {
             this.timeout.refresh();
           }
         }
-        if (request.method === "CONNECT") {
+        if (request2.method === "CONNECT") {
           assert(client[kRunning] === 1);
           this.upgrade = true;
           return 2;
@@ -9886,11 +11728,11 @@ var require_client_h1 = __commonJS({
         } else {
           socket[kReset] = true;
         }
-        const pause = request.onResponseStart(statusCode, headers, this.resume, statusText) === false;
-        if (request.aborted) {
+        const pause = request2.onResponseStart(statusCode, headers, this.resume, statusText) === false;
+        if (request2.aborted) {
           return -1;
         }
-        if (request.method === "HEAD") {
+        if (request2.method === "HEAD") {
           return 1;
         }
         if (statusCode < 200) {
@@ -9911,8 +11753,8 @@ var require_client_h1 = __commonJS({
         if (socket.destroyed) {
           return -1;
         }
-        const request = client[kQueue][client[kRunningIdx]];
-        assert(request);
+        const request2 = client[kQueue][client[kRunningIdx]];
+        assert(request2);
         assert(this.timeoutType === TIMEOUT_BODY);
         if (this.timeout) {
           if (this.timeout.refresh) {
@@ -9925,7 +11767,7 @@ var require_client_h1 = __commonJS({
           return -1;
         }
         this.bytesRead += buf.length;
-        if (request.onResponseData(buf) === false) {
+        if (request2.onResponseData(buf) === false) {
           return constants.ERROR.PAUSED;
         }
         return 0;
@@ -9943,8 +11785,8 @@ var require_client_h1 = __commonJS({
         }
         assert(statusCode >= 100);
         assert((this.headers.length & 1) === 0);
-        const request = client[kQueue][client[kRunningIdx]];
-        assert(request);
+        const request2 = client[kQueue][client[kRunningIdx]];
+        assert(request2);
         this.statusCode = 0;
         this.statusText = "";
         this.bytesRead = 0;
@@ -9961,7 +11803,7 @@ var require_client_h1 = __commonJS({
           util.destroy(socket, new ResponseContentLengthMismatchError());
           return -1;
         }
-        request.onResponseEnd(headers);
+        request2.onResponseEnd(headers);
         client[kQueue][client[kRunningIdx]++] = null;
         socket[kSocketUsed] = client[kPending] === 0;
         if (socket[kWriting]) {
@@ -10030,8 +11872,8 @@ var require_client_h1 = __commonJS({
       return {
         version: "h1",
         defaultPipelining: 1,
-        write(request) {
-          return writeH1(client, request);
+        write(request2) {
+          return writeH1(client, request2);
         },
         resume() {
           resumeH1(client);
@@ -10058,18 +11900,18 @@ var require_client_h1 = __commonJS({
          * @param {import('../core/request.js')} request
          * @returns {boolean}
          */
-        busy(request) {
+        busy(request2) {
           if (socket[kWriting] || socket[kReset] || socket[kBlocking] || socket[kIdleSocketValidation] === 1) {
             return true;
           }
-          if (request) {
-            if (client[kRunning] > 0 && !request.idempotent) {
+          if (request2) {
+            if (client[kRunning] > 0 && !request2.idempotent) {
               return true;
             }
-            if (client[kRunning] > 0 && (request.upgrade || request.method === "CONNECT")) {
+            if (client[kRunning] > 0 && (request2.upgrade || request2.method === "CONNECT")) {
               return true;
             }
-            if (client[kRunning] > 0 && util.bodyLength(request.body) !== 0 && (util.isStream(request.body) || util.isAsyncIterable(request.body) || util.isFormDataLike(request.body))) {
+            if (client[kRunning] > 0 && util.bodyLength(request2.body) !== 0 && (util.isStream(request2.body) || util.isAsyncIterable(request2.body) || util.isFormDataLike(request2.body))) {
               return true;
             }
           }
@@ -10122,13 +11964,13 @@ var require_client_h1 = __commonJS({
         assert(client[kPending] === 0);
         const requests2 = client[kQueue].splice(client[kRunningIdx]);
         for (let i = 0; i < requests2.length; i++) {
-          const request = requests2[i];
-          util.errorRequest(client, request, err);
+          const request2 = requests2[i];
+          util.errorRequest(client, request2, err);
         }
       } else if (client[kRunning] > 0 && err.code !== "UND_ERR_INFO") {
-        const request = client[kQueue][client[kRunningIdx]];
+        const request2 = client[kQueue][client[kRunningIdx]];
         client[kQueue][client[kRunningIdx]++] = null;
-        util.errorRequest(client, request, err);
+        util.errorRequest(client, request2, err);
       }
       client[kPendingIdx] = client[kRunningIdx];
       assert(client[kRunning] === 0);
@@ -10196,8 +12038,8 @@ var require_client_h1 = __commonJS({
           }
         } else if (client[kRunning] > 0 && socket[kParser].statusCode < 200) {
           if (socket[kParser].timeoutType !== TIMEOUT_HEADERS) {
-            const request = client[kQueue][client[kRunningIdx]];
-            const headersTimeout = request.headersTimeout != null ? request.headersTimeout : client[kHeadersTimeout];
+            const request2 = client[kQueue][client[kRunningIdx]];
+            const headersTimeout = request2.headersTimeout != null ? request2.headersTimeout : client[kHeadersTimeout];
             socket[kParser].setTimeout(headersTimeout, TIMEOUT_HEADERS);
           }
         }
@@ -10206,11 +12048,11 @@ var require_client_h1 = __commonJS({
     function shouldSendContentLength(method) {
       return method !== "GET" && method !== "HEAD" && method !== "OPTIONS" && method !== "TRACE" && method !== "CONNECT";
     }
-    function setTypeOfService(socket, request) {
+    function setTypeOfService(socket, request2) {
       if (typeof socket.setTypeOfService !== "function") {
         return;
       }
-      const typeOfService = request.typeOfService;
+      const typeOfService = request2.typeOfService;
       if (typeOfService === void 0) {
         return;
       }
@@ -10224,26 +12066,26 @@ var require_client_h1 = __commonJS({
       } catch {
       }
     }
-    function writeH1(client, request) {
-      const { method, path: path2, host, upgrade, blocking, reset } = request;
-      let { body, headers, contentLength } = request;
+    function writeH1(client, request2) {
+      const { method, path: path2, host, upgrade, blocking, reset } = request2;
+      let { body, headers, contentLength } = request2;
       const expectsPayload = method === "PUT" || method === "POST" || method === "PATCH" || method === "QUERY" || method === "PROPFIND" || method === "PROPPATCH";
       if (util.isFormDataLike(body)) {
         if (!extractBody) {
           extractBody = require_body().extractBody;
         }
         const [bodyStream, contentType] = extractBody(body);
-        if (request.contentType == null) {
+        if (request2.contentType == null) {
           headers.push("content-type", contentType);
         }
         body = bodyStream.stream;
         contentLength = bodyStream.length;
-      } else if (util.isBlobLike(body) && request.contentType == null) {
+      } else if (util.isBlobLike(body) && request2.contentType == null) {
         const contentType = body.type;
         if (contentType) {
           const contentTypeValue = `${contentType}`;
           if (!util.isValidHeaderValue(contentTypeValue)) {
-            util.errorRequest(client, request, new InvalidArgumentError("invalid content-type header"));
+            util.errorRequest(client, request2, new InvalidArgumentError("invalid content-type header"));
             return false;
           }
           headers.push("content-type", contentTypeValue);
@@ -10255,14 +12097,14 @@ var require_client_h1 = __commonJS({
       const bodyLength = util.bodyLength(body);
       contentLength = bodyLength ?? contentLength;
       if (contentLength === null) {
-        contentLength = request.contentLength;
+        contentLength = request2.contentLength;
       }
       if (contentLength === 0 && !expectsPayload) {
         contentLength = null;
       }
-      if (shouldSendContentLength(method) && contentLength > 0 && request.contentLength !== null && request.contentLength !== contentLength) {
+      if (shouldSendContentLength(method) && contentLength > 0 && request2.contentLength !== null && request2.contentLength !== contentLength) {
         if (client[kStrictContentLength]) {
-          util.errorRequest(client, request, new RequestContentLengthMismatchError());
+          util.errorRequest(client, request2, new RequestContentLengthMismatchError());
           return false;
         }
         process.emitWarning(new RequestContentLengthMismatchError());
@@ -10270,19 +12112,19 @@ var require_client_h1 = __commonJS({
       const socket = client[kSocket];
       clearIdleSocketValidation(socket);
       const abort = (err) => {
-        if (request.aborted || request.completed) {
+        if (request2.aborted || request2.completed) {
           return;
         }
-        util.errorRequest(client, request, err || new RequestAbortedError());
+        util.errorRequest(client, request2, err || new RequestAbortedError());
         util.destroy(body);
         util.destroy(socket, new InformationalError("aborted"));
       };
       try {
-        request.onRequestStart(abort, null);
+        request2.onRequestStart(abort, null);
       } catch (err) {
-        util.errorRequest(client, request, err);
+        util.errorRequest(client, request2, err);
       }
-      if (request.aborted) {
+      if (request2.aborted) {
         return false;
       }
       if (method === "HEAD") {
@@ -10300,7 +12142,7 @@ var require_client_h1 = __commonJS({
       if (blocking) {
         socket[kBlocking] = true;
       }
-      setTypeOfService(socket, request);
+      setTypeOfService(socket, request2);
       let header = `${method} ${path2} HTTP/1.1\r
 `;
       if (typeof host === "string") {
@@ -10334,31 +12176,31 @@ upgrade: ${upgrade}\r
         }
       }
       if (channels.sendHeaders.hasSubscribers) {
-        channels.sendHeaders.publish({ request, headers: header, socket });
+        channels.sendHeaders.publish({ request: request2, headers: header, socket });
       }
       if (!body || bodyLength === 0) {
-        writeBuffer(abort, null, client, request, socket, contentLength, header, expectsPayload);
+        writeBuffer(abort, null, client, request2, socket, contentLength, header, expectsPayload);
       } else if (util.isBuffer(body)) {
-        writeBuffer(abort, body, client, request, socket, contentLength, header, expectsPayload);
+        writeBuffer(abort, body, client, request2, socket, contentLength, header, expectsPayload);
       } else if (util.isBlobLike(body)) {
         if (typeof body.stream === "function") {
-          writeIterable(abort, body.stream(), client, request, socket, contentLength, header, expectsPayload);
+          writeIterable(abort, body.stream(), client, request2, socket, contentLength, header, expectsPayload);
         } else {
-          writeBlob(abort, body, client, request, socket, contentLength, header, expectsPayload);
+          writeBlob(abort, body, client, request2, socket, contentLength, header, expectsPayload);
         }
       } else if (util.isStream(body)) {
-        writeStream(abort, body, client, request, socket, contentLength, header, expectsPayload);
+        writeStream(abort, body, client, request2, socket, contentLength, header, expectsPayload);
       } else if (util.isIterable(body)) {
-        writeIterable(abort, body, client, request, socket, contentLength, header, expectsPayload);
+        writeIterable(abort, body, client, request2, socket, contentLength, header, expectsPayload);
       } else {
         assert(false);
       }
       return true;
     }
-    function writeStream(abort, body, client, request, socket, contentLength, header, expectsPayload) {
+    function writeStream(abort, body, client, request2, socket, contentLength, header, expectsPayload) {
       assert(contentLength !== 0 || client[kRunning] === 0, "stream body cannot be pipelined");
       let finished = false;
-      const writer = new AsyncWriter({ abort, socket, request, contentLength, client, expectsPayload, header });
+      const writer = new AsyncWriter({ abort, socket, request: request2, contentLength, client, expectsPayload, header });
       const onData = function(chunk) {
         if (finished) {
           return;
@@ -10424,7 +12266,7 @@ upgrade: ${upgrade}\r
         setImmediate(onClose);
       }
     }
-    function writeBuffer(abort, body, client, request, socket, contentLength, header, expectsPayload) {
+    function writeBuffer(abort, body, client, request2, socket, contentLength, header, expectsPayload) {
       try {
         if (!body) {
           if (contentLength === 0) {
@@ -10444,18 +12286,18 @@ upgrade: ${upgrade}\r
 `, "latin1");
           socket.write(body);
           socket.uncork();
-          request.onBodySent(body);
-          if (!expectsPayload && request.reset !== false) {
+          request2.onBodySent(body);
+          if (!expectsPayload && request2.reset !== false) {
             socket[kReset] = true;
           }
         }
-        request.onRequestSent();
+        request2.onRequestSent();
         client[kResume]();
       } catch (err) {
         abort(err);
       }
     }
-    async function writeBlob(abort, body, client, request, socket, contentLength, header, expectsPayload) {
+    async function writeBlob(abort, body, client, request2, socket, contentLength, header, expectsPayload) {
       try {
         if (contentLength != null && contentLength !== body.size) {
           throw new RequestContentLengthMismatchError();
@@ -10467,9 +12309,9 @@ upgrade: ${upgrade}\r
 `, "latin1");
         socket.write(buffer);
         socket.uncork();
-        request.onBodySent(buffer);
-        request.onRequestSent();
-        if (!expectsPayload && request.reset !== false) {
+        request2.onBodySent(buffer);
+        request2.onRequestSent();
+        if (!expectsPayload && request2.reset !== false) {
           socket[kReset] = true;
         }
         client[kResume]();
@@ -10477,7 +12319,7 @@ upgrade: ${upgrade}\r
         abort(err);
       }
     }
-    async function writeIterable(abort, body, client, request, socket, contentLength, header, expectsPayload) {
+    async function writeIterable(abort, body, client, request2, socket, contentLength, header, expectsPayload) {
       assert(contentLength !== 0 || client[kRunning] === 0, "iterator body cannot be pipelined");
       let callback = null;
       function onDrain() {
@@ -10496,7 +12338,7 @@ upgrade: ${upgrade}\r
         }
       });
       socket.on("close", onDrain).on("drain", onDrain);
-      const writer = new AsyncWriter({ abort, socket, request, contentLength, client, expectsPayload, header });
+      const writer = new AsyncWriter({ abort, socket, request: request2, contentLength, client, expectsPayload, header });
       try {
         for await (const chunk of body) {
           if (socket[kError]) {
@@ -10525,9 +12367,9 @@ upgrade: ${upgrade}\r
        * @param {boolean} arg.expectsPayload
        * @param {string} arg.header
        */
-      constructor({ abort, socket, request, contentLength, client, expectsPayload, header }) {
+      constructor({ abort, socket, request: request2, contentLength, client, expectsPayload, header }) {
         this.socket = socket;
-        this.request = request;
+        this.request = request2;
         this.contentLength = contentLength;
         this.client = client;
         this.bytesWritten = 0;
@@ -10556,7 +12398,7 @@ upgrade: ${upgrade}\r
        * @returns
        */
       write(chunk) {
-        const { socket, request, contentLength, client, bytesWritten, expectsPayload, header } = this;
+        const { socket, request: request2, contentLength, client, bytesWritten, expectsPayload, header } = this;
         if (socket[kError]) {
           throw socket[kError];
         }
@@ -10581,7 +12423,7 @@ upgrade: ${upgrade}\r
         }
         socket.cork();
         if (bytesWritten === 0) {
-          if (!expectsPayload && request.reset !== false) {
+          if (!expectsPayload && request2.reset !== false) {
             socket[kReset] = true;
           }
           if (contentLength === null) {
@@ -10601,7 +12443,7 @@ ${len.toString(16)}\r
         this.bytesWritten += len;
         const ret = socket.write(chunk);
         socket.uncork();
-        request.onBodySent(chunk);
+        request2.onBodySent(chunk);
         if (!ret) {
           if (socket[kParser].timeout && socket[kParser].timeoutType === TIMEOUT_HEADERS) {
             if (socket[kParser].timeout.refresh) {
@@ -10615,8 +12457,8 @@ ${len.toString(16)}\r
        * @returns {void}
        */
       end() {
-        const { socket, contentLength, client, bytesWritten, expectsPayload, header, request } = this;
-        request.onRequestSent();
+        const { socket, contentLength, client, bytesWritten, expectsPayload, header, request: request2 } = this;
+        request2.onRequestSent();
         socket[kWriting] = false;
         if (socket[kError]) {
           throw socket[kError];
@@ -10770,48 +12612,48 @@ var require_client_h2 = __commonJS({
     function getGoAwayPendingIdx(client, lastStreamID) {
       const maxAcceptedStreamID = Number.isInteger(lastStreamID) ? lastStreamID : Number.MAX_SAFE_INTEGER;
       for (let i = client[kRunningIdx]; i < client[kPendingIdx]; i++) {
-        const request = client[kQueue][i];
-        if (request == null) {
+        const request2 = client[kQueue][i];
+        if (request2 == null) {
           continue;
         }
-        if (typeof request[kRequestStreamId] !== "number" || request[kRequestStreamId] > maxAcceptedStreamID) {
+        if (typeof request2[kRequestStreamId] !== "number" || request2[kRequestStreamId] > maxAcceptedStreamID) {
           return i;
         }
       }
       return client[kPendingIdx];
     }
-    function detachRequestFromStream(request) {
-      request[kRequestStreamId] = null;
-      request[kRequestStream] = null;
-      request[kRequestStreamCleanup] = null;
+    function detachRequestFromStream(request2) {
+      request2[kRequestStreamId] = null;
+      request2[kRequestStream] = null;
+      request2[kRequestStreamCleanup] = null;
     }
-    function bindRequestToStream(request, stream, cleanup) {
-      const previousCleanup = request[kRequestStreamCleanup];
-      const previousStream = request[kRequestStream];
-      detachRequestFromStream(request);
+    function bindRequestToStream(request2, stream, cleanup) {
+      const previousCleanup = request2[kRequestStreamCleanup];
+      const previousStream = request2[kRequestStream];
+      detachRequestFromStream(request2);
       previousCleanup?.(previousStream);
-      request[kRequestStreamId] = stream.id;
-      request[kRequestStream] = stream;
-      request[kRequestStreamCleanup] = cleanup;
+      request2[kRequestStreamId] = stream.id;
+      request2[kRequestStream] = stream;
+      request2[kRequestStreamCleanup] = cleanup;
     }
-    function clearRequestStream(request) {
-      const cleanup = request[kRequestStreamCleanup];
-      const stream = request[kRequestStream];
-      detachRequestFromStream(request);
+    function clearRequestStream(request2) {
+      const cleanup = request2[kRequestStreamCleanup];
+      const stream = request2[kRequestStream];
+      detachRequestFromStream(request2);
       cleanup?.(stream);
     }
-    function requeueUnsentRequest(client, request) {
-      client[kQueue].splice(client[kPendingIdx] + 1, 0, request);
+    function requeueUnsentRequest(client, request2) {
+      client[kQueue].splice(client[kPendingIdx] + 1, 0, request2);
     }
-    function completeRequest(client, request, resetPendingIdx = false) {
+    function completeRequest(client, request2, resetPendingIdx = false) {
       const queue = client[kQueue];
       const runningIdx = client[kRunningIdx];
-      if (runningIdx < client[kPendingIdx] && queue[runningIdx] === request) {
+      if (runningIdx < client[kPendingIdx] && queue[runningIdx] === request2) {
         queue[runningIdx] = null;
         client[kRunningIdx] = runningIdx + 1;
         return;
       }
-      const index = queue.indexOf(request, runningIdx);
+      const index = queue.indexOf(request2, runningIdx);
       if (index === -1 || index >= client[kPendingIdx]) {
         return;
       }
@@ -10821,17 +12663,17 @@ var require_client_h2 = __commonJS({
         client[kPendingIdx] = client[kRunningIdx];
       }
     }
-    function canReplayRequest(request) {
-      const { body } = request;
+    function canReplayRequest(request2) {
+      const { body } = request2;
       return body == null || util.isBuffer(body) || util.isBlobLike(body);
     }
-    function hasResponseStarted(request) {
-      const state = request[kRequestStream]?.[kRequestStreamState];
+    function hasResponseStarted(request2) {
+      const state = request2[kRequestStream]?.[kRequestStreamState];
       return state?.responseReceived === true;
     }
-    function registerGoAwayRefusal(request) {
-      const attempts = (request[kGoAwayReplayAttempts] ?? 0) + 1;
-      request[kGoAwayReplayAttempts] = attempts;
+    function registerGoAwayRefusal(request2) {
+      const attempts = (request2[kGoAwayReplayAttempts] ?? 0) + 1;
+      request2[kGoAwayReplayAttempts] = attempts;
       return attempts <= MAX_GOAWAY_REPLAY_ATTEMPTS;
     }
     function closeStream(stream, code = NGHTTP2_REFUSED_STREAM) {
@@ -10842,9 +12684,9 @@ var require_client_h2 = __commonJS({
         }
       }
     }
-    function detachRequestStreamForClose(request) {
-      const stream = request[kRequestStream];
-      clearRequestStream(request);
+    function detachRequestStreamForClose(request2) {
+      const stream = request2[kRequestStream];
+      clearRequestStream(request2);
       severRequestStream(stream);
       return stream;
     }
@@ -10919,8 +12761,8 @@ var require_client_h2 = __commonJS({
          * @param {import('../core/request.js')} request
          * @returns {boolean}
         */
-        write(request) {
-          return writeH2(client, request);
+        write(request2) {
+          return writeH2(client, request2);
         },
         /**
          * @returns {void}
@@ -10949,18 +12791,18 @@ var require_client_h2 = __commonJS({
          * @param {import('../core/request.js')} request
          * @returns {boolean}
         */
-        busy(request) {
+        busy(request2) {
           if (session[kRemoteSettings] === false && client[kRunning] > 0) {
             return true;
           }
           if (client[kRunning] >= client[kMaxConcurrentStreams]) {
             return true;
           }
-          if (request != null) {
+          if (request2 != null) {
             if (client[kRunning] > 0) {
-              if ((request.upgrade === "websocket" || request.method === "CONNECT") && session[kRemoteSettings] === false) return true;
+              if ((request2.upgrade === "websocket" || request2.method === "CONNECT") && session[kRemoteSettings] === false) return true;
             } else {
-              return (request.upgrade === "websocket" || request.method === "CONNECT") && session[kRemoteSettings] === false;
+              return (request2.upgrade === "websocket" || request2.method === "CONNECT") && session[kRemoteSettings] === false;
             }
           }
           return false;
@@ -11142,14 +12984,14 @@ var require_client_h2 = __commonJS({
       const retriableRequests = [];
       const streamsToClose = [];
       for (let i = pendingIdx; i < previousPendingIdx; i++) {
-        const request = client[kQueue][i];
-        if (request != null) {
-          const responseStarted = hasResponseStarted(request);
-          streamsToClose.push(detachRequestStreamForClose(request));
-          if (!responseStarted && canReplayRequest(request) && registerGoAwayRefusal(request)) {
-            retriableRequests.push(request);
+        const request2 = client[kQueue][i];
+        if (request2 != null) {
+          const responseStarted = hasResponseStarted(request2);
+          streamsToClose.push(detachRequestStreamForClose(request2));
+          if (!responseStarted && canReplayRequest(request2) && registerGoAwayRefusal(request2)) {
+            retriableRequests.push(request2);
           } else {
-            util.errorRequest(client, request, err);
+            util.errorRequest(client, request2, err);
           }
         }
       }
@@ -11196,9 +13038,9 @@ var require_client_h2 = __commonJS({
         assert(client[kPending] === 0);
         const requests2 = client[kQueue].splice(client[kRunningIdx]);
         for (let i = 0; i < requests2.length; i++) {
-          const request = requests2[i];
-          if (request != null) {
-            util.errorRequest(client, request, err);
+          const request2 = requests2[i];
+          if (request2 != null) {
+            util.errorRequest(client, request2, err);
           }
         }
       }
@@ -11316,9 +13158,9 @@ var require_client_h2 = __commonJS({
       if (state == null) {
         return;
       }
-      const { request } = state;
-      if (request[kRequestStream] === stream) {
-        detachRequestFromStream(request);
+      const { request: request2 } = state;
+      if (request2[kRequestStream] === stream) {
+        detachRequestFromStream(request2);
       }
       removeUpgradeStreamListeners(stream);
       if (!stream.destroyed && !stream.closed) {
@@ -11329,8 +13171,8 @@ var require_client_h2 = __commonJS({
       if (state == null) {
         return;
       }
-      const { request } = state;
-      if (state.responseReceived || request.aborted || request.completed) {
+      const { request: request2 } = state;
+      if (state.responseReceived || request2.aborted || request2.completed) {
         return;
       }
       releaseUpgradeStream(state.stream);
@@ -11354,30 +13196,30 @@ var require_client_h2 = __commonJS({
     function onUpgradeResponse(headers, _flags) {
       const stream = this;
       const state = stream[kRequestStreamState];
-      const { request } = state;
+      const { request: request2 } = state;
       state.responseReceived = true;
       const statusCode = headers[HTTP2_HEADER_STATUS];
       delete headers[HTTP2_HEADER_STATUS];
       try {
-        request.onRequestUpgrade(statusCode, headers, stream);
+        request2.onRequestUpgrade(statusCode, headers, stream);
       } catch (err) {
         state.abort(err);
         return;
       }
-      if (request.aborted) {
+      if (request2.aborted) {
         return;
       }
       removeUpgradeStreamListeners(stream);
-      detachRequestFromStream(request);
+      detachRequestFromStream(request2);
       finalizeRequest(state);
     }
     function setupUpgradeStream(stream, state) {
-      const { request, headersTimeout, session } = state;
+      const { request: request2, headersTimeout, session } = state;
       stream[kHTTP2Stream] = true;
       stream[kHTTP2Session] = session;
       stream[kRequestStreamState] = state;
       state.stream = stream;
-      bindRequestToStream(request, stream, releaseUpgradeStream);
+      bindRequestToStream(request2, stream, releaseUpgradeStream);
       stream.once("response", onUpgradeResponse);
       stream.on("error", onUpgradeStreamError);
       stream.once("end", onUpgradeStreamEnd);
@@ -11395,7 +13237,7 @@ var require_client_h2 = __commonJS({
       completeRequest(state.client, state.request, resetPendingIdx);
       state.client[kResume]();
     }
-    function openStream(client, request, session, abort, headers, options) {
+    function openStream(client, request2, session, abort, headers, options) {
       try {
         return session.request(headers, options);
       } catch (err) {
@@ -11404,7 +13246,7 @@ var require_client_h2 = __commonJS({
           wrappedErr2.cause = err;
           session[kError] = wrappedErr2;
           resetHttp2Session(session, wrappedErr2);
-          requeueUnsentRequest(client, request);
+          requeueUnsentRequest(client, request2);
           return null;
         }
         const wrappedErr = new InformationalError(err.message, { cause: err });
@@ -11416,13 +13258,13 @@ var require_client_h2 = __commonJS({
         return null;
       }
     }
-    function writeH2(client, request) {
-      const headersTimeout = request.headersTimeout ?? client[kHeadersTimeout];
-      const bodyTimeout = request.bodyTimeout ?? client[kBodyTimeout];
+    function writeH2(client, request2) {
+      const headersTimeout = request2.headersTimeout ?? client[kHeadersTimeout];
+      const bodyTimeout = request2.bodyTimeout ?? client[kBodyTimeout];
       const session = client[kHTTP2Session];
-      const { method, path: path2, host, upgrade, expectContinue, signal, protocol, headers: reqHeaders } = request;
+      const { method, path: path2, host, upgrade, expectContinue, signal, protocol, headers: reqHeaders } = request2;
       if (upgrade != null && upgrade !== "websocket") {
-        util.errorRequest(client, request, new InvalidArgumentError(`Custom upgrade "${upgrade}" not supported over HTTP/2`));
+        util.errorRequest(client, request2, new InvalidArgumentError(`Custom upgrade "${upgrade}" not supported over HTTP/2`));
         return false;
       }
       const headers = buildRequestHeaders(reqHeaders);
@@ -11430,13 +13272,13 @@ var require_client_h2 = __commonJS({
       headers[HTTP2_HEADER_METHOD] = method;
       const state = {
         abort: null,
-        body: request.body,
+        body: request2.body,
         bytesRead: 0,
         client,
         contentLength: null,
         expectsPayload: false,
         maxResponseSize: client[kMaxResponseSize],
-        request,
+        request: request2,
         headersTimeout,
         bodyTimeout,
         requestFinalized: false,
@@ -11449,13 +13291,13 @@ var require_client_h2 = __commonJS({
         stream: null
       };
       const abort = (err, resetPendingIdx = false) => {
-        if (request.aborted || request.completed) {
+        if (request2.aborted || request2.completed) {
           return;
         }
         err = err || new RequestAbortedError();
-        util.errorRequest(client, request, err);
+        util.errorRequest(client, request2, err);
         if (state.stream != null) {
-          clearRequestStream(request);
+          clearRequestStream(request2);
           const stream2 = state.stream;
           stream2.close();
           if (!stream2.destroyed) {
@@ -11469,18 +13311,18 @@ var require_client_h2 = __commonJS({
       state.abort = abort;
       let stream = null;
       try {
-        request.onRequestStart(abort, null);
+        request2.onRequestStart(abort, null);
       } catch (err) {
-        util.errorRequest(client, request, err);
+        util.errorRequest(client, request2, err);
       }
-      if (request.aborted) {
+      if (request2.aborted) {
         return false;
       }
       if (upgrade || method === "CONNECT") {
         refH2Session(session);
         if (upgrade === "websocket") {
           if (session[kEnableConnectProtocol] === false) {
-            util.errorRequest(client, request, new InformationalError("HTTP/2: Extended CONNECT protocol not supported by server"));
+            util.errorRequest(client, request2, new InformationalError("HTTP/2: Extended CONNECT protocol not supported by server"));
             unrefH2Session(session);
             return false;
           }
@@ -11492,7 +13334,7 @@ var require_client_h2 = __commonJS({
           } else {
             headers[HTTP2_HEADER_SCHEME] = protocol === "http:" ? "http" : "https";
           }
-          stream = openStream(client, request, session, abort, headers, { endStream: false, signal });
+          stream = openStream(client, request2, session, abort, headers, { endStream: false, signal });
           if (stream == null) {
             unrefH2Session(session);
             return false;
@@ -11500,7 +13342,7 @@ var require_client_h2 = __commonJS({
           setupUpgradeStream(stream, state);
           return true;
         }
-        stream = openStream(client, request, session, abort, headers, { endStream: false, signal });
+        stream = openStream(client, request2, session, abort, headers, { endStream: false, signal });
         if (stream == null) {
           unrefH2Session(session);
           return false;
@@ -11524,14 +13366,14 @@ var require_client_h2 = __commonJS({
         contentLength = bodyStream.length;
       }
       if (contentLength == null) {
-        contentLength = request.contentLength;
+        contentLength = request2.contentLength;
       }
       if (contentLength === 0 && !expectsPayload) {
         contentLength = null;
       }
-      if (shouldSendContentLength(method) && contentLength > 0 && request.contentLength != null && request.contentLength !== contentLength) {
+      if (shouldSendContentLength(method) && contentLength > 0 && request2.contentLength != null && request2.contentLength !== contentLength) {
         if (client[kStrictContentLength]) {
-          util.errorRequest(client, request, new RequestContentLengthMismatchError());
+          util.errorRequest(client, request2, new RequestContentLengthMismatchError());
           return false;
         }
         process.emitWarning(new RequestContentLengthMismatchError());
@@ -11547,7 +13389,7 @@ var require_client_h2 = __commonJS({
           header += `${key}: ${headers[key]}\r
 `;
         }
-        channels.sendHeaders.publish({ request, headers: header, socket: session[kSocket] });
+        channels.sendHeaders.publish({ request: request2, headers: header, socket: session[kSocket] });
       }
       const shouldEndStream = body === null || contentLength === 0;
       state.body = body;
@@ -11556,7 +13398,7 @@ var require_client_h2 = __commonJS({
       if (expectContinue) {
         headers[HTTP2_HEADER_EXPECT] = "100-continue";
       }
-      stream = openStream(client, request, session, abort, headers, { endStream: shouldEndStream, signal });
+      stream = openStream(client, request2, session, abort, headers, { endStream: shouldEndStream, signal });
       if (stream == null) {
         return false;
       }
@@ -11570,7 +13412,7 @@ var require_client_h2 = __commonJS({
       }
       stream[kHTTP2Session] = session;
       stream.on("close", completeRequestStream);
-      bindRequestToStream(request, stream, releaseRequestStream);
+      bindRequestToStream(request2, stream, releaseRequestStream);
       if (expectContinue) {
         stream.once("continue", writeBodyH2);
       }
@@ -11610,9 +13452,9 @@ var require_client_h2 = __commonJS({
       if (state == null) {
         return;
       }
-      const { request } = state;
-      if (request[kRequestStream] === stream) {
-        detachRequestFromStream(request);
+      const { request: request2 } = state;
+      if (request2[kRequestStream] === stream) {
+        detachRequestFromStream(request2);
       }
       if (!stream.destroyed && !stream.closed) {
         removeRequestStreamListeners(stream);
@@ -11625,8 +13467,8 @@ var require_client_h2 = __commonJS({
       if (state == null) {
         return;
       }
-      const { request, maxResponseSize, responseContentLength } = state;
-      if (request.aborted || request.completed) {
+      const { request: request2, maxResponseSize, responseContentLength } = state;
+      if (request2.aborted || request2.completed) {
         return;
       }
       if (responseContentLength != null && state.bytesRead + chunk.length > responseContentLength) {
@@ -11638,7 +13480,7 @@ var require_client_h2 = __commonJS({
         return;
       }
       state.bytesRead += chunk.length;
-      if (request.onResponseData(chunk) === false) {
+      if (request2.onResponseData(chunk) === false) {
         pauseResponseStream(stream, state);
       }
     }
@@ -11662,13 +13504,13 @@ var require_client_h2 = __commonJS({
       if (state == null) {
         return;
       }
-      const { request } = state;
-      if (request.aborted || request.completed) {
+      const { request: request2 } = state;
+      if (request2.aborted || request2.completed) {
         return;
       }
       const statusCode = headers[HTTP2_HEADER_STATUS];
       delete headers[HTTP2_HEADER_STATUS];
-      request.onResponseStart(Number(statusCode), headers, noop, "");
+      request2.onResponseStart(Number(statusCode), headers, noop, "");
     }
     function onResponse(headers) {
       const stream = this;
@@ -11676,7 +13518,7 @@ var require_client_h2 = __commonJS({
       if (state == null) {
         return;
       }
-      const { request } = state;
+      const { request: request2 } = state;
       stream.off("response", onResponse);
       if (state.body != null && !state.bodySent && !stream.writableEnded) {
         stream.removeListener("continue", writeBodyH2);
@@ -11684,20 +13526,20 @@ var require_client_h2 = __commonJS({
       }
       const statusCode = Number(headers[HTTP2_HEADER_STATUS]);
       delete headers[HTTP2_HEADER_STATUS];
-      request.onResponseStarted();
+      request2.onResponseStarted();
       state.responseReceived = true;
-      if (request.method !== "HEAD" && statusCode !== 304) {
+      if (request2.method !== "HEAD" && statusCode !== 304) {
         const contentLength = headers[HTTP2_HEADER_CONTENT_LENGTH];
         state.responseContentLength = contentLength == null ? null : Number(contentLength);
       }
       if (state.headersTimeout || state.bodyTimeout) {
         stream.setTimeout(state.bodyTimeout);
       }
-      if (request.aborted || request.completed) {
+      if (request2.aborted || request2.completed) {
         releaseRequestStream(stream);
         return;
       }
-      if (request.onResponseStart(statusCode, headers, resumeResponseStream.bind(stream), "") === false) {
+      if (request2.onResponseStart(statusCode, headers, resumeResponseStream.bind(stream), "") === false) {
         pauseResponseStream(stream, state);
       }
       stream.on("data", onData);
@@ -11708,10 +13550,10 @@ var require_client_h2 = __commonJS({
       if (state == null) {
         return;
       }
-      const { request } = state;
+      const { request: request2 } = state;
       stream.off("end", onEnd);
       if (state.responseReceived) {
-        if (!request.aborted && !request.completed) {
+        if (!request2.aborted && !request2.completed) {
           if (state.responseContentLength != null && state.bytesRead !== state.responseContentLength) {
             state.abort(new ResponseContentLengthMismatchError());
             return;
@@ -11724,16 +13566,16 @@ var require_client_h2 = __commonJS({
       }
     }
     function retryRefusedStream(stream, state) {
-      const { client, request } = state;
-      if (state.responseReceived || request.aborted || request.completed || request[kRefusedStreamRetry] || !canReplayRequest(request)) {
+      const { client, request: request2 } = state;
+      if (state.responseReceived || request2.aborted || request2.completed || request2[kRefusedStreamRetry] || !canReplayRequest(request2)) {
         return false;
       }
-      request[kRefusedStreamRetry] = true;
-      detachRequestStreamForClose(request);
+      request2[kRefusedStreamRetry] = true;
+      detachRequestStreamForClose(request2);
       state.stream = null;
       state.requestFinalized = true;
-      completeRequest(client, request);
-      client[kQueue].splice(client[kPendingIdx], 0, request);
+      completeRequest(client, request2);
+      client[kQueue].splice(client[kPendingIdx], 0, request2);
       client[kResume]();
       return true;
     }
@@ -11783,10 +13625,10 @@ var require_client_h2 = __commonJS({
       if (state == null) {
         return;
       }
-      const { request } = state;
+      const { request: request2 } = state;
       stream.off("trailers", onTrailers);
       stream.off("data", onData);
-      if (request.aborted || request.completed) {
+      if (request2.aborted || request2.completed) {
         return;
       }
       state.trailers = trailers;
@@ -11795,14 +13637,14 @@ var require_client_h2 = __commonJS({
       const stream = this;
       const state = stream[kRequestStreamState];
       state.bodySent = true;
-      const { abort, body, client, contentLength, expectsPayload, request } = state;
+      const { abort, body, client, contentLength, expectsPayload, request: request2 } = state;
       if (!body || contentLength === 0) {
         writeBuffer(
           abort,
           stream,
           null,
           client,
-          request,
+          request2,
           client[kSocket],
           contentLength,
           expectsPayload
@@ -11813,7 +13655,7 @@ var require_client_h2 = __commonJS({
           stream,
           body,
           client,
-          request,
+          request2,
           client[kSocket],
           contentLength,
           expectsPayload
@@ -11825,7 +13667,7 @@ var require_client_h2 = __commonJS({
             stream,
             body.stream(),
             client,
-            request,
+            request2,
             client[kSocket],
             contentLength,
             expectsPayload
@@ -11836,7 +13678,7 @@ var require_client_h2 = __commonJS({
             stream,
             body,
             client,
-            request,
+            request2,
             client[kSocket],
             contentLength,
             expectsPayload
@@ -11850,7 +13692,7 @@ var require_client_h2 = __commonJS({
           stream,
           body,
           client,
-          request,
+          request2,
           contentLength
         );
       } else if (util.isIterable(body)) {
@@ -11859,7 +13701,7 @@ var require_client_h2 = __commonJS({
           stream,
           body,
           client,
-          request,
+          request2,
           client[kSocket],
           contentLength,
           expectsPayload
@@ -11868,7 +13710,7 @@ var require_client_h2 = __commonJS({
         assert(false);
       }
     }
-    function writeBuffer(abort, h2stream, body, client, request, socket, contentLength, expectsPayload) {
+    function writeBuffer(abort, h2stream, body, client, request2, socket, contentLength, expectsPayload) {
       try {
         if (body != null && util.isBuffer(body)) {
           assert(contentLength === body.byteLength, "buffer body must have content length");
@@ -11876,18 +13718,18 @@ var require_client_h2 = __commonJS({
           h2stream.write(body);
           h2stream.uncork();
           h2stream.end();
-          request.onBodySent(body);
+          request2.onBodySent(body);
         }
         if (!expectsPayload) {
           socket[kReset] = true;
         }
-        request.onRequestSent();
+        request2.onRequestSent();
         client[kResume]();
       } catch (error) {
         abort(error);
       }
     }
-    function writeStream(abort, socket, expectsPayload, h2stream, body, client, request, contentLength) {
+    function writeStream(abort, socket, expectsPayload, h2stream, body, client, request2, contentLength) {
       assert(contentLength !== 0 || client[kRunning] === 0, "stream body cannot be pipelined");
       const pipe = pipeline(
         body,
@@ -11898,7 +13740,7 @@ var require_client_h2 = __commonJS({
             abort(err);
           } else {
             util.removeAllListeners(pipe);
-            request.onRequestSent();
+            request2.onRequestSent();
             if (!expectsPayload) {
               socket[kReset] = true;
             }
@@ -11908,10 +13750,10 @@ var require_client_h2 = __commonJS({
       );
       util.addListener(pipe, "data", onPipeData);
       function onPipeData(chunk) {
-        request.onBodySent(chunk);
+        request2.onBodySent(chunk);
       }
     }
-    async function writeBlob(abort, h2stream, body, client, request, socket, contentLength, expectsPayload) {
+    async function writeBlob(abort, h2stream, body, client, request2, socket, contentLength, expectsPayload) {
       try {
         if (contentLength != null && contentLength !== body.size) {
           throw new RequestContentLengthMismatchError();
@@ -11921,8 +13763,8 @@ var require_client_h2 = __commonJS({
         h2stream.write(buffer);
         h2stream.uncork();
         h2stream.end();
-        request.onBodySent(buffer);
-        request.onRequestSent();
+        request2.onBodySent(buffer);
+        request2.onRequestSent();
         if (!expectsPayload) {
           socket[kReset] = true;
         }
@@ -11931,7 +13773,7 @@ var require_client_h2 = __commonJS({
         abort(err);
       }
     }
-    async function writeIterable(abort, h2stream, body, client, request, socket, contentLength, expectsPayload) {
+    async function writeIterable(abort, h2stream, body, client, request2, socket, contentLength, expectsPayload) {
       assert(contentLength !== 0 || client[kRunning] === 0, "iterator body cannot be pipelined");
       let callback = null;
       function onDrain() {
@@ -11956,13 +13798,13 @@ var require_client_h2 = __commonJS({
             throw socket[kError];
           }
           const res = h2stream.write(chunk);
-          request.onBodySent(chunk);
+          request2.onBodySent(chunk);
           if (!res) {
             await waitForDrain();
           }
         }
         h2stream.end();
-        request.onRequestSent();
+        request2.onRequestSent();
         if (!expectsPayload) {
           socket[kReset] = true;
         }
@@ -12303,10 +14145,10 @@ var require_client = __commonJS({
         this.once("connect", cb);
       }
       [kDispatch](opts, handler) {
-        const request = new Request2(this[kUrl].origin, opts, handler);
-        this[kQueue].push(request);
+        const request2 = new Request2(this[kUrl].origin, opts, handler);
+        this[kQueue].push(request2);
         if (this[kResuming]) {
-        } else if (util.bodyLength(request.body) == null && util.isIterable(request.body)) {
+        } else if (util.bodyLength(request2.body) == null && util.isIterable(request2.body)) {
           this[kResuming] = 1;
           queueMicrotask(() => resume(this));
         } else {
@@ -12330,9 +14172,9 @@ var require_client = __commonJS({
         return new Promise((resolve2) => {
           const requests2 = this[kQueue].splice(this[kPendingIdx]);
           for (let i = 0; i < requests2.length; i++) {
-            const request = requests2[i];
-            if (request != null) {
-              util.errorRequest(this, request, err);
+            const request2 = requests2[i];
+            if (request2 != null) {
+              util.errorRequest(this, request2, err);
             }
           }
           const callback = () => {
@@ -12357,9 +14199,9 @@ var require_client = __commonJS({
         assert(client[kPendingIdx] === client[kRunningIdx]);
         const requests2 = client[kQueue].splice(client[kRunningIdx]);
         for (let i = 0; i < requests2.length; i++) {
-          const request = requests2[i];
-          if (request != null) {
-            util.errorRequest(client, request, err);
+          const request2 = requests2[i];
+          if (request2 != null) {
+            util.errorRequest(client, request2, err);
           }
         }
         assert(client[kSize] === 0);
@@ -12474,8 +14316,8 @@ var require_client = __commonJS({
           util.errorRequest(client, running2[i], err);
         }
         while (client[kPending] > 0 && client[kQueue][client[kPendingIdx]].servername === client[kServerName]) {
-          const request = client[kQueue].splice(client[kPendingIdx], 1)[0];
-          util.errorRequest(client, request, err);
+          const request2 = client[kQueue].splice(client[kPendingIdx], 1)[0];
+          util.errorRequest(client, request2, err);
         }
       } else {
         onError(client, err);
@@ -12530,19 +14372,19 @@ var require_client = __commonJS({
         if (client[kRunning] >= (getMaxConcurrent(client) || 1)) {
           return;
         }
-        const request = client[kQueue][client[kPendingIdx]];
-        if (request === null) {
+        const request2 = client[kQueue][client[kPendingIdx]];
+        if (request2 === null) {
           return;
         }
-        if (request.aborted) {
+        if (request2.aborted) {
           client[kQueue].splice(client[kPendingIdx], 1);
           continue;
         }
-        if (client[kUrl].protocol === "https:" && client[kServerName] !== request.servername) {
+        if (client[kUrl].protocol === "https:" && client[kServerName] !== request2.servername) {
           if (client[kRunning] > 0) {
             return;
           }
-          client[kServerName] = request.servername;
+          client[kServerName] = request2.servername;
           client[kHTTPContext]?.destroy(new InformationalError("servername changed"), () => {
             client[kHTTPContext] = null;
             resume(client);
@@ -12552,17 +14394,17 @@ var require_client = __commonJS({
           return;
         }
         if (!client[kHTTPContext]) {
-          client[kServerName] = request.servername;
+          client[kServerName] = request2.servername;
           connect(client);
           return;
         }
         if (client[kHTTPContext].destroyed) {
           return;
         }
-        if (client[kHTTPContext].busy(request)) {
+        if (client[kHTTPContext].busy(request2)) {
           return;
         }
-        if (!request.aborted && client[kHTTPContext].write(request)) {
+        if (!request2.aborted && client[kHTTPContext].write(request2)) {
           client[kPendingIdx]++;
         } else {
           client[kQueue].splice(client[kPendingIdx], 1);
@@ -13761,8 +15603,8 @@ var require_socks5_utils = __commonJS({
         7: "Command not supported",
         8: "Address type not supported"
       };
-      const message = messages[replyCode] || `Unknown SOCKS5 error code: ${replyCode}`;
-      const error = new Error(message);
+      const message2 = messages[replyCode] || `Unknown SOCKS5 error code: ${replyCode}`;
+      const error = new Error(message2);
       error.code = `SOCKS5_${replyCode}`;
       return error;
     }
@@ -13907,13 +15749,13 @@ var require_socks5_client = __commonJS({
         }
         debug("starting handshake with", this.authMethods.length, "auth methods");
         this.state = STATES.HANDSHAKING;
-        const request = Buffer2.alloc(2 + this.authMethods.length);
-        request[0] = SOCKS_VERSION;
-        request[1] = this.authMethods.length;
+        const request2 = Buffer2.alloc(2 + this.authMethods.length);
+        request2[0] = SOCKS_VERSION;
+        request2[1] = this.authMethods.length;
         this.authMethods.forEach((method, i) => {
-          request[2 + i] = method;
+          request2[2 + i] = method;
         });
-        this.socket.write(request);
+        this.socket.write(request2);
       }
       /**
        * Handle handshake response from server
@@ -13955,13 +15797,13 @@ var require_socks5_client = __commonJS({
         if (usernameBuffer.length > 255 || passwordBuffer.length > 255) {
           throw new InvalidArgumentError("Username or password too long");
         }
-        const request = Buffer2.alloc(3 + usernameBuffer.length + passwordBuffer.length);
-        request[0] = 1;
-        request[1] = usernameBuffer.length;
-        usernameBuffer.copy(request, 2);
-        request[2 + usernameBuffer.length] = passwordBuffer.length;
-        passwordBuffer.copy(request, 3 + usernameBuffer.length);
-        this.socket.write(request);
+        const request2 = Buffer2.alloc(3 + usernameBuffer.length + passwordBuffer.length);
+        request2[0] = 1;
+        request2[1] = usernameBuffer.length;
+        usernameBuffer.copy(request2, 2);
+        request2[2 + usernameBuffer.length] = passwordBuffer.length;
+        passwordBuffer.copy(request2, 3 + usernameBuffer.length);
+        this.socket.write(request2);
       }
       /**
        * Handle authentication response
@@ -13996,22 +15838,22 @@ var require_socks5_client = __commonJS({
         }
         debug("connecting to", address, port);
         this.state = STATES.CONNECTING;
-        const request = this.buildConnectRequest(COMMANDS.CONNECT, address, port);
-        this.socket.write(request);
+        const request2 = this.buildConnectRequest(COMMANDS.CONNECT, address, port);
+        this.socket.write(request2);
       }
       /**
        * Build a SOCKS5 request
        */
       buildConnectRequest(command, address, port) {
         const { type: addressType, buffer: addressBuffer } = parseAddress(address);
-        const request = Buffer2.alloc(4 + addressBuffer.length + 2);
-        request[0] = SOCKS_VERSION;
-        request[1] = command;
-        request[2] = 0;
-        request[3] = addressType;
-        addressBuffer.copy(request, 4);
-        request.writeUInt16BE(port, 4 + addressBuffer.length);
-        return request;
+        const request2 = Buffer2.alloc(4 + addressBuffer.length + 2);
+        request2[0] = SOCKS_VERSION;
+        request2[1] = command;
+        request2[2] = 0;
+        request2[3] = addressType;
+        addressBuffer.copy(request2, 4);
+        request2.writeUInt16BE(port, 4 + addressBuffer.length);
+        return request2;
       }
       /**
        * Handle CONNECT response
@@ -14043,8 +15885,8 @@ var require_socks5_client = __commonJS({
           return;
         }
         if (reply2 !== REPLY_CODES.SUCCEEDED) {
-          const errorMessage4 = this.getReplyErrorMessage(reply2);
-          throw new Socks5ProxyError(`SOCKS5 connection failed: ${errorMessage4}`, `UND_ERR_SOCKS5_REPLY_${reply2}`);
+          const errorMessage6 = this.getReplyErrorMessage(reply2);
+          throw new Socks5ProxyError(`SOCKS5 connection failed: ${errorMessage6}`, `UND_ERR_SOCKS5_REPLY_${reply2}`);
         }
         let boundAddress;
         let offset = 4;
@@ -15776,9 +17618,9 @@ var require_readable = __commonJS({
           consumePush(consume2, chunk);
         }
       }
-      const decoder = state.decoder;
-      if (decoder != null && decoder.lastNeed > 0) {
-        consumePush(consume2, Buffer.from(decoder.lastChar.subarray(0, decoder.lastTotal - decoder.lastNeed)));
+      const decoder2 = state.decoder;
+      if (decoder2 != null && decoder2.lastNeed > 0) {
+        consumePush(consume2, Buffer.from(decoder2.lastChar.subarray(0, decoder2.lastTotal - decoder2.lastNeed)));
       }
       if (state.endEmitted) {
         consumeEnd(consume2, state.encoding);
@@ -16049,10 +17891,10 @@ var require_api_request = __commonJS({
         }
       }
     };
-    function request(opts, callback) {
+    function request2(opts, callback) {
       if (callback === void 0) {
         return new Promise((resolve2, reject) => {
-          request.call(this, opts, (err, data) => {
+          request2.call(this, opts, (err, data) => {
             return err ? reject(err) : resolve2(data);
           });
         });
@@ -16068,7 +17910,7 @@ var require_api_request = __commonJS({
         queueMicrotask(() => callback(err, { opaque }));
       }
     }
-    module.exports = request;
+    module.exports = request2;
     module.exports.RequestHandler = RequestHandler;
   }
 });
@@ -16753,10 +18595,10 @@ var require_mock_errors = __commonJS({
     var { UndiciError } = require_errors();
     var kMockNotMatchedError = Symbol.for("undici.error.UND_MOCK_ERR_MOCK_NOT_MATCHED");
     var MockNotMatchedError = class extends UndiciError {
-      constructor(message) {
-        super(message);
+      constructor(message2) {
+        super(message2);
         this.name = "MockNotMatchedError";
-        this.message = message || "The request does not match any registered mock dispatches";
+        this.message = message2 || "The request does not match any registered mock dispatches";
         this.code = "UND_MOCK_ERR_MOCK_NOT_MATCHED";
       }
       static [Symbol.hasInstance](instance) {
@@ -17081,8 +18923,8 @@ var require_mock_utils = __commonJS({
       return dispatchMockReply(mockDispatches, mockDispatch2, key, opts, handler);
     }
     function dispatchMockReply(mockDispatches, mockDispatch2, key, opts, handler, resolvedResponse) {
-      const { data: responseData, delay } = mockDispatch2;
-      const response = resolvedResponse ?? responseData;
+      const { data: responseData2, delay: delay2 } = mockDispatch2;
+      const response = resolvedResponse ?? responseData2;
       if (response.error !== null) {
         deleteMockDispatch(mockDispatches, key);
         handler.onResponseError(null, response.error);
@@ -17170,11 +19012,11 @@ var require_mock_utils = __commonJS({
           handleReply(dispatches, { ...responseDefaults, ...callbackResult });
           return;
         }
-        if (typeof delay === "number" && delay > 0) {
+        if (typeof delay2 === "number" && delay2 > 0) {
           timer = setTimeout(() => {
             timer = null;
             handleReply(dispatches);
-          }, delay);
+          }, delay2);
         } else {
           handleReply(dispatches);
         }
@@ -17192,13 +19034,13 @@ var require_mock_utils = __commonJS({
         if (aborted) {
           return;
         }
-        const responseData2 = getResponseData(body);
+        const responseData3 = getResponseData(body);
         const responseHeaders = generateKeyValues(headers ?? {});
         const responseTrailers = generateKeyValues(trailers ?? {});
         controller.rawHeaders = responseHeaders;
         controller.rawTrailers = responseTrailers;
         handler.onResponseStart?.(controller, statusCode, parseHeaders(responseHeaders), getStatusText(statusCode));
-        handler.onResponseData?.(controller, Buffer.from(responseData2));
+        handler.onResponseData?.(controller, Buffer.from(responseData3));
         handler.onResponseEnd?.(controller, parseHeaders(responseTrailers));
         deleteMockDispatch(mockDispatches2, key);
       }
@@ -17443,8 +19285,8 @@ var require_mock_interceptor = __commonJS({
         this[kContentLength] = false;
       }
       createMockScopeDispatchData({ statusCode, data, responseOptions }) {
-        const responseData = getResponseData(data);
-        const contentLength = this[kContentLength] ? { "content-length": responseData.length } : {};
+        const responseData2 = getResponseData(data);
+        const contentLength = this[kContentLength] ? { "content-length": responseData2.length } : {};
         const headers = { ...this[kDefaultHeaders], ...contentLength, ...responseOptions.headers };
         const trailers = { ...this[kDefaultTrailers], ...responseOptions.trailers };
         return { statusCode, data, headers, trailers };
@@ -18190,7 +20032,7 @@ var require_snapshot_utils = __commonJS({
 var require_snapshot_recorder = __commonJS({
   "node_modules/undici/lib/mock/snapshot-recorder.js"(exports, module) {
     "use strict";
-    var { writeFile: writeFile2, readFile: readFile2, mkdir: mkdir2 } = __require("node:fs/promises");
+    var { writeFile, readFile, mkdir } = __require("node:fs/promises");
     var { dirname: dirname3, resolve: resolve2 } = __require("node:path");
     var { setTimeout: setTimeout2, clearTimeout: clearTimeout2 } = __require("node:timers");
     var { InvalidArgumentError, UndiciError } = require_errors();
@@ -18332,10 +20174,10 @@ var require_snapshot_recorder = __commonJS({
         if (this.isUrlExcluded(requestOpts)) {
           return;
         }
-        const request = formatRequestKey(requestOpts, this.#headerFilters, this.matchOptions);
-        const hash = createRequestHash(request);
+        const request2 = formatRequestKey(requestOpts, this.#headerFilters, this.matchOptions);
+        const hash = createRequestHash(request2);
         const normalizedHeaders = normalizeHeaders(response.headers);
-        const responseData = {
+        const responseData2 = {
           statusCode: response.statusCode,
           headers: filterHeadersForStorage(normalizedHeaders, this.#headerFilters, this.matchOptions),
           body: Buffer.isBuffer(response.body) ? response.body.toString("base64") : Buffer.from(String(response.body || "")).toString("base64"),
@@ -18347,12 +20189,12 @@ var require_snapshot_recorder = __commonJS({
         }
         const existingSnapshot = this.#snapshots.get(hash);
         if (existingSnapshot && existingSnapshot.responses) {
-          existingSnapshot.responses.push(responseData);
+          existingSnapshot.responses.push(responseData2);
           existingSnapshot.timestamp = (/* @__PURE__ */ new Date()).toISOString();
         } else {
           this.#snapshots.set(hash, {
-            request,
-            responses: [responseData],
+            request: request2,
+            responses: [responseData2],
             // Always store as array for consistency
             callCount: 0,
             timestamp: (/* @__PURE__ */ new Date()).toISOString()
@@ -18385,8 +20227,8 @@ var require_snapshot_recorder = __commonJS({
         if (this.isUrlExcluded(requestOpts)) {
           return void 0;
         }
-        const request = formatRequestKey(requestOpts, this.#headerFilters, this.matchOptions);
-        const hash = createRequestHash(request);
+        const request2 = formatRequestKey(requestOpts, this.#headerFilters, this.matchOptions);
+        const hash = createRequestHash(request2);
         const snapshot = this.#snapshots.get(hash);
         if (!snapshot) return void 0;
         const currentCallCount = snapshot.callCount || 0;
@@ -18408,7 +20250,7 @@ var require_snapshot_recorder = __commonJS({
           throw new InvalidArgumentError("Snapshot path is required");
         }
         try {
-          const data = await readFile2(resolve2(path2), "utf8");
+          const data = await readFile(resolve2(path2), "utf8");
           const parsed = JSON.parse(data);
           if (Array.isArray(parsed)) {
             this.#snapshots.clear();
@@ -18438,12 +20280,12 @@ var require_snapshot_recorder = __commonJS({
           throw new InvalidArgumentError("Snapshot path is required");
         }
         const resolvedPath = resolve2(path2);
-        await mkdir2(dirname3(resolvedPath), { recursive: true });
+        await mkdir(dirname3(resolvedPath), { recursive: true });
         const data = Array.from(this.#snapshots.entries()).map(([hash, snapshot]) => ({
           hash,
           snapshot
         }));
-        await writeFile2(resolvedPath, JSON.stringify(data, null, 2), { flush: true });
+        await writeFile(resolvedPath, JSON.stringify(data, null, 2), { flush: true });
       }
       /**
        * Clears all recorded snapshots
@@ -18481,8 +20323,8 @@ var require_snapshot_recorder = __commonJS({
        * @returns {boolean} - True if snapshot was deleted, false if not found
        */
       deleteSnapshot(requestOpts) {
-        const request = formatRequestKey(requestOpts, this.#headerFilters, this.matchOptions);
-        const hash = createRequestHash(request);
+        const request2 = formatRequestKey(requestOpts, this.#headerFilters, this.matchOptions);
+        const hash = createRequestHash(request2);
         return this.#snapshots.delete(hash);
       }
       /**
@@ -18491,8 +20333,8 @@ var require_snapshot_recorder = __commonJS({
        * @returns {SnapshotInfo|null} - Snapshot information or null if not found
        */
       getSnapshotInfo(requestOpts) {
-        const request = formatRequestKey(requestOpts, this.#headerFilters, this.matchOptions);
-        const hash = createRequestHash(request);
+        const request2 = formatRequestKey(requestOpts, this.#headerFilters, this.matchOptions);
+        const hash = createRequestHash(request2);
         const snapshot = this.#snapshots.get(hash);
         if (!snapshot) return null;
         return {
@@ -18679,7 +20521,7 @@ var require_snapshot_agent = __commonJS({
        * Records a real request and replays the response
        */
       #recordAndReplay(opts, handler) {
-        const responseData = {
+        const responseData2 = {
           statusCode: null,
           headers: {},
           trailers: {},
@@ -18694,22 +20536,22 @@ var require_snapshot_agent = __commonJS({
             return handler.onRequestUpgrade(controller, statusCode, headers, socket);
           },
           onResponseStart(controller, statusCode, headers, statusMessage) {
-            responseData.statusCode = statusCode;
-            responseData.headers = headers;
+            responseData2.statusCode = statusCode;
+            responseData2.headers = headers;
             return handler.onResponseStart(controller, statusCode, headers, statusMessage);
           },
           onResponseData(controller, chunk) {
-            responseData.body.push(chunk);
+            responseData2.body.push(chunk);
             return handler.onResponseData(controller, chunk);
           },
           onResponseEnd(controller, trailers) {
-            responseData.trailers = trailers;
-            const responseBody = Buffer.concat(responseData.body);
+            responseData2.trailers = trailers;
+            const responseBody = Buffer.concat(responseData2.body);
             self[kSnapshotRecorder].record(opts, {
-              statusCode: responseData.statusCode,
-              headers: responseData.headers,
+              statusCode: responseData2.statusCode,
+              headers: responseData2.headers,
               body: responseBody,
-              trailers: responseData.trailers
+              trailers: responseData2.trailers
             }).then(() => handler.onResponseEnd(controller, trailers)).catch((error) => handler.onResponseError(controller, error));
           },
           onResponseError(controller, error) {
@@ -18791,19 +20633,19 @@ var require_snapshot_agent = __commonJS({
        */
       #setupMockInterceptors() {
         for (const snapshot of this[kSnapshotRecorder].getSnapshots()) {
-          const { request, responses, response } = snapshot;
-          const url = new URL(request.url);
+          const { request: request2, responses, response } = snapshot;
+          const url = new URL(request2.url);
           const mockPool = this.get(url.origin);
-          const responseData = responses ? responses[0] : response;
-          if (!responseData) continue;
+          const responseData2 = responses ? responses[0] : response;
+          if (!responseData2) continue;
           mockPool.intercept({
             path: url.pathname + url.search,
-            method: request.method,
-            headers: request.headers,
-            body: request.body
-          }).reply(responseData.statusCode, responseData.body, {
-            headers: responseData.headers,
-            trailers: responseData.trailers
+            method: request2.method,
+            headers: request2.headers,
+            body: request2.body
+          }).reply(responseData2.statusCode, responseData2.body, {
+            headers: responseData2.headers,
+            trailers: responseData2.trailers
           }).persist();
         }
       }
@@ -20440,12 +22282,12 @@ var require_date = __commonJS({
           return parseRfc850Date(date);
       }
     }
-    function makeDate(year, monthIdx, day, hour, minute, second, weekday) {
-      const result = new Date(Date.UTC(year, monthIdx, day, hour, minute, second));
-      if (year >= 0 && year <= 99) {
-        result.setUTCFullYear(year);
+    function makeDate(year2, monthIdx, day2, hour2, minute2, second, weekday) {
+      const result = new Date(Date.UTC(year2, monthIdx, day2, hour2, minute2, second));
+      if (year2 >= 0 && year2 <= 99) {
+        result.setUTCFullYear(year2);
       }
-      return result.getUTCFullYear() === year && result.getUTCMonth() === monthIdx && result.getUTCDate() === day && result.getUTCHours() === hour && result.getUTCMinutes() === minute && result.getUTCSeconds() === second && result.getUTCDay() === weekday ? result : void 0;
+      return result.getUTCFullYear() === year2 && result.getUTCMonth() === monthIdx && result.getUTCDate() === day2 && result.getUTCHours() === hour2 && result.getUTCMinutes() === minute2 && result.getUTCSeconds() === second && result.getUTCDay() === weekday ? result : void 0;
     }
     function parseImfDate(date) {
       if (date.length !== 29 || date[4] !== " " || date[7] !== " " || date[11] !== " " || date[16] !== " " || date[19] !== ":" || date[22] !== ":" || date[25] !== " " || date[26] !== "G" || date[27] !== "M" || date[28] !== "T") {
@@ -20469,13 +22311,13 @@ var require_date = __commonJS({
       } else {
         return void 0;
       }
-      let day = 0;
+      let day2 = 0;
       if (date[5] === "0") {
         const code = date.charCodeAt(6);
         if (code < 49 || code > 57) {
           return void 0;
         }
-        day = code - 48;
+        day2 = code - 48;
       } else {
         const code1 = date.charCodeAt(5);
         if (code1 < 49 || code1 > 51) {
@@ -20485,7 +22327,7 @@ var require_date = __commonJS({
         if (code2 < 48 || code2 > 57) {
           return void 0;
         }
-        day = (code1 - 48) * 10 + (code2 - 48);
+        day2 = (code1 - 48) * 10 + (code2 - 48);
       }
       let monthIdx = -1;
       if (date[8] === "J" && date[9] === "a" && date[10] === "n") {
@@ -20549,14 +22391,14 @@ var require_date = __commonJS({
       if (yearDigit4 < 48 || yearDigit4 > 57) {
         return void 0;
       }
-      const year = (yearDigit1 - 48) * 1e3 + (yearDigit2 - 48) * 100 + (yearDigit3 - 48) * 10 + (yearDigit4 - 48);
-      let hour = 0;
+      const year2 = (yearDigit1 - 48) * 1e3 + (yearDigit2 - 48) * 100 + (yearDigit3 - 48) * 10 + (yearDigit4 - 48);
+      let hour2 = 0;
       if (date[17] === "0") {
         const code = date.charCodeAt(18);
         if (code < 48 || code > 57) {
           return void 0;
         }
-        hour = code - 48;
+        hour2 = code - 48;
       } else {
         const code1 = date.charCodeAt(17);
         if (code1 < 48 || code1 > 50) {
@@ -20569,15 +22411,15 @@ var require_date = __commonJS({
         if (code1 === 50 && code2 > 51) {
           return void 0;
         }
-        hour = (code1 - 48) * 10 + (code2 - 48);
+        hour2 = (code1 - 48) * 10 + (code2 - 48);
       }
-      let minute = 0;
+      let minute2 = 0;
       if (date[20] === "0") {
         const code = date.charCodeAt(21);
         if (code < 48 || code > 57) {
           return void 0;
         }
-        minute = code - 48;
+        minute2 = code - 48;
       } else {
         const code1 = date.charCodeAt(20);
         if (code1 < 48 || code1 > 53) {
@@ -20587,7 +22429,7 @@ var require_date = __commonJS({
         if (code2 < 48 || code2 > 57) {
           return void 0;
         }
-        minute = (code1 - 48) * 10 + (code2 - 48);
+        minute2 = (code1 - 48) * 10 + (code2 - 48);
       }
       let second = 0;
       if (date[23] === "0") {
@@ -20607,7 +22449,7 @@ var require_date = __commonJS({
         }
         second = (code1 - 48) * 10 + (code2 - 48);
       }
-      return makeDate(year, monthIdx, day, hour, minute, second, weekday);
+      return makeDate(year2, monthIdx, day2, hour2, minute2, second, weekday);
     }
     function parseAscTimeDate(date) {
       if (date.length !== 24 || date[7] !== " " || date[10] !== " " || date[19] !== " ") {
@@ -20677,13 +22519,13 @@ var require_date = __commonJS({
       } else {
         return void 0;
       }
-      let day = 0;
+      let day2 = 0;
       if (date[8] === " ") {
         const code = date.charCodeAt(9);
         if (code < 49 || code > 57) {
           return void 0;
         }
-        day = code - 48;
+        day2 = code - 48;
       } else {
         const code1 = date.charCodeAt(8);
         if (code1 < 49 || code1 > 51) {
@@ -20693,15 +22535,15 @@ var require_date = __commonJS({
         if (code2 < 48 || code2 > 57) {
           return void 0;
         }
-        day = (code1 - 48) * 10 + (code2 - 48);
+        day2 = (code1 - 48) * 10 + (code2 - 48);
       }
-      let hour = 0;
+      let hour2 = 0;
       if (date[11] === "0") {
         const code = date.charCodeAt(12);
         if (code < 48 || code > 57) {
           return void 0;
         }
-        hour = code - 48;
+        hour2 = code - 48;
       } else {
         const code1 = date.charCodeAt(11);
         if (code1 < 48 || code1 > 50) {
@@ -20714,15 +22556,15 @@ var require_date = __commonJS({
         if (code1 === 50 && code2 > 51) {
           return void 0;
         }
-        hour = (code1 - 48) * 10 + (code2 - 48);
+        hour2 = (code1 - 48) * 10 + (code2 - 48);
       }
-      let minute = 0;
+      let minute2 = 0;
       if (date[14] === "0") {
         const code = date.charCodeAt(15);
         if (code < 48 || code > 57) {
           return void 0;
         }
-        minute = code - 48;
+        minute2 = code - 48;
       } else {
         const code1 = date.charCodeAt(14);
         if (code1 < 48 || code1 > 53) {
@@ -20732,7 +22574,7 @@ var require_date = __commonJS({
         if (code2 < 48 || code2 > 57) {
           return void 0;
         }
-        minute = (code1 - 48) * 10 + (code2 - 48);
+        minute2 = (code1 - 48) * 10 + (code2 - 48);
       }
       let second = 0;
       if (date[17] === "0") {
@@ -20768,8 +22610,8 @@ var require_date = __commonJS({
       if (yearDigit4 < 48 || yearDigit4 > 57) {
         return void 0;
       }
-      const year = (yearDigit1 - 48) * 1e3 + (yearDigit2 - 48) * 100 + (yearDigit3 - 48) * 10 + (yearDigit4 - 48);
-      return makeDate(year, monthIdx, day, hour, minute, second, weekday);
+      const year2 = (yearDigit1 - 48) * 1e3 + (yearDigit2 - 48) * 100 + (yearDigit3 - 48) * 10 + (yearDigit4 - 48);
+      return makeDate(year2, monthIdx, day2, hour2, minute2, second, weekday);
     }
     function parseRfc850Date(date) {
       let commaIndex = -1;
@@ -20805,13 +22647,13 @@ var require_date = __commonJS({
       if (date[commaIndex] !== "," || date.length - commaIndex - 1 !== 23 || date[commaIndex + 1] !== " " || date[commaIndex + 4] !== "-" || date[commaIndex + 8] !== "-" || date[commaIndex + 11] !== " " || date[commaIndex + 14] !== ":" || date[commaIndex + 17] !== ":" || date[commaIndex + 20] !== " " || date[commaIndex + 21] !== "G" || date[commaIndex + 22] !== "M" || date[commaIndex + 23] !== "T") {
         return void 0;
       }
-      let day = 0;
+      let day2 = 0;
       if (date[commaIndex + 2] === "0") {
         const code = date.charCodeAt(commaIndex + 3);
         if (code < 49 || code > 57) {
           return void 0;
         }
-        day = code - 48;
+        day2 = code - 48;
       } else {
         const code1 = date.charCodeAt(commaIndex + 2);
         if (code1 < 49 || code1 > 51) {
@@ -20821,7 +22663,7 @@ var require_date = __commonJS({
         if (code2 < 48 || code2 > 57) {
           return void 0;
         }
-        day = (code1 - 48) * 10 + (code2 - 48);
+        day2 = (code1 - 48) * 10 + (code2 - 48);
       }
       let monthIdx = -1;
       if (date[commaIndex + 5] === "J" && date[commaIndex + 6] === "a" && date[commaIndex + 7] === "n") {
@@ -20859,15 +22701,15 @@ var require_date = __commonJS({
       if (yearDigit2 < 48 || yearDigit2 > 57) {
         return void 0;
       }
-      let year = (yearDigit1 - 48) * 10 + (yearDigit2 - 48);
-      year += year < 70 ? 2e3 : 1900;
-      let hour = 0;
+      let year2 = (yearDigit1 - 48) * 10 + (yearDigit2 - 48);
+      year2 += year2 < 70 ? 2e3 : 1900;
+      let hour2 = 0;
       if (date[commaIndex + 12] === "0") {
         const code = date.charCodeAt(commaIndex + 13);
         if (code < 48 || code > 57) {
           return void 0;
         }
-        hour = code - 48;
+        hour2 = code - 48;
       } else {
         const code1 = date.charCodeAt(commaIndex + 12);
         if (code1 < 48 || code1 > 50) {
@@ -20880,15 +22722,15 @@ var require_date = __commonJS({
         if (code1 === 50 && code2 > 51) {
           return void 0;
         }
-        hour = (code1 - 48) * 10 + (code2 - 48);
+        hour2 = (code1 - 48) * 10 + (code2 - 48);
       }
-      let minute = 0;
+      let minute2 = 0;
       if (date[commaIndex + 15] === "0") {
         const code = date.charCodeAt(commaIndex + 16);
         if (code < 48 || code > 57) {
           return void 0;
         }
-        minute = code - 48;
+        minute2 = code - 48;
       } else {
         const code1 = date.charCodeAt(commaIndex + 15);
         if (code1 < 48 || code1 > 53) {
@@ -20898,7 +22740,7 @@ var require_date = __commonJS({
         if (code2 < 48 || code2 > 57) {
           return void 0;
         }
-        minute = (code1 - 48) * 10 + (code2 - 48);
+        minute2 = (code1 - 48) * 10 + (code2 - 48);
       }
       let second = 0;
       if (date[commaIndex + 18] === "0") {
@@ -20918,7 +22760,7 @@ var require_date = __commonJS({
         }
         second = (code1 - 48) * 10 + (code2 - 48);
       }
-      return makeDate(year, monthIdx, day, hour, minute, second, weekday);
+      return makeDate(year2, monthIdx, day2, hour2, minute2, second, weekday);
     }
     module.exports = {
       parseHttpDate
@@ -24725,7 +26567,7 @@ var require_request2 = __commonJS({
         webidl.argumentLengthCheck(arguments, 1, prefix);
         input = webidl.converters.RequestInfo(input);
         init = webidl.converters.RequestInit(init);
-        let request = null;
+        let request2 = null;
         let fallbackMode = null;
         const baseUrl = environmentSettingsObject.settingsObject.baseUrl;
         let signal = null;
@@ -24742,18 +26584,18 @@ var require_request2 = __commonJS({
               "Request cannot be constructed from a URL that includes credentials: " + input
             );
           }
-          request = makeRequest({ urlList: [parsedURL] });
+          request2 = makeRequest({ urlList: [parsedURL] });
           fallbackMode = "cors";
         } else {
           assert(webidl.is.Request(input));
-          request = input.#state;
+          request2 = input.#state;
           signal = input.#signal;
           this.#dispatcher = init.dispatcher || input.#dispatcher;
         }
         const origin = environmentSettingsObject.settingsObject.origin;
         let window = "client";
-        if (request.window?.constructor?.name === "EnvironmentSettingsObject" && sameOrigin(request.window, origin)) {
-          window = request.window;
+        if (request2.window?.constructor?.name === "EnvironmentSettingsObject" && sameOrigin(request2.window, origin)) {
+          window = request2.window;
         }
         if (init.window != null) {
           throw new TypeError(`'window' option '${window}' must be null`);
@@ -24761,66 +26603,66 @@ var require_request2 = __commonJS({
         if ("window" in init) {
           window = "no-window";
         }
-        request = makeRequest({
+        request2 = makeRequest({
           // URL request’s URL.
           // undici implementation note: this is set as the first item in request's urlList in makeRequest
           // method request’s method.
-          method: request.method,
+          method: request2.method,
           // header list A copy of request’s header list.
           // undici implementation note: headersList is cloned in makeRequest
-          headersList: request.headersList,
+          headersList: request2.headersList,
           // unsafe-request flag Set.
-          unsafeRequest: request.unsafeRequest,
+          unsafeRequest: request2.unsafeRequest,
           // client This’s relevant settings object.
           client: environmentSettingsObject.settingsObject,
           // window window.
           window,
           // priority request’s priority.
-          priority: request.priority,
+          priority: request2.priority,
           // origin request’s origin. The propagation of the origin is only significant for navigation requests
           // being handled by a service worker. In this scenario a request can have an origin that is different
           // from the current client.
-          origin: request.origin,
+          origin: request2.origin,
           // referrer request’s referrer.
-          referrer: request.referrer,
+          referrer: request2.referrer,
           // referrer policy request’s referrer policy.
-          referrerPolicy: request.referrerPolicy,
+          referrerPolicy: request2.referrerPolicy,
           // mode request’s mode.
-          mode: request.mode,
+          mode: request2.mode,
           // credentials mode request’s credentials mode.
-          credentials: request.credentials,
+          credentials: request2.credentials,
           // cache mode request’s cache mode.
-          cache: request.cache,
+          cache: request2.cache,
           // redirect mode request’s redirect mode.
-          redirect: request.redirect,
+          redirect: request2.redirect,
           // integrity metadata request’s integrity metadata.
-          integrity: request.integrity,
+          integrity: request2.integrity,
           // keepalive request’s keepalive.
-          keepalive: request.keepalive,
+          keepalive: request2.keepalive,
           // reload-navigation flag request’s reload-navigation flag.
-          reloadNavigation: request.reloadNavigation,
+          reloadNavigation: request2.reloadNavigation,
           // history-navigation flag request’s history-navigation flag.
-          historyNavigation: request.historyNavigation,
+          historyNavigation: request2.historyNavigation,
           // URL list A clone of request’s URL list.
-          urlList: [...request.urlList]
+          urlList: [...request2.urlList]
         });
         const initHasKey = Object.keys(init).length !== 0;
         if (initHasKey) {
-          if (request.mode === "navigate") {
-            request.mode = "same-origin";
+          if (request2.mode === "navigate") {
+            request2.mode = "same-origin";
           }
-          request.reloadNavigation = false;
-          request.historyNavigation = false;
-          request.origin = "client";
-          request.referrer = "client";
-          request.referrerPolicy = "";
-          request.url = request.urlList[request.urlList.length - 1];
-          request.urlList = [request.url];
+          request2.reloadNavigation = false;
+          request2.historyNavigation = false;
+          request2.origin = "client";
+          request2.referrer = "client";
+          request2.referrerPolicy = "";
+          request2.url = request2.urlList[request2.urlList.length - 1];
+          request2.urlList = [request2.url];
         }
         if (init.referrer !== void 0) {
           const referrer = init.referrer;
           if (referrer === "") {
-            request.referrer = "no-referrer";
+            request2.referrer = "no-referrer";
           } else {
             let parsedReferrer;
             try {
@@ -24829,14 +26671,14 @@ var require_request2 = __commonJS({
               throw new TypeError(`Referrer "${referrer}" is not a valid URL.`, { cause: err });
             }
             if (parsedReferrer.protocol === "about:" && parsedReferrer.hostname === "client" || origin && !sameOrigin(parsedReferrer, environmentSettingsObject.settingsObject.baseUrl)) {
-              request.referrer = "client";
+              request2.referrer = "client";
             } else {
-              request.referrer = parsedReferrer;
+              request2.referrer = parsedReferrer;
             }
           }
         }
         if (init.referrerPolicy !== void 0) {
-          request.referrerPolicy = init.referrerPolicy;
+          request2.referrerPolicy = init.referrerPolicy;
         }
         let mode;
         if (init.mode !== void 0) {
@@ -24851,33 +26693,33 @@ var require_request2 = __commonJS({
           });
         }
         if (mode != null) {
-          request.mode = mode;
+          request2.mode = mode;
         }
         if (init.credentials !== void 0) {
-          request.credentials = init.credentials;
+          request2.credentials = init.credentials;
         }
         if (init.cache !== void 0) {
-          request.cache = init.cache;
+          request2.cache = init.cache;
         }
-        if (request.cache === "only-if-cached" && request.mode !== "same-origin") {
+        if (request2.cache === "only-if-cached" && request2.mode !== "same-origin") {
           throw new TypeError(
             "'only-if-cached' can be set only with 'same-origin' mode"
           );
         }
         if (init.redirect !== void 0) {
-          request.redirect = init.redirect;
+          request2.redirect = init.redirect;
         }
         if (init.integrity != null) {
-          request.integrity = String(init.integrity);
+          request2.integrity = String(init.integrity);
         }
         if (init.keepalive !== void 0) {
-          request.keepalive = Boolean(init.keepalive);
+          request2.keepalive = Boolean(init.keepalive);
         }
         if (init.method !== void 0) {
           let method = init.method;
           const mayBeNormalized = normalizedMethodRecords[method];
           if (mayBeNormalized !== void 0) {
-            request.method = mayBeNormalized;
+            request2.method = mayBeNormalized;
           } else {
             if (!isValidHTTPToken(method)) {
               throw new TypeError(`'${method}' is not a valid HTTP method.`);
@@ -24887,9 +26729,9 @@ var require_request2 = __commonJS({
               throw new TypeError(`'${method}' HTTP method is unsupported.`);
             }
             method = normalizedMethodRecordsBase[upperCase] ?? method;
-            request.method = method;
+            request2.method = method;
           }
-          if (!patchMethodWarning && request.method === "patch") {
+          if (!patchMethodWarning && request2.method === "patch") {
             process.emitWarning("Using `patch` is highly likely to result in a `405 Method Not Allowed`. `PATCH` is much more likely to succeed.", {
               code: "UNDICI-FETCH-patch"
             });
@@ -24899,7 +26741,7 @@ var require_request2 = __commonJS({
         if (init.signal !== void 0) {
           signal = init.signal;
         }
-        this.#state = request;
+        this.#state = request2;
         const ac = new AbortController();
         this.#signal = ac.signal;
         if (signal != null) {
@@ -24922,12 +26764,12 @@ var require_request2 = __commonJS({
           }
         }
         this.#headers = new Headers2(kConstruct);
-        setHeadersList(this.#headers, request.headersList);
+        setHeadersList(this.#headers, request2.headersList);
         setHeadersGuard(this.#headers, "request");
         if (mode === "no-cors") {
-          if (!corsSafeListedMethodsSet.has(request.method)) {
+          if (!corsSafeListedMethodsSet.has(request2.method)) {
             throw new TypeError(
-              `'${request.method} is unsupported in no-cors mode.`
+              `'${request2.method} is unsupported in no-cors mode.`
             );
           }
           setHeadersGuard(this.#headers, "request-no-cors");
@@ -24946,14 +26788,14 @@ var require_request2 = __commonJS({
           }
         }
         const inputBody = webidl.is.Request(input) ? input.#state.body : null;
-        if ((init.body != null || inputBody != null) && (request.method === "GET" || request.method === "HEAD")) {
+        if ((init.body != null || inputBody != null) && (request2.method === "GET" || request2.method === "HEAD")) {
           throw new TypeError("Request with GET/HEAD method cannot have body.");
         }
         let initBody = null;
         if (init.body != null) {
           const [extractedBody, contentType] = extractBody(
             init.body,
-            request.keepalive
+            request2.keepalive
           );
           initBody = extractedBody;
           if (contentType && !getHeadersList(this.#headers).contains("content-type", true)) {
@@ -24965,12 +26807,12 @@ var require_request2 = __commonJS({
           if (initBody != null && init.duplex == null) {
             throw new TypeError("RequestInit: duplex option is required when sending a body.");
           }
-          if (request.mode !== "same-origin" && request.mode !== "cors") {
+          if (request2.mode !== "same-origin" && request2.mode !== "cors") {
             throw new TypeError(
               'If request is made from ReadableStream, mode should be "same-origin" or "cors"'
             );
           }
-          request.useCORSPreflightFlag = true;
+          request2.useCORSPreflightFlag = true;
         }
         let finalBody = inputOrInitBody;
         if (initBody == null && inputBody != null) {
@@ -25157,26 +26999,26 @@ var require_request2 = __commonJS({
         return `Request ${nodeUtil.formatWithOptions(options, properties)}`;
       }
       static {
-        setRequestSignal = (request, newSignal) => {
-          request.#signal = newSignal;
+        setRequestSignal = (request2, newSignal) => {
+          request2.#signal = newSignal;
         };
-        getRequestDispatcher = (request) => {
-          return request.#dispatcher;
+        getRequestDispatcher = (request2) => {
+          return request2.#dispatcher;
         };
-        setRequestDispatcher = (request, newDispatcher) => {
-          request.#dispatcher = newDispatcher;
+        setRequestDispatcher = (request2, newDispatcher) => {
+          request2.#dispatcher = newDispatcher;
         };
-        setRequestHeaders = (request, newHeaders) => {
-          request.#headers = newHeaders;
+        setRequestHeaders = (request2, newHeaders) => {
+          request2.#headers = newHeaders;
         };
-        getRequestState = (request) => {
-          return request.#state;
+        getRequestState = (request2) => {
+          return request2.#state;
         };
-        setRequestState = (request, newState) => {
-          request.#state = newState;
+        setRequestState = (request2, newState) => {
+          request2.#state = newState;
         };
-        removeRequestAbortListener = (request) => {
-          request.#abortCleanup?.();
+        removeRequestAbortListener = (request2) => {
+          request2.#abortCleanup?.();
         };
         webidl.is.Request = (arg) => {
           return arg != null && typeof arg === "object" && #state in arg;
@@ -25229,23 +27071,23 @@ var require_request2 = __commonJS({
         headersList: init.headersList ? new HeadersList(init.headersList) : new HeadersList()
       };
     }
-    function cloneRequest(request) {
-      const newRequest = makeRequest({ ...request, body: null });
-      if (request.body != null) {
-        newRequest.body = cloneBody(request.body);
+    function cloneRequest(request2) {
+      const newRequest = makeRequest({ ...request2, body: null });
+      if (request2.body != null) {
+        newRequest.body = cloneBody(request2.body);
       }
       return newRequest;
     }
     function fromInnerRequest(innerRequest, dispatcher, signal, guard) {
-      const request = new Request2(kConstruct);
-      setRequestState(request, innerRequest);
-      setRequestDispatcher(request, dispatcher);
-      setRequestSignal(request, signal);
+      const request2 = new Request2(kConstruct);
+      setRequestState(request2, innerRequest);
+      setRequestDispatcher(request2, dispatcher);
+      setRequestSignal(request2, signal);
       const headers = new Headers2(kConstruct);
-      setRequestHeaders(request, headers);
+      setRequestHeaders(request2, headers);
       setHeadersList(headers, innerRequest.headersList);
       setHeadersGuard(headers, guard);
-      return request;
+      return request2;
     }
     Object.defineProperties(Request2.prototype, {
       method: kEnumerableProperty,
@@ -25658,14 +27500,14 @@ var require_fetch = __commonJS({
         p.reject(e);
         return p.promise;
       }
-      const request = getRequestState(requestObject);
+      const request2 = getRequestState(requestObject);
       if (requestObject.signal.aborted) {
-        abortFetch(p, request, null, requestObject.signal.reason, null);
+        abortFetch(p, request2, null, requestObject.signal.reason, null);
         return p.promise;
       }
-      const globalObject = request.client.globalObject;
+      const globalObject = request2.client.globalObject;
       if (globalObject?.constructor?.name === "ServiceWorkerGlobalScope") {
-        request.serviceWorkers = "none";
+        request2.serviceWorkers = "none";
       }
       let responseObject = null;
       let locallyAborted = false;
@@ -25677,7 +27519,7 @@ var require_fetch = __commonJS({
           assert(controller != null);
           controller.abort(requestObject.signal.reason);
           const realResponse = responseObject?.deref();
-          abortFetch(p, request, realResponse, requestObject.signal.reason, controller.controller);
+          abortFetch(p, request2, realResponse, requestObject.signal.reason, controller.controller);
         }
       );
       const cleanupAbortListeners = () => {
@@ -25689,7 +27531,7 @@ var require_fetch = __commonJS({
           return;
         }
         if (response.aborted) {
-          abortFetch(p, request, responseObject, controller.serializedAbortReason, controller.controller);
+          abortFetch(p, request2, responseObject, controller.serializedAbortReason, controller.controller);
           cleanupAbortListeners();
           return;
         }
@@ -25703,7 +27545,7 @@ var require_fetch = __commonJS({
         p = null;
       };
       controller = fetching({
-        request,
+        request: request2,
         processResponseEndOfBody: (response) => {
           handleFetchDone(response);
           cleanupAbortListeners();
@@ -25753,12 +27595,12 @@ var require_fetch = __commonJS({
       );
     }
     var markResourceTiming = performance.markResourceTiming;
-    function abortFetch(p, request, responseObject, error, controller) {
+    function abortFetch(p, request2, responseObject, error, controller) {
       if (p) {
         p.reject(error);
       }
-      if (request.body?.stream != null && isReadable(request.body.stream)) {
-        request.body.stream.cancel(error).catch((err) => {
+      if (request2.body?.stream != null && isReadable(request2.body.stream)) {
+        request2.body.stream.cancel(error).catch((err) => {
           if (err.code === "ERR_INVALID_STATE") {
             return;
           }
@@ -25774,7 +27616,7 @@ var require_fetch = __commonJS({
       }
     }
     function fetching({
-      request,
+      request: request2,
       processRequestBodyChunkLength,
       processRequestEndOfBody,
       processResponse,
@@ -25789,9 +27631,9 @@ var require_fetch = __commonJS({
       assert(dispatcher);
       let taskDestination = null;
       let crossOriginIsolatedCapability = false;
-      if (request.client != null) {
-        taskDestination = request.client.globalObject;
-        crossOriginIsolatedCapability = request.client.crossOriginIsolatedCapability;
+      if (request2.client != null) {
+        taskDestination = request2.client.globalObject;
+        crossOriginIsolatedCapability = request2.client.crossOriginIsolatedCapability;
       }
       const currentTime = coarsenedSharedCurrentTime(crossOriginIsolatedCapability);
       const timingInfo = createOpaqueTimingInfo({
@@ -25799,7 +27641,7 @@ var require_fetch = __commonJS({
       });
       const fetchParams = {
         controller: new Fetch(dispatcher),
-        request,
+        request: request2,
         timingInfo,
         processRequestBodyChunkLength,
         processRequestEndOfBody,
@@ -25811,79 +27653,79 @@ var require_fetch = __commonJS({
         // Keep requestObject alive to prevent its AbortController from being GC'd
         requestObject
       };
-      assert(!request.body || request.body.stream);
-      if (request.window === "client") {
-        request.window = request.client?.globalObject?.constructor?.name === "Window" ? request.client : "no-window";
+      assert(!request2.body || request2.body.stream);
+      if (request2.window === "client") {
+        request2.window = request2.client?.globalObject?.constructor?.name === "Window" ? request2.client : "no-window";
       }
-      if (request.origin === "client") {
-        request.origin = request.client.origin;
+      if (request2.origin === "client") {
+        request2.origin = request2.client.origin;
       }
-      if (request.policyContainer === "client") {
-        if (request.client != null) {
-          request.policyContainer = clonePolicyContainer(
-            request.client.policyContainer
+      if (request2.policyContainer === "client") {
+        if (request2.client != null) {
+          request2.policyContainer = clonePolicyContainer(
+            request2.client.policyContainer
           );
         } else {
-          request.policyContainer = makePolicyContainer();
+          request2.policyContainer = makePolicyContainer();
         }
       }
-      if (!request.headersList.contains("accept", true)) {
+      if (!request2.headersList.contains("accept", true)) {
         const value = "*/*";
-        request.headersList.append("accept", value, true);
+        request2.headersList.append("accept", value, true);
       }
-      if (!request.headersList.contains("accept-language", true)) {
-        request.headersList.append("accept-language", "*", true);
+      if (!request2.headersList.contains("accept-language", true)) {
+        request2.headersList.append("accept-language", "*", true);
       }
-      if (request.priority === null) {
+      if (request2.priority === null) {
       }
-      if (subresourceSet.has(request.destination)) {
+      if (subresourceSet.has(request2.destination)) {
       }
       mainFetch(fetchParams, false);
       return fetchParams.controller;
     }
     async function mainFetch(fetchParams, recursive) {
       try {
-        const request = fetchParams.request;
+        const request2 = fetchParams.request;
         let response = null;
-        if (request.localURLsOnly && !urlIsLocal(requestCurrentURL(request))) {
+        if (request2.localURLsOnly && !urlIsLocal(requestCurrentURL(request2))) {
           response = makeNetworkError("local URLs only");
         }
-        tryUpgradeRequestToAPotentiallyTrustworthyURL(request);
-        if (requestBadPort(request) === "blocked") {
+        tryUpgradeRequestToAPotentiallyTrustworthyURL(request2);
+        if (requestBadPort(request2) === "blocked") {
           response = makeNetworkError("bad port");
         }
-        if (request.referrerPolicy === "") {
-          request.referrerPolicy = request.policyContainer.referrerPolicy;
+        if (request2.referrerPolicy === "") {
+          request2.referrerPolicy = request2.policyContainer.referrerPolicy;
         }
-        if (request.referrer !== "no-referrer") {
-          request.referrer = determineRequestsReferrer(request);
+        if (request2.referrer !== "no-referrer") {
+          request2.referrer = determineRequestsReferrer(request2);
         }
         if (response === null) {
-          const currentURL = requestCurrentURL(request);
+          const currentURL = requestCurrentURL(request2);
           if (
             // - request’s current URL’s origin is same origin with request’s origin,
             //   and request’s response tainting is "basic"
-            sameOrigin(currentURL, request.url) && request.responseTainting === "basic" || // request’s current URL’s scheme is "data"
+            sameOrigin(currentURL, request2.url) && request2.responseTainting === "basic" || // request’s current URL’s scheme is "data"
             currentURL.protocol === "data:" || // - request’s mode is "navigate" or "websocket"
-            (request.mode === "navigate" || request.mode === "websocket")
+            (request2.mode === "navigate" || request2.mode === "websocket")
           ) {
-            request.responseTainting = "basic";
+            request2.responseTainting = "basic";
             response = await schemeFetch(fetchParams);
-          } else if (request.mode === "same-origin") {
+          } else if (request2.mode === "same-origin") {
             response = makeNetworkError('request mode cannot be "same-origin"');
-          } else if (request.mode === "no-cors") {
-            if (request.redirect !== "follow") {
+          } else if (request2.mode === "no-cors") {
+            if (request2.redirect !== "follow") {
               response = makeNetworkError(
                 'redirect mode cannot be "follow" for "no-cors" request'
               );
             } else {
-              request.responseTainting = "opaque";
+              request2.responseTainting = "opaque";
               response = await schemeFetch(fetchParams);
             }
-          } else if (!urlIsHttpHttpsScheme(requestCurrentURL(request))) {
+          } else if (!urlIsHttpHttpsScheme(requestCurrentURL(request2))) {
             response = makeNetworkError("URL scheme must be a HTTP(S) scheme");
           } else {
-            request.responseTainting = "cors";
+            request2.responseTainting = "cors";
             response = await httpFetch(fetchParams);
           }
         }
@@ -25891,13 +27733,13 @@ var require_fetch = __commonJS({
           return response;
         }
         if (response.status !== 0 && !response.internalResponse) {
-          if (request.responseTainting === "cors") {
+          if (request2.responseTainting === "cors") {
           }
-          if (request.responseTainting === "basic") {
+          if (request2.responseTainting === "basic") {
             response = filterResponse(response, "basic");
-          } else if (request.responseTainting === "cors") {
+          } else if (request2.responseTainting === "cors") {
             response = filterResponse(response, "cors");
-          } else if (request.responseTainting === "opaque") {
+          } else if (request2.responseTainting === "opaque") {
             response = filterResponse(response, "opaque");
           } else {
             assert(false);
@@ -25905,26 +27747,26 @@ var require_fetch = __commonJS({
         }
         let internalResponse = response.status === 0 ? response : response.internalResponse;
         if (internalResponse.urlList.length === 0) {
-          internalResponse.urlList.push(...request.urlList);
+          internalResponse.urlList.push(...request2.urlList);
         }
-        if (!request.timingAllowFailed) {
+        if (!request2.timingAllowFailed) {
           response.timingAllowPassed = true;
         }
-        if (response.type === "opaque" && internalResponse.status === 206 && internalResponse.rangeRequested && !request.headers.contains("range", true)) {
+        if (response.type === "opaque" && internalResponse.status === 206 && internalResponse.rangeRequested && !request2.headers.contains("range", true)) {
           response = internalResponse = makeNetworkError();
         }
-        if (response.status !== 0 && (request.method === "HEAD" || request.method === "CONNECT" || nullBodyStatus.includes(internalResponse.status))) {
+        if (response.status !== 0 && (request2.method === "HEAD" || request2.method === "CONNECT" || nullBodyStatus.includes(internalResponse.status))) {
           internalResponse.body = null;
           fetchParams.controller.dump = true;
         }
-        if (request.integrity) {
+        if (request2.integrity) {
           const processBodyError = (reason) => fetchFinale(fetchParams, makeNetworkError(reason));
-          if (request.responseTainting === "opaque" || response.body == null) {
+          if (request2.responseTainting === "opaque" || response.body == null) {
             processBodyError(response.error);
             return;
           }
           const processBody = (bytes) => {
-            if (!bytesMatch(bytes, request.integrity)) {
+            if (!bytesMatch(bytes, request2.integrity)) {
               processBodyError("integrity mismatch");
               return;
             }
@@ -25943,8 +27785,8 @@ var require_fetch = __commonJS({
       if (isCancelled(fetchParams)) {
         return Promise.resolve(makeAppropriateNetworkError(fetchParams));
       }
-      const { request } = fetchParams;
-      const { protocol: scheme } = requestCurrentURL(request);
+      const { request: request2 } = fetchParams;
+      const { protocol: scheme } = requestCurrentURL(request2);
       switch (scheme) {
         case "about:": {
           return Promise.resolve(makeNetworkError("about scheme is not supported"));
@@ -25953,19 +27795,19 @@ var require_fetch = __commonJS({
           if (!resolveObjectURL) {
             resolveObjectURL = __require("node:buffer").resolveObjectURL;
           }
-          const blobURLEntry = requestCurrentURL(request);
+          const blobURLEntry = requestCurrentURL(request2);
           if (blobURLEntry.search.length !== 0) {
             return Promise.resolve(makeNetworkError("NetworkError when attempting to fetch resource."));
           }
           const blob = resolveObjectURL(blobURLEntry.toString());
-          if (request.method !== "GET" || !webidl.is.Blob(blob)) {
+          if (request2.method !== "GET" || !webidl.is.Blob(blob)) {
             return Promise.resolve(makeNetworkError("invalid method"));
           }
           const response = makeResponse();
           const fullLength = blob.size;
           const serializedFullLength = isomorphicEncode(`${fullLength}`);
           const type = blob.type;
-          if (!request.headersList.contains("range", true)) {
+          if (!request2.headersList.contains("range", true)) {
             const bodyWithType = extractBody(blob);
             response.statusText = "OK";
             response.body = bodyWithType[0];
@@ -25973,7 +27815,7 @@ var require_fetch = __commonJS({
             response.headersList.set("content-type", type, true);
           } else {
             response.rangeRequested = true;
-            const rangeHeader = request.headersList.get("range", true);
+            const rangeHeader = request2.headersList.get("range", true);
             const rangeValue = simpleRangeHeaderValue(rangeHeader, true);
             if (rangeValue === "failure") {
               return Promise.resolve(makeNetworkError("failed to fetch the data URL"));
@@ -26004,7 +27846,7 @@ var require_fetch = __commonJS({
           return Promise.resolve(response);
         }
         case "data:": {
-          const currentURL = requestCurrentURL(request);
+          const currentURL = requestCurrentURL(request2);
           const dataURLStruct = dataURLProcessor(currentURL);
           if (dataURLStruct === "failure") {
             return Promise.resolve(makeNetworkError("failed to fetch the data URL"));
@@ -26102,41 +27944,41 @@ var require_fetch = __commonJS({
       }
     }
     async function httpFetch(fetchParams) {
-      const request = fetchParams.request;
+      const request2 = fetchParams.request;
       let response = null;
       let actualResponse = null;
       const timingInfo = fetchParams.timingInfo;
-      if (request.serviceWorkers === "all") {
+      if (request2.serviceWorkers === "all") {
       }
       if (response === null) {
-        if (request.redirect === "follow") {
-          request.serviceWorkers = "none";
+        if (request2.redirect === "follow") {
+          request2.serviceWorkers = "none";
         }
         actualResponse = response = await httpNetworkOrCacheFetch(fetchParams);
-        if (request.responseTainting === "cors" && corsCheck(request, response) === "failure") {
+        if (request2.responseTainting === "cors" && corsCheck(request2, response) === "failure") {
           return makeNetworkError("cors failure");
         }
-        if (TAOCheck(request, response) === "failure") {
-          request.timingAllowFailed = true;
+        if (TAOCheck(request2, response) === "failure") {
+          request2.timingAllowFailed = true;
         }
       }
-      if ((request.responseTainting === "opaque" || response.type === "opaque") && crossOriginResourcePolicyCheck(
-        request.origin,
-        request.client,
-        request.destination,
+      if ((request2.responseTainting === "opaque" || response.type === "opaque") && crossOriginResourcePolicyCheck(
+        request2.origin,
+        request2.client,
+        request2.destination,
         actualResponse
       ) === "blocked") {
         return makeNetworkError("blocked");
       }
       if (redirectStatusSet.has(actualResponse.status)) {
-        if (request.redirect !== "manual") {
+        if (request2.redirect !== "manual") {
           fetchParams.controller.connection.destroy();
         }
-        if (request.redirect === "error") {
+        if (request2.redirect === "error") {
           response = makeNetworkError("unexpected redirect");
-        } else if (request.redirect === "manual") {
+        } else if (request2.redirect === "manual") {
           response = actualResponse;
-        } else if (request.redirect === "follow") {
+        } else if (request2.redirect === "follow") {
           response = await httpRedirectFetch(fetchParams, response);
         } else {
           assert(false);
@@ -26146,13 +27988,13 @@ var require_fetch = __commonJS({
       return response;
     }
     function httpRedirectFetch(fetchParams, response) {
-      const request = fetchParams.request;
+      const request2 = fetchParams.request;
       const actualResponse = response.internalResponse ? response.internalResponse : response;
       let locationURL;
       try {
         locationURL = responseLocationURL(
           actualResponse,
-          requestCurrentURL(request).hash
+          requestCurrentURL(request2).hash
         );
         if (locationURL == null) {
           return response;
@@ -26163,68 +28005,68 @@ var require_fetch = __commonJS({
       if (!urlIsHttpHttpsScheme(locationURL)) {
         return Promise.resolve(makeNetworkError("URL scheme must be a HTTP(S) scheme"));
       }
-      if (request.redirectCount === 20) {
+      if (request2.redirectCount === 20) {
         return Promise.resolve(makeNetworkError("redirect count exceeded"));
       }
-      request.redirectCount += 1;
-      if (request.mode === "cors" && (locationURL.username || locationURL.password) && !sameOrigin(request, locationURL)) {
+      request2.redirectCount += 1;
+      if (request2.mode === "cors" && (locationURL.username || locationURL.password) && !sameOrigin(request2, locationURL)) {
         return Promise.resolve(makeNetworkError('cross origin not allowed for request mode "cors"'));
       }
-      if (request.responseTainting === "cors" && (locationURL.username || locationURL.password)) {
+      if (request2.responseTainting === "cors" && (locationURL.username || locationURL.password)) {
         return Promise.resolve(makeNetworkError(
           'URL cannot contain credentials for request mode "cors"'
         ));
       }
-      if (actualResponse.status !== 303 && request.body != null && request.body.source == null) {
+      if (actualResponse.status !== 303 && request2.body != null && request2.body.source == null) {
         return Promise.resolve(makeNetworkError());
       }
-      if ([301, 302].includes(actualResponse.status) && request.method === "POST" || actualResponse.status === 303 && !GET_OR_HEAD.includes(request.method)) {
-        request.method = "GET";
-        request.body = null;
+      if ([301, 302].includes(actualResponse.status) && request2.method === "POST" || actualResponse.status === 303 && !GET_OR_HEAD.includes(request2.method)) {
+        request2.method = "GET";
+        request2.body = null;
         for (const headerName of requestBodyHeader) {
-          request.headersList.delete(headerName);
+          request2.headersList.delete(headerName);
         }
       }
-      if (!sameOrigin(requestCurrentURL(request), locationURL)) {
-        request.headersList.delete("authorization", true);
-        request.headersList.delete("proxy-authorization", true);
-        request.headersList.delete("cookie", true);
-        request.headersList.delete("host", true);
+      if (!sameOrigin(requestCurrentURL(request2), locationURL)) {
+        request2.headersList.delete("authorization", true);
+        request2.headersList.delete("proxy-authorization", true);
+        request2.headersList.delete("cookie", true);
+        request2.headersList.delete("host", true);
       }
-      if (request.body != null) {
-        assert(request.body.source != null);
-        request.body = safelyExtractBody(request.body.source)[0];
+      if (request2.body != null) {
+        assert(request2.body.source != null);
+        request2.body = safelyExtractBody(request2.body.source)[0];
       }
       const timingInfo = fetchParams.timingInfo;
       timingInfo.redirectEndTime = timingInfo.postRedirectStartTime = coarsenedSharedCurrentTime(fetchParams.crossOriginIsolatedCapability);
       if (timingInfo.redirectStartTime === 0) {
         timingInfo.redirectStartTime = timingInfo.startTime;
       }
-      request.urlList.push(locationURL);
-      setRequestReferrerPolicyOnRedirect(request, actualResponse);
+      request2.urlList.push(locationURL);
+      setRequestReferrerPolicyOnRedirect(request2, actualResponse);
       return mainFetch(fetchParams, true);
     }
     async function httpNetworkOrCacheFetch(fetchParams, isAuthenticationFetch = false, isNewConnectionFetch = false) {
-      const request = fetchParams.request;
+      const request2 = fetchParams.request;
       let httpFetchParams = null;
       let httpRequest = null;
       let response = null;
       const httpCache = null;
       const revalidatingFlag = false;
-      if (request.window === "no-window" && request.redirect === "error") {
+      if (request2.window === "no-window" && request2.redirect === "error") {
         httpFetchParams = fetchParams;
-        httpRequest = request;
+        httpRequest = request2;
       } else {
-        if (request.body?.source != null) {
-          httpRequest = cloneRequest(request);
+        if (request2.body?.source != null) {
+          httpRequest = cloneRequest(request2);
         } else {
-          httpRequest = cloneRequest({ ...request, body: null });
-          httpRequest.body = request.body;
+          httpRequest = cloneRequest({ ...request2, body: null });
+          httpRequest.body = request2.body;
         }
         httpFetchParams = { ...fetchParams };
         httpFetchParams.request = httpRequest;
       }
-      const includeCredentials = request.credentials === "include" || request.credentials === "same-origin" && request.responseTainting === "basic";
+      const includeCredentials = request2.credentials === "include" || request2.credentials === "same-origin" && request2.responseTainting === "basic";
       const contentLength = httpRequest.body ? httpRequest.body.length : null;
       let contentLengthHeaderValue = null;
       if (httpRequest.body == null && ["POST", "PUT"].includes(httpRequest.method)) {
@@ -26311,14 +28153,14 @@ var require_fetch = __commonJS({
         response.rangeRequested = true;
       }
       response.requestIncludesCredentials = includeCredentials;
-      if (response.status === 401 && httpRequest.responseTainting !== "cors" && includeCredentials && (request.useURLCredentials !== void 0 || isTraversableNavigable(request.traversableForUserPrompts))) {
-        if (request.body != null) {
-          if (request.body.source == null) {
+      if (response.status === 401 && httpRequest.responseTainting !== "cors" && includeCredentials && (request2.useURLCredentials !== void 0 || isTraversableNavigable(request2.traversableForUserPrompts))) {
+        if (request2.body != null) {
+          if (request2.body.source == null) {
             return response;
           }
-          request.body = safelyExtractBody(request.body.source)[0];
+          request2.body = safelyExtractBody(request2.body.source)[0];
         }
-        if (request.useURLCredentials === void 0 || isAuthenticationFetch) {
+        if (request2.useURLCredentials === void 0 || isAuthenticationFetch) {
           if (isCancelled(fetchParams)) {
             return makeAppropriateNetworkError(fetchParams);
           }
@@ -26328,7 +28170,7 @@ var require_fetch = __commonJS({
         response = await httpNetworkOrCacheFetch(fetchParams, true);
       }
       if (response.status === 407) {
-        if (request.window === "no-window") {
+        if (request2.window === "no-window") {
           return makeNetworkError();
         }
         if (isCancelled(fetchParams)) {
@@ -26340,7 +28182,7 @@ var require_fetch = __commonJS({
         // response’s status is 421
         response.status === 421 && // isNewConnectionFetch is false
         !isNewConnectionFetch && // request’s body is null, or request’s body is non-null and request’s body’s source is non-null
-        (request.body == null || request.body.source != null)
+        (request2.body == null || request2.body.source != null)
       ) {
         if (isCancelled(fetchParams)) {
           return makeAppropriateNetworkError(fetchParams);
@@ -26368,21 +28210,21 @@ var require_fetch = __commonJS({
           }
         }
       };
-      const request = fetchParams.request;
+      const request2 = fetchParams.request;
       let response = null;
       const timingInfo = fetchParams.timingInfo;
       const httpCache = null;
       if (httpCache == null) {
-        request.cache = "no-store";
+        request2.cache = "no-store";
       }
       const newConnection = forceNewConnection ? "yes" : "no";
-      if (request.mode === "websocket") {
+      if (request2.mode === "websocket") {
       } else {
       }
       let requestBody = null;
-      if (request.body == null && fetchParams.processRequestEndOfBody) {
+      if (request2.body == null && fetchParams.processRequestEndOfBody) {
         queueMicrotask(() => fetchParams.processRequestEndOfBody());
-      } else if (request.body != null) {
+      } else if (request2.body != null) {
         const processBodyChunk = async function* (bytes) {
           if (isCancelled(fetchParams)) {
             return;
@@ -26410,7 +28252,7 @@ var require_fetch = __commonJS({
         };
         requestBody = (async function* () {
           try {
-            for await (const bytes of request.body.stream) {
+            for await (const bytes of request2.body.stream) {
               yield* processBodyChunk(bytes);
             }
             processEndOfBody();
@@ -26517,7 +28359,7 @@ var require_fetch = __commonJS({
       }
       return response;
       function dispatch({ body }) {
-        const url = requestCurrentURL(request);
+        const url = requestCurrentURL(request2);
         const agent = fetchParams.controller.dispatcher;
         const path2 = url.pathname + url.search;
         const hasTrailingQuestionMark = url.search.length === 0 && url.href[url.href.length - url.hash.length - 1] === "?";
@@ -26527,13 +28369,13 @@ var require_fetch = __commonJS({
             {
               path: hasTrailingQuestionMark ? `${path2}?` : path2,
               origin: url.origin,
-              method: request.method,
-              body: agent.isMockActive ? request.body && (request.body.source || request.body.stream) : body2,
+              method: request2.method,
+              body: agent.isMockActive ? request2.body && (request2.body.source || request2.body.stream) : body2,
               // Preserve the serialized fetch body for MockAgent net-connect fallthroughs.
               __mockAgentBodyForDispatch: body2,
-              headers: request.headersList.entries,
+              headers: request2.headersList.entries,
               maxRedirections: 0,
-              upgrade: request.mode === "websocket" ? "websocket" : void 0,
+              upgrade: request2.mode === "websocket" ? "websocket" : void 0,
               ...allowH2 === false ? { allowH2 } : null
             },
             {
@@ -26562,9 +28404,9 @@ var require_fetch = __commonJS({
                 const headersList = new HeadersList();
                 appendHeadersListFromResponseHeaders(headersList, headers, rawHeaders);
                 const location = headersList.get("location", true);
-                const willFollow = location && request.redirect === "follow" && redirectStatusSet.has(status);
+                const willFollow = location && request2.redirect === "follow" && redirectStatusSet.has(status);
                 const decoders = [];
-                if (request.method !== "HEAD" && request.method !== "CONNECT" && !nullBodyStatus.includes(status) && !willFollow) {
+                if (request2.method !== "HEAD" && request2.method !== "CONNECT" && !nullBodyStatus.includes(status) && !willFollow) {
                   const contentEncoding = headersList.get("content-encoding", true);
                   const codings = contentEncoding ? contentEncoding.toLowerCase().split(",") : [];
                   const maxContentEncodings = 5;
@@ -26642,7 +28484,7 @@ var require_fetch = __commonJS({
                 if (this.abort) {
                   fetchParams.controller.off("terminated", this.abort);
                 }
-                if (request.mode === "websocket" && allowH2 !== false && error?.code === "UND_ERR_INFO" && error?.message === "HTTP/2: Extended CONNECT protocol not supported by server") {
+                if (request2.mode === "websocket" && allowH2 !== false && error?.code === "UND_ERR_INFO" && error?.message === "HTTP/2: Extended CONNECT protocol not supported by server") {
                   resolve2(dispatchWithProtocolPreference(body2, false));
                   return;
                 }
@@ -26740,31 +28582,31 @@ var require_cache3 = __commonJS({
         webidl.util.markAsUncloneable(this);
         this.#relevantRequestResponseList = arguments[1];
       }
-      async match(request, options = {}) {
+      async match(request2, options = {}) {
         webidl.brandCheck(this, webidl.is.Cache);
         const prefix = "Cache.match";
         webidl.argumentLengthCheck(arguments, 1, prefix);
-        request = webidl.converters.RequestInfo(request);
+        request2 = webidl.converters.RequestInfo(request2);
         options = webidl.converters.CacheQueryOptions(options, prefix, "options");
-        const p = this.#internalMatchAll(request, options, 1);
+        const p = this.#internalMatchAll(request2, options, 1);
         if (p.length === 0) {
           return;
         }
         return p[0];
       }
-      async matchAll(request = void 0, options = {}) {
+      async matchAll(request2 = void 0, options = {}) {
         webidl.brandCheck(this, webidl.is.Cache);
         const prefix = "Cache.matchAll";
-        if (request !== void 0) request = webidl.converters.RequestInfo(request);
+        if (request2 !== void 0) request2 = webidl.converters.RequestInfo(request2);
         options = webidl.converters.CacheQueryOptions(options, prefix, "options");
-        return this.#internalMatchAll(request, options);
+        return this.#internalMatchAll(request2, options);
       }
-      async add(request) {
+      async add(request2) {
         webidl.brandCheck(this, webidl.is.Cache);
         const prefix = "Cache.add";
         webidl.argumentLengthCheck(arguments, 1, prefix);
-        request = webidl.converters.RequestInfo(request);
-        const requests2 = [request];
+        request2 = webidl.converters.RequestInfo(request2);
+        const requests2 = [request2];
         const responseArrayPromise = this.addAll(requests2);
         return await responseArrayPromise;
       }
@@ -26774,19 +28616,19 @@ var require_cache3 = __commonJS({
         webidl.argumentLengthCheck(arguments, 1, prefix);
         const responsePromises = [];
         const requestList = [];
-        for (let request of requests2) {
-          if (request === void 0) {
+        for (let request2 of requests2) {
+          if (request2 === void 0) {
             throw webidl.errors.conversionFailed({
               prefix,
               argument: "Argument 1",
               types: ["undefined is not allowed"]
             });
           }
-          request = webidl.converters.RequestInfo(request);
-          if (typeof request === "string") {
+          request2 = webidl.converters.RequestInfo(request2);
+          if (typeof request2 === "string") {
             continue;
           }
-          const r = getRequestState(request);
+          const r = getRequestState(request2);
           if (!urlIsHttpHttpsScheme(r.url) || r.method !== "GET") {
             throw webidl.errors.exception({
               header: prefix,
@@ -26795,8 +28637,8 @@ var require_cache3 = __commonJS({
           }
         }
         const fetchControllers = [];
-        for (const request of requests2) {
-          const r = getRequestState(new Request2(request));
+        for (const request2 of requests2) {
+          const r = getRequestState(new Request2(request2));
           if (!urlIsHttpHttpsScheme(r.url)) {
             throw webidl.errors.exception({
               header: prefix,
@@ -26876,17 +28718,17 @@ var require_cache3 = __commonJS({
         });
         return cacheJobPromise.promise;
       }
-      async put(request, response) {
+      async put(request2, response) {
         webidl.brandCheck(this, webidl.is.Cache);
         const prefix = "Cache.put";
         webidl.argumentLengthCheck(arguments, 2, prefix);
-        request = webidl.converters.RequestInfo(request);
+        request2 = webidl.converters.RequestInfo(request2);
         response = webidl.converters.Response(response, prefix, "response");
         let innerRequest = null;
-        if (webidl.is.Request(request)) {
-          innerRequest = getRequestState(request);
+        if (webidl.is.Request(request2)) {
+          innerRequest = getRequestState(request2);
         } else {
-          innerRequest = getRequestState(new Request2(request));
+          innerRequest = getRequestState(new Request2(request2));
         }
         if (!urlIsHttpHttpsScheme(innerRequest.url) || innerRequest.method !== "GET") {
           throw webidl.errors.exception({
@@ -26957,21 +28799,21 @@ var require_cache3 = __commonJS({
         });
         return cacheJobPromise.promise;
       }
-      async delete(request, options = {}) {
+      async delete(request2, options = {}) {
         webidl.brandCheck(this, webidl.is.Cache);
         const prefix = "Cache.delete";
         webidl.argumentLengthCheck(arguments, 1, prefix);
-        request = webidl.converters.RequestInfo(request);
+        request2 = webidl.converters.RequestInfo(request2);
         options = webidl.converters.CacheQueryOptions(options, prefix, "options");
         let r = null;
-        if (webidl.is.Request(request)) {
-          r = getRequestState(request);
+        if (webidl.is.Request(request2)) {
+          r = getRequestState(request2);
           if (r.method !== "GET" && !options.ignoreMethod) {
             return false;
           }
         } else {
-          assert(typeof request === "string");
-          r = getRequestState(new Request2(request));
+          assert(typeof request2 === "string");
+          r = getRequestState(new Request2(request2));
         }
         const operations = [];
         const operation = {
@@ -27003,25 +28845,25 @@ var require_cache3 = __commonJS({
        * @param {import('../../../types/cache').CacheQueryOptions} options
        * @returns {Promise<readonly Request[]>}
        */
-      async keys(request = void 0, options = {}) {
+      async keys(request2 = void 0, options = {}) {
         webidl.brandCheck(this, webidl.is.Cache);
         const prefix = "Cache.keys";
-        if (request !== void 0) request = webidl.converters.RequestInfo(request);
+        if (request2 !== void 0) request2 = webidl.converters.RequestInfo(request2);
         options = webidl.converters.CacheQueryOptions(options, prefix, "options");
         let r = null;
-        if (request !== void 0) {
-          if (webidl.is.Request(request)) {
-            r = getRequestState(request);
+        if (request2 !== void 0) {
+          if (webidl.is.Request(request2)) {
+            r = getRequestState(request2);
             if (r.method !== "GET" && !options.ignoreMethod) {
               return [];
             }
-          } else if (typeof request === "string") {
-            r = getRequestState(new Request2(request));
+          } else if (typeof request2 === "string") {
+            r = getRequestState(new Request2(request2));
           }
         }
         const promise = Promise.withResolvers();
         const requests2 = [];
-        if (request === void 0) {
+        if (request2 === void 0) {
           for (const requestResponse of this.#relevantRequestResponseList) {
             requests2.push(requestResponse[0]);
           }
@@ -27033,9 +28875,9 @@ var require_cache3 = __commonJS({
         }
         queueMicrotask(() => {
           const requestList = [];
-          for (const request2 of requests2) {
+          for (const request3 of requests2) {
             const requestObject = fromInnerRequest(
-              request2,
+              request3,
               void 0,
               new AbortController().signal,
               "immutable"
@@ -27052,8 +28894,8 @@ var require_cache3 = __commonJS({
        * @returns {requestResponseList}
        */
       #batchCacheOperations(operations) {
-        const cache4 = this.#relevantRequestResponseList;
-        const backupCache = [...cache4];
+        const cache5 = this.#relevantRequestResponseList;
+        const backupCache = [...cache5];
         const addedItems = [];
         const resultList = [];
         try {
@@ -27080,9 +28922,9 @@ var require_cache3 = __commonJS({
                 return [];
               }
               for (const requestResponse of requestResponses) {
-                const idx = cache4.indexOf(requestResponse);
+                const idx = cache5.indexOf(requestResponse);
                 assert(idx !== -1);
-                cache4.splice(idx, 1);
+                cache5.splice(idx, 1);
               }
             } else if (operation.type === "put") {
               if (operation.response == null) {
@@ -27112,11 +28954,11 @@ var require_cache3 = __commonJS({
               }
               requestResponses = this.#queryCache(operation.request);
               for (const requestResponse of requestResponses) {
-                const idx = cache4.indexOf(requestResponse);
+                const idx = cache5.indexOf(requestResponse);
                 assert(idx !== -1);
-                cache4.splice(idx, 1);
+                cache5.splice(idx, 1);
               }
-              cache4.push([operation.request, operation.response]);
+              cache5.push([operation.request, operation.response]);
               addedItems.push([operation.request, operation.response]);
             }
             resultList.push([operation.request, operation.response]);
@@ -27154,9 +28996,9 @@ var require_cache3 = __commonJS({
        * @param {import('../../../types/cache').CacheQueryOptions | undefined} options
        * @returns {boolean}
        */
-      #requestMatchesCachedItem(requestQuery, request, response = null, options) {
+      #requestMatchesCachedItem(requestQuery, request2, response = null, options) {
         const queryURL = new URL(requestQuery.url);
-        const cachedURL = new URL(request.url);
+        const cachedURL = new URL(request2.url);
         if (options?.ignoreSearch) {
           cachedURL.search = "";
           queryURL.search = "";
@@ -27172,7 +29014,7 @@ var require_cache3 = __commonJS({
           if (fieldValue === "*") {
             return false;
           }
-          const requestValue = request.headersList.get(fieldValue);
+          const requestValue = request2.headersList.get(fieldValue);
           const queryValue = requestQuery.headersList.get(fieldValue);
           if (requestValue !== queryValue) {
             return false;
@@ -27180,20 +29022,20 @@ var require_cache3 = __commonJS({
         }
         return true;
       }
-      #internalMatchAll(request, options, maxResponses = Infinity) {
+      #internalMatchAll(request2, options, maxResponses = Infinity) {
         let r = null;
-        if (request !== void 0) {
-          if (webidl.is.Request(request)) {
-            r = getRequestState(request);
+        if (request2 !== void 0) {
+          if (webidl.is.Request(request2)) {
+            r = getRequestState(request2);
             if (r.method !== "GET" && !options.ignoreMethod) {
               return [];
             }
-          } else if (typeof request === "string") {
-            r = getRequestState(new Request2(request));
+          } else if (typeof request2 === "string") {
+            r = getRequestState(new Request2(request2));
           }
         }
         const responses = [];
-        if (request === void 0) {
+        if (request2 === void 0) {
           for (const requestResponse of this.#relevantRequestResponseList) {
             responses.push(requestResponse[1]);
           }
@@ -27290,21 +29132,21 @@ var require_cachestorage = __commonJS({
         }
         webidl.util.markAsUncloneable(this);
       }
-      async match(request, options = {}) {
+      async match(request2, options = {}) {
         webidl.brandCheck(this, webidl.is.CacheStorage);
         webidl.argumentLengthCheck(arguments, 1, "CacheStorage.match");
-        request = webidl.converters.RequestInfo(request);
+        request2 = webidl.converters.RequestInfo(request2);
         options = webidl.converters.MultiCacheQueryOptions(options);
         if (options.cacheName != null) {
           if (this.#caches.has(options.cacheName)) {
             const cacheList = this.#caches.get(options.cacheName);
-            const cache4 = new Cache(kConstruct, cacheList);
-            return await cache4.match(request, options);
+            const cache5 = new Cache(kConstruct, cacheList);
+            return await cache5.match(request2, options);
           }
         } else {
           for (const cacheList of this.#caches.values()) {
-            const cache4 = new Cache(kConstruct, cacheList);
-            const response = await cache4.match(request, options);
+            const cache5 = new Cache(kConstruct, cacheList);
+            const response = await cache5.match(request2, options);
             if (response !== void 0) {
               return response;
             }
@@ -27334,12 +29176,12 @@ var require_cachestorage = __commonJS({
         webidl.argumentLengthCheck(arguments, 1, prefix);
         cacheName = webidl.converters.DOMString(cacheName, prefix, "cacheName");
         if (this.#caches.has(cacheName)) {
-          const cache5 = this.#caches.get(cacheName);
-          return new Cache(kConstruct, cache5);
+          const cache6 = this.#caches.get(cacheName);
+          return new Cache(kConstruct, cache6);
         }
-        const cache4 = [];
-        this.#caches.set(cacheName, cache4);
-        return new Cache(kConstruct, cache4);
+        const cache5 = [];
+        this.#caches.set(cacheName, cache5);
+        return new Cache(kConstruct, cache5);
       }
       /**
        * @see https://w3c.github.io/ServiceWorker/#cache-storage-delete
@@ -28527,7 +30369,7 @@ var require_connection = __commonJS({
     function establishWebSocketConnection(url, protocols, client, handler, options) {
       const requestURL = url;
       requestURL.protocol = url.protocol === "ws:" ? "http:" : "https:";
-      const request = makeRequest({
+      const request2 = makeRequest({
         urlList: [requestURL],
         client,
         serviceWorkers: "none",
@@ -28540,18 +30382,18 @@ var require_connection = __commonJS({
       });
       if (options.headers) {
         const headersList = getHeadersList(new Headers2(options.headers));
-        request.headersList = headersList;
+        request2.headersList = headersList;
       }
       const keyValue = crypto2.randomBytes(16).toString("base64");
-      request.headersList.append("sec-websocket-key", keyValue, true);
-      request.headersList.append("sec-websocket-version", "13", true);
+      request2.headersList.append("sec-websocket-key", keyValue, true);
+      request2.headersList.append("sec-websocket-version", "13", true);
       for (const protocol of protocols) {
-        request.headersList.append("sec-websocket-protocol", protocol, true);
+        request2.headersList.append("sec-websocket-protocol", protocol, true);
       }
       const permessageDeflate = "permessage-deflate; client_max_window_bits";
-      request.headersList.append("sec-websocket-extensions", permessageDeflate, true);
+      request2.headersList.append("sec-websocket-extensions", permessageDeflate, true);
       const controller = fetching({
-        request,
+        request: request2,
         useParallelQueue: true,
         dispatcher: options.dispatcher,
         processResponse(response) {
@@ -28600,7 +30442,7 @@ var require_connection = __commonJS({
           }
           const secProtocol = response.headersList.get("Sec-WebSocket-Protocol");
           if (secProtocol !== null) {
-            const requestProtocols = getDecodeSplit("sec-websocket-protocol", request.headersList);
+            const requestProtocols = getDecodeSplit("sec-websocket-protocol", request2.headersList);
             if (requestProtocols === null || !requestProtocols.includes(secProtocol)) {
               failHandshake(handler, response, 1002, "Protocol was not set in the opening handshake.");
               return;
@@ -29752,9 +31594,9 @@ var require_websocketerror = __commonJS({
     var WebSocketError = class _WebSocketError extends createInheritableDOMException() {
       #closeCode;
       #reason;
-      constructor(message = "", init = void 0) {
-        message = webidl.converters.DOMString(message, "WebSocketError", "message");
-        super(message, "WebSocketError");
+      constructor(message2 = "", init = void 0) {
+        message2 = webidl.converters.DOMString(message2, "WebSocketError", "message");
+        super(message2, "WebSocketError");
         if (init === kConstruct) {
           return;
         } else if (init !== null) {
@@ -29776,8 +31618,8 @@ var require_websocketerror = __commonJS({
         return this.#reason;
       }
       static {
-        createUnvalidatedWebSocketError = (message, code, reason) => {
-          const error = new _WebSocketError(message, kConstruct);
+        createUnvalidatedWebSocketError = (message2, code, reason) => {
+          const error = new _WebSocketError(message2, kConstruct);
           error.#closeCode = code;
           error.#reason = reason;
           return error;
@@ -30653,12 +32495,12 @@ var require_eventsource = __commonJS({
           corsAttributeState = USE_CREDENTIALS;
           this.#withCredentials = true;
         }
-        const request = createPotentialCORSRequest(urlRecord, "", corsAttributeState);
-        request.client = environmentSettingsObject.settingsObject;
-        request.headersList.set("Accept", "text/event-stream");
-        request.cache = "no-store";
-        request.initiator = "other";
-        this.#request = request;
+        const request2 = createPotentialCORSRequest(urlRecord, "", corsAttributeState);
+        request2.client = environmentSettingsObject.settingsObject;
+        request2.headersList.set("Accept", "text/event-stream");
+        request2.cache = "no-store";
+        request2.initiator = "other";
+        this.#request = request2;
         this.#connect();
       }
       /**
@@ -30691,10 +32533,10 @@ var require_eventsource = __commonJS({
       #connect() {
         if (this.#readyState === CLOSED) return;
         this.#readyState = CONNECTING;
-        const request = cloneRequest(this.#request);
-        request.urlList = [...this.#request.urlList];
+        const request2 = cloneRequest(this.#request);
+        request2.urlList = [...this.#request.urlList];
         const fetchParams = {
-          request,
+          request: request2,
           dispatcher: this.#dispatcher
         };
         const processEventSourceEndOfBody = (response) => {
@@ -31104,8 +32946,8 @@ ${captureLines}` : capture.stack;
 });
 
 // vendor/channel-pack/src/index.ts
-import { credentialRef as credentialRef14 } from "@deepseek-ai/dsh-credentials";
-import { LlmError as LlmError21 } from "@deepseek-ai/dsh-llm";
+import { credentialRef as credentialRef15 } from "@deepseek-ai/dsh-credentials";
+import { LlmError as LlmError22 } from "@deepseek-ai/dsh-llm";
 import Schema2 from "@deepseek-ai/schemastery";
 
 // vendor/channel-pack/src/model-queue.ts
@@ -31127,18 +32969,14 @@ function retryAfterMsFromResponse(headers, nowMs = Date.now()) {
   if (headers === null || headers === void 0) return void 0;
   return parseRetryAfterMs(headers.get("retry-after"), nowMs);
 }
-function retryAfterMsFromRecord(headers, nowMs = Date.now()) {
-  if (headers === void 0) return void 0;
-  return parseRetryAfterMs(headers["retry-after"] ?? headers["Retry-After"], nowMs);
-}
 
 // vendor/channel-pack/src/model-queue.ts
 var QUEUE_BUSINESS_CODE = "10605";
 var ModelQueuedError = class extends LlmError {
   queueInfo;
   retryAfterMs;
-  constructor(message, options) {
-    super(message, "QUEUE");
+  constructor(message2, options) {
+    super(message2, "QUEUE");
     this.name = "ModelQueuedError";
     this.queueInfo = options.queueInfo;
     this.retryAfterMs = options.retryAfterMs;
@@ -31232,10 +33070,10 @@ function throwIfModelQueued(body, headers) {
   const declared = queueNodes(body).find((node) => node.isQueued === true || [node.code, node.type].some((value) => typeof value === "string" && ["queued", "model_queued"].includes(value.toLowerCase())));
   if (declared === void 0) return;
   const info = parseQueueError(body) ?? parseQueueError({ ...declared, isQueued: true }) ?? { isQueued: true };
-  const delay = queueDelayMs(info) ?? retryAfterMsFromResponse(headers);
+  const delay2 = queueDelayMs(info) ?? retryAfterMsFromResponse(headers);
   throw new ModelQueuedError("\u6A21\u578B\u6392\u961F\u4E2D", {
     queueInfo: { ...info },
-    ...delay === void 0 ? {} : { retryAfterMs: Math.min(delay, QUEUE_MAX_DELAY_MS) }
+    ...delay2 === void 0 ? {} : { retryAfterMs: Math.min(delay2, QUEUE_MAX_DELAY_MS) }
   });
 }
 async function checkQueuedResponse(response) {
@@ -31243,7 +33081,7 @@ async function checkQueuedResponse(response) {
     const body = await response.clone().text().catch(() => void 0);
     if (body !== void 0) throwIfModelQueued(body, response.headers);
   } else if (response.body !== null && response.headers.get("content-type")?.includes("application/json")) {
-    const decoder = new TextDecoder();
+    const decoder2 = new TextDecoder();
     let prefix = "";
     const reader = response.body.getReader();
     let cancelling;
@@ -31262,7 +33100,7 @@ async function checkQueuedResponse(response) {
             return;
           }
           if (prefix !== void 0) {
-            prefix += decoder.decode(chunk, { stream: true });
+            prefix += decoder2.decode(chunk, { stream: true });
             if (prefix.length > 65536 || prefix.trimStart().length > 0 && !prefix.trimStart().startsWith("{")) {
               prefix = void 0;
             } else {
@@ -31303,271 +33141,6 @@ function queueDelayMs(info) {
 import { AsyncLocalStorage } from "node:async_hooks";
 import { LlmError as LlmError2 } from "@deepseek-ai/dsh-llm";
 
-// vendor/channel-pack/src/opencode-auth.ts
-import { randomBytes as randomBytes2 } from "node:crypto";
-
-// vendor/channel-pack/src/opencode-product.ts
-var OPENCODE = {
-  id: "opencode",
-  // ⚠️ 必须与客户端 `PROVIDERS` 里的 label 逐字一致（rail 宽度算式依赖它，
-  // 且 `opencode-client-panel.spec.ts` 有跨文件一致性断言）。
-  displayName: "OpenCode",
-  // 免费模型的新入口统一挂在 /inference/v1；/zen/v1 对匿名免费模型
-  // 会返回 FreeTierError。这里保留 v1 后缀拆分，便于复用下方路径字段。
-  baseUrl: "https://opencode.ai/inference",
-  chatPath: "/v1/chat/completions",
-  modelsPath: "/v1/models",
-  // ⚠️ 与本仓库其余 provider 的流式超时常量同档（保守值）。
-  chatHeaderTimeoutMs: 6e4,
-  chatChunkTimeoutMs: 12e4,
-  // ⚠️ 匿名凭证是**字面量** `public`：opencode 官方 CLI 在没有 key 时自己就用它
-  // （其 provider.ts 的 opencode 分支：`options: ok ? {} : { apiKey: 'public' }`）。
-  anonymousKey: "public",
-  // ⚠️ 兜底 UA。**v2 形状**（`opencode/<channel>/<version>/<client>`，major ≥ 2）：
-  // 旧的 `opencode/1.18.22` 自 2026-10-14 起被上游按名字拒掉（403 FreeTierError）。
-  // 接线层会用真机 `opencode --version` 的结果改写成同形状（`opencode.ts` 的
-  // `opencodeUserAgentForVersion`）。
-  defaultUserAgent: "opencode/latest/2.0.26/cli",
-  /**
-   * 模型能力元数据源（**远端**，能力的主来源）。
-   *
-   * ⚠️ 不是 `/zen/v1/models` —— 实测它只返回 `id`/`object`/`created`/
-   * `owned_by` 四个字段，**不含任何能力信息**（85 条全如此）。
-   * 能力在 **models.dev** 的 `opencode` 条目里，官方 CLI 自己就用它
-   * （`packages/core/src/models-dev.ts`）。见 `opencode-capability.ts`。
-   */
-  modelsDevUrl: "https://models.dev/api.json",
-  /** 能力表缓存 TTL（与官方 CLI 的 60 分钟同档）。 */
-  modelsDevTtlMs: 60 * 60 * 1e3
-};
-var OPENCODE_MODELS_DEV_URL = OPENCODE.modelsDevUrl;
-var OPENCODE_MODELS_DEV_TTL_MS = OPENCODE.modelsDevTtlMs;
-var OPENCODE_FALLBACK_MODELS = [
-  // ── 匿名可用（chat 端点，无需 key）──
-  { id: "big-pickle", name: "Big Pickle", isFree: true, contextWindow: 262144 },
-  { id: "space-bunny-free", name: "Space Bunny Free", isFree: true, contextWindow: 262144 },
-  { id: "longcat-2.5-preview-free", name: "LongCat 2.5 Preview Free", isFree: true, contextWindow: 262144 },
-  { id: "mimo-v2.6-flash-free", name: "MiMo-V2.6-Flash Free", isFree: true, contextWindow: 262144 },
-  { id: "mimo-v2.5-free", name: "MiMo-V2.5 Free", isFree: true, contextWindow: 262144 },
-  { id: "deepseek-v4.1-flash-free", name: "DeepSeek V4.1 Flash Free", isFree: true, contextWindow: 2e5 },
-  { id: "glm-5.3-flash-free", name: "GLM 5.3 Flash Free", isFree: true, contextWindow: 2e5 },
-  // ⚠️ 这两个官方 docs 标注走 `/v1/models/{id}`（Gemini 风格），但**实测
-  // chat 端点也通** ⇒ 按 chat 处理。**以实测为准，不以 docs 为准。**
-  { id: "nemotron-3-ultra-free", name: "Nemotron 3 Ultra Free", isFree: true, contextWindow: 262144 },
-  { id: "nemotron-3.5-lightning-free", name: "Nemotron 3.5 Lightning Free", isFree: true, contextWindow: 262144 },
-  // ── 需付费 key（chat 端点；实测匿名为 401）──
-  { id: "deepseek-v4-flash", name: "DeepSeek V4 Flash", isFree: false, contextWindow: 262144 },
-  { id: "deepseek-v4.1-flash", name: "DeepSeek V4.1 Flash", isFree: false, contextWindow: 262144 },
-  { id: "glm-5.2", name: "GLM 5.2", isFree: false, contextWindow: 262144 },
-  { id: "kimi-k2.5", name: "Kimi K2.5", isFree: false, contextWindow: 262144 },
-  { id: "minimax-m2.7", name: "minimax M2.7", isFree: false, contextWindow: 262144 },
-  { id: "minimax-m3", name: "minimax M3", isFree: false, contextWindow: 262144 },
-  { id: "qwen3.8-max", name: "Qwen3.8 Max", isFree: false, contextWindow: 262144 }
-];
-var FREE_IDS = new Set(OPENCODE_FALLBACK_MODELS.filter((m) => m.isFree).map((m) => m.id));
-var REACHABLE_IDS = new Set(OPENCODE_FALLBACK_MODELS.map((m) => m.id));
-function isFreeOpencodeModel(id) {
-  return FREE_IDS.has(id);
-}
-function isReachableOpencodeModel(id) {
-  return REACHABLE_IDS.has(id);
-}
-function readableDetail(body) {
-  const text = body.trim();
-  if (text === "") return "\uFF08\u4E0A\u6E38\u672A\u8FD4\u56DE\u9519\u8BEF\u8BE6\u60C5\uFF09";
-  try {
-    const data = JSON.parse(text);
-    const nested = typeof data.error === "object" && data.error !== null ? data.error.message : data.error;
-    const parts = [data.message, nested, data.msg].filter((v) => typeof v === "string" && v.length > 0);
-    if (parts.length > 0) return parts.join(" ");
-  } catch {
-  }
-  return text.length > 500 ? `${text.slice(0, 500)}\u2026` : text;
-}
-function classifyOpencodeError(status, body, headers) {
-  const retryAfterMs = retryAfterMsFromRecord(headers);
-  const detail = readableDetail(body);
-  const lower = body.toLowerCase();
-  if (body.includes("FreeUsageLimitError")) {
-    return { kind: "free_usage_limit", ...retryAfterMs === void 0 ? {} : { retryAfterMs }, detail };
-  }
-  if (body.includes("GoUsageLimitError")) {
-    return { kind: "go_usage_limit", ...retryAfterMs === void 0 ? {} : { retryAfterMs }, detail };
-  }
-  if (body.includes("FreeTierError")) {
-    return { kind: "free_tier", detail };
-  }
-  if (status === 429 || lower.includes("too many requests") || lower.includes("rate limit")) {
-    return { kind: "rate_limit", ...retryAfterMs === void 0 ? {} : { retryAfterMs }, detail };
-  }
-  if (status === 0 || lower.includes("fetch failed") || lower.includes("terminated") || lower.includes("econnreset") || lower.includes("socket hang up") || lower.includes("getaddrinfo") || lower.includes("econnrefused")) {
-    return { kind: "transport", detail };
-  }
-  if (status === 402 || lower.includes("insufficient account funds") || lower.includes("insufficient funds") || lower.includes("insufficient balance")) {
-    return { kind: "quota", detail };
-  }
-  if (status === 401 || status === 403) return { kind: "auth", detail };
-  if (status >= 500) return { kind: "server", detail };
-  return { kind: "auth", detail };
-}
-
-// vendor/channel-pack/src/opencode.ts
-import { createHash, randomBytes } from "node:crypto";
-var BASE62 = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
-var SESSION_TAIL_LENGTH = 26;
-var SESSION_RANDOM_LENGTH = SESSION_TAIL_LENGTH - 12;
-function randomBase62(length) {
-  const bytes = randomBytes(length);
-  let out = "";
-  for (let i = 0; i < length; i++) out += BASE62[bytes[i] % BASE62.length];
-  return out;
-}
-function deriveProjectId(identity, generation) {
-  const inner = createHash("sha256").update(`${identity} ${generation}`).digest("hex");
-  return createHash("sha1").update(`git-remote:opencode/${inner}`).digest("hex");
-}
-function deriveSessionId() {
-  const timestamp = Date.now();
-  if (timestamp !== lastSessionStamp) {
-    lastSessionStamp = timestamp;
-    sessionSequence = 0;
-  }
-  sessionSequence += 1;
-  const value = ~(BigInt(timestamp) * 0x1000n + BigInt(sessionSequence));
-  let hex = "";
-  for (let i = 0; i < 6; i += 1) {
-    hex += Number(value >> BigInt(40 - 8 * i) & 0xffn).toString(16).padStart(2, "0");
-  }
-  return `ses_${hex}${randomBase62(SESSION_RANDOM_LENGTH)}`;
-}
-var lastSessionStamp = 0;
-var sessionSequence = 0;
-var OPENCODE_V2_UA = /^opencode\/[a-z0-9-]+\/(\d+)\.\d+\.\d+\/[a-z0-9-]+$/i;
-function opencodeUserAgent(override) {
-  const value = override?.trim();
-  if (value !== void 0 && value.length > 0 && OPENCODE_V2_UA.test(value)) return value;
-  return OPENCODE.defaultUserAgent;
-}
-function opencodeUserAgentForVersion(version) {
-  const value = version?.trim();
-  if (value === void 0 || !/^\d+\.\d+\.\d+$/.test(value)) return void 0;
-  const [major] = value.split(".");
-  if (Number(major) < 2) return void 0;
-  return `opencode/latest/${value}/cli`;
-}
-function opencodeHeaders(fingerprint, sessionId, userAgent) {
-  return {
-    "x-opencode-project": fingerprint.projectId,
-    "x-opencode-session": sessionId,
-    // v2：这四个头同值，缺一即 403。
-    "x-opencode-session-id": sessionId,
-    "x-session-affinity": sessionId,
-    "x-session-id": sessionId,
-    "x-opencode-client": "cli",
-    "user-agent": userAgent
-  };
-}
-function maskLabel(url) {
-  return url.replace(/^(\w+:\/\/[^:@/]+):[^@/]*@/, "$1:***@");
-}
-function authorityOf(raw) {
-  const afterScheme = raw.replace(/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//, "");
-  const cut = afterScheme.search(/[/?#]/);
-  return cut === -1 ? afterScheme : afterScheme.slice(0, cut);
-}
-function hasExplicitPort(authority) {
-  const hostPart = authority.includes("@") ? authority.slice(authority.lastIndexOf("@") + 1) : authority;
-  return /:\d+$/.test(hostPart);
-}
-function normalizeProxy(input) {
-  const raw = input.trim();
-  if (raw.length === 0) return { ok: false, reason: "\u4EE3\u7406\u5730\u5740\u4E3A\u7A7A\uFF08\u5982\u9700\u6E05\u9664\uFF0C\u8BF7\u70B9\u300C\u6E05\u9664\u4EE3\u7406\u300D\uFF09" };
-  const withScheme = /^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(raw) ? raw : `http://${raw}`;
-  const url = withScheme.replace(/^socks5h:\/\//, "socks5://");
-  let parsed;
-  try {
-    parsed = new URL(url);
-  } catch {
-    return { ok: false, reason: "\u65E0\u6CD5\u89E3\u6790\u4E3A URL\uFF08\u5F62\u5982 http://host:port\uFF09" };
-  }
-  const kind = parsed.protocol === "http:" || parsed.protocol === "https:" ? "http" : parsed.protocol === "socks5:" ? "socks5" : void 0;
-  if (kind === void 0) {
-    return { ok: false, reason: `\u4E0D\u652F\u6301\u7684\u534F\u8BAE ${parsed.protocol.replace(":", "")}\uFF08\u4EC5\u652F\u6301 http/https/socks5\uFF09` };
-  }
-  if (parsed.hostname.length === 0) return { ok: false, reason: "\u7F3A\u5C11\u4E3B\u673A\u540D" };
-  if (!hasExplicitPort(authorityOf(raw))) return { ok: false, reason: "\u7F3A\u5C11\u7AEF\u53E3\uFF08\u5982 http://127.0.0.1:7897\uFF09" };
-  const scheme = kind === "socks5" ? "socks5" : parsed.protocol.replace(":", "");
-  const auth = parsed.username.length > 0 ? `${parsed.username}${parsed.password.length > 0 ? `:${parsed.password}` : ""}@` : "";
-  const rawHostPort = authorityOf(raw);
-  const hostOnly = auth.length > 0 ? rawHostPort.slice(rawHostPort.lastIndexOf("@") + 1) : rawHostPort;
-  const portMatch = /:(\d+)$/.exec(hostOnly);
-  const port = portMatch?.[1] ?? parsed.port;
-  const normalized = `${scheme}://${auth}${parsed.hostname}:${port}`;
-  return { ok: true, proxy: { kind, url: normalized, label: maskLabel(normalized) } };
-}
-
-// vendor/channel-pack/src/opencode-auth.ts
-function pickSlot(slots, modelId, excluded) {
-  for (const slot2 of slots) {
-    if (excluded.has(slot2.id)) continue;
-    if (slot2.kind === "anonymous" && !isFreeOpencodeModel(modelId)) continue;
-    return slot2;
-  }
-  return void 0;
-}
-function newAccountFingerprint(apiKey) {
-  return { projectId: deriveProjectId(apiKey, 0), generation: 0 };
-}
-function nextFingerprintGeneration(current) {
-  const generation = Number.isSafeInteger(current.generation) && current.generation >= 0 ? current.generation + 1 : 1;
-  return { projectId: deriveProjectId(current.projectId, generation), generation };
-}
-function listIdentitySlots(entries, userAgent) {
-  const slots = [];
-  for (const entry of entries) {
-    if (!entry.enabled) continue;
-    const normalized = entry.proxy === void 0 || entry.proxy.trim().length === 0 ? void 0 : normalizeProxy(entry.proxy);
-    const anonymous = isAnonymousCredential(entry.apiKey);
-    const identity = anonymous ? entry.id : entry.apiKey;
-    slots.push({
-      id: entry.id,
-      kind: anonymous ? "anonymous" : "account",
-      apiKey: entry.apiKey,
-      proxy: normalized !== void 0 && normalized.ok ? normalized.proxy : void 0,
-      fingerprint: entry.fingerprint ?? { projectId: deriveProjectId(identity, 0), generation: 0 },
-      userAgent
-    });
-  }
-  return slots;
-}
-function isAnonymousCredential(apiKey) {
-  return apiKey === OPENCODE.anonymousKey;
-}
-async function ensureDefaultAnonymousSlot(addEntry, writeCredential, listEntries, alreadyHasAnonymous) {
-  try {
-    if (alreadyHasAnonymous()) return "";
-    const id = `${OPENCODE.id}-anon-${randomBytes2(3).toString("hex")}`;
-    const refName = `OPENCODE_ANON_${randomBytes2(4).toString("hex").toUpperCase()}`;
-    await writeCredential(refName, JSON.stringify({
-      api_key: OPENCODE.anonymousKey,
-      nickname: "\u533F\u540D\u901A\u9053"
-    }));
-    await addEntry({
-      id,
-      provider: OPENCODE.id,
-      nickname: "\u533F\u540D\u901A\u9053",
-      enabled: true,
-      credentialRef: refName,
-      // 匿名通道没有凭据可续期 ⇒ 不能标 true（那是不实承诺，UI 会显示「可自动续期」）。
-      refreshable: false,
-      createdAt: Date.now()
-    });
-    return id;
-  } catch {
-    return "";
-  }
-}
-
 // vendor/channel-pack/src/token-ledger.ts
 var TOKEN_LEDGER_LIMIT = 500;
 var ledger = [];
@@ -31602,8 +33175,8 @@ function readTokenLedgerDayMap() {
 function utc8DayKey(ts) {
   const shifted = new Date(ts + 8 * 60 * 60 * 1e3);
   const month = String(shifted.getUTCMonth() + 1).padStart(2, "0");
-  const day = String(shifted.getUTCDate()).padStart(2, "0");
-  return `${shifted.getUTCFullYear()}-${month}-${day}`;
+  const day2 = String(shifted.getUTCDate()).padStart(2, "0");
+  return `${shifted.getUTCFullYear()}-${month}-${day2}`;
 }
 function clampCount(value) {
   const n = Number(value);
@@ -31769,11 +33342,11 @@ function dayBucketKeyOf(key) {
   return `${key.channel}|${esc(key.provider)}|${esc(key.accountId)}|${esc(key.model)}`;
 }
 function mergeDayEntry(days, entry) {
-  const day = utc8DayKey(entry.ts);
-  let buckets = days.get(day);
+  const day2 = utc8DayKey(entry.ts);
+  let buckets = days.get(day2);
   if (buckets === void 0) {
     buckets = /* @__PURE__ */ new Map();
-    days.set(day, buckets);
+    days.set(day2, buckets);
   }
   const key = dayBucketKeyOf({
     channel: entry.channel,
@@ -31832,10 +33405,10 @@ function readTokenLedgerHistory(days, options = {}) {
   const grandTotals = emptyTotals();
   const historyDays = [];
   const dayKeys = [...days.keys()].sort((a, b) => b.localeCompare(a));
-  for (const day of dayKeys) {
-    if (day > todayKey) continue;
-    if (cutoffKey !== void 0 && day < cutoffKey) continue;
-    const buckets = days.get(day);
+  for (const day2 of dayKeys) {
+    if (day2 > todayKey) continue;
+    if (cutoffKey !== void 0 && day2 < cutoffKey) continue;
+    const buckets = days.get(day2);
     if (buckets === void 0 || buckets.size === 0) continue;
     const dayTotals = emptyTotals();
     const channelMap = /* @__PURE__ */ new Map();
@@ -31888,7 +33461,7 @@ function readTokenLedgerHistory(days, options = {}) {
       return { channel, providers: providerRows, totals: finalizeAverages(channelTotals) };
     });
     accumulateBucket(grandTotals, dayTotals);
-    historyDays.push({ day, channels, totals: finalizeAverages(dayTotals) });
+    historyDays.push({ day: day2, channels, totals: finalizeAverages(dayTotals) });
   }
   return { days: historyDays, totals: finalizeAverages(grandTotals) };
 }
@@ -31901,12 +33474,6 @@ var TOKEN_LEDGER_HISTORY_MAX_DAYS = 90;
 
 // vendor/channel-pack/src/queue-rotation.ts
 var requests = new AsyncLocalStorage();
-function reportQueueSlot(slot2) {
-  const request = requests.getStore();
-  if (request?.provider !== "opencode") return;
-  request.slot = slot2;
-  request.tried.add(slot2.id);
-}
 function wait(ms, signal) {
   signal?.throwIfAborted();
   return new Promise((resolve2, reject) => {
@@ -31925,14 +33492,14 @@ function wait(ms, signal) {
 }
 function withQueueAccountRotation(provider, options, create, timing = {}) {
   const now = timing.now ?? Date.now;
-  const sleep4 = timing.sleep ?? wait;
+  const sleep5 = timing.sleep ?? wait;
   const active = () => {
-    const request = requests.getStore();
-    return request?.owner === options ? request : void 0;
+    const request2 = requests.getStore();
+    return request2?.owner === options ? request2 : void 0;
   };
-  const remember = (request, account) => {
-    request.account = account;
-    request.tried.add(account.entry.id);
+  const remember = (request2, account) => {
+    request2.account = account;
+    request2.tried.add(account.entry.id);
     reportLedgerAccount(provider, account.entry.id);
   };
   const scoped = { ...options };
@@ -31942,11 +33509,11 @@ function withQueueAccountRotation(provider, options, create, timing = {}) {
       get(target, prop) {
         if (prop === "getAvailableAccount") {
           return async (id, model, excluded) => {
-            const request = active();
-            const relevant = request !== void 0 && id === provider && model === request.model;
-            const skipped = relevant ? /* @__PURE__ */ new Set([...request.tried, ...excluded ?? []]) : excluded;
+            const request2 = active();
+            const relevant = request2 !== void 0 && id === provider && model === request2.model;
+            const skipped = relevant ? /* @__PURE__ */ new Set([...request2.tried, ...excluded ?? []]) : excluded;
             const account = await target.getAvailableAccount(id, model, skipped);
-            if (account !== null && relevant) remember(request, account);
+            if (account !== null && relevant) remember(request2, account);
             return account;
           };
         }
@@ -31956,44 +33523,44 @@ function withQueueAccountRotation(provider, options, create, timing = {}) {
     });
     if (options.nextAccount !== void 0) {
       scoped.nextAccount = async (model, tried) => {
-        const request = active();
-        const relevant = request !== void 0 && model === request.model;
-        const next = await options.nextAccount(model, relevant ? /* @__PURE__ */ new Set([...tried, ...request.tried]) : tried);
+        const request2 = active();
+        const relevant = request2 !== void 0 && model === request2.model;
+        const next = await options.nextAccount(model, relevant ? /* @__PURE__ */ new Set([...tried, ...request2.tried]) : tried);
         if (next !== void 0 && relevant) {
           const entry = pool.listAccountsByProvider(provider).find((account) => account.id === next.accountId);
-          if (entry !== void 0) remember(request, { entry, credential: next.credential });
+          if (entry !== void 0) remember(request2, { entry, credential: next.credential });
         }
         return next;
       };
     }
     if (options.resolveCredential !== void 0) {
       scoped.resolveCredential = async (model) => {
-        const request = active();
-        if (request?.account !== void 0) {
-          const others = new Set(pool.listAccountsByProvider(provider).filter((account) => account.id !== request.account.entry.id).map((account) => account.id));
+        const request2 = active();
+        if (request2?.account !== void 0) {
+          const others = new Set(pool.listAccountsByProvider(provider).filter((account) => account.id !== request2.account.entry.id).map((account) => account.id));
           if (options.nextAccount !== void 0) {
-            const next2 = await options.nextAccount(request.model, others) ?? await options.nextAccount(request.model, request.tried);
+            const next2 = await options.nextAccount(request2.model, others) ?? await options.nextAccount(request2.model, request2.tried);
             if (next2 === void 0) {
               throw new LlmError2(`${provider}: \u5F53\u524D\u8D26\u53F7\u4E0D\u53EF\u7528\u6216\u65E0\u6CD5\u786E\u8BA4\u4F59\u989D\uFF0C\u4E14\u6CA1\u6709\u7B26\u5408\u6E20\u9053\u7B56\u7565\u7684\u5907\u7528\u8D26\u53F7`, "QUEUE");
             }
-            const entry = pool.listAccountsByProvider(provider).find((account) => account.id === next2.accountId && account.enabled && !((account.modelRateLimits?.[request.model] ?? 0) > Date.now()));
+            const entry = pool.listAccountsByProvider(provider).find((account) => account.id === next2.accountId && account.enabled && !((account.modelRateLimits?.[request2.model] ?? 0) > Date.now()));
             if (entry === void 0) throw new LlmError2(`${provider}: \u5F53\u524D\u8BF7\u6C42\u7684\u8D26\u53F7\u5DF2\u79FB\u9664\u3001\u505C\u7528\u6216\u53D7\u9650`, "QUEUE");
-            remember(request, { entry, credential: next2.credential });
+            remember(request2, { entry, credential: next2.credential });
             return next2.credential;
           }
-          const next = await pool.getAvailableAccount(provider, request.model, others) ?? await pool.getAvailableAccount(provider, request.model, request.tried);
+          const next = await pool.getAvailableAccount(provider, request2.model, others) ?? await pool.getAvailableAccount(provider, request2.model, request2.tried);
           if (next === null) throw new LlmError2(`${provider}: \u5F53\u524D\u8D26\u53F7\u4E0D\u53EF\u7528\uFF0C\u4E14\u6CA1\u6709\u53EF\u7528\u7684\u5907\u7528\u8D26\u53F7`, "QUEUE");
-          remember(request, next);
+          remember(request2, next);
           return next.credential;
         }
         const credential = await options.resolveCredential(model);
-        if (request !== void 0 && credential !== null && typeof credential === "object") {
+        if (request2 !== void 0 && credential !== null && typeof credential === "object") {
           const field = provider === "zcode" ? "zcode_jwt" : "access_token";
           const token = credential[field];
           if (typeof token === "string" && token.length > 0) {
             const id = await pool.findAccountIdByIdentityField(provider, field, token).catch(() => "");
             const entry = pool.listAccountsByProvider(provider).find((account) => account.id === id && account.enabled);
-            if (entry !== void 0) remember(request, { entry, credential });
+            if (entry !== void 0) remember(request2, { entry, credential });
           }
         }
         return credential;
@@ -32005,29 +33572,20 @@ function withQueueAccountRotation(provider, options, create, timing = {}) {
   }
   if (options.refresh !== void 0) {
     scoped.refresh = async (accountId, reason, signal) => {
-      const request = active();
-      const id = accountId ?? request?.account?.entry.id;
-      if (request !== void 0) {
-        const budget = reason === "auth" ? request.authRefreshes : request.credentialRefreshes;
+      const request2 = active();
+      const id = accountId ?? request2?.account?.entry.id;
+      if (request2 !== void 0) {
+        const budget = reason === "auth" ? request2.authRefreshes : request2.credentialRefreshes;
         if (budget.has(id)) throw new LlmError2(`${provider}: \u5F53\u524D\u8D26\u53F7\u5DF2\u5C1D\u8BD5${reason === "auth" ? "\u8BA4\u8BC1\u7EED\u671F" : "\u51ED\u636E\u5237\u65B0"}\uFF0C\u505C\u6B62\u91CD\u590D\u5237\u65B0`, "AUTH");
         budget.add(id);
       }
       return signal === void 0 ? options.refresh(id, reason) : options.refresh(id, reason, signal);
     };
   }
-  if (options.identitySlots !== void 0) {
-    scoped.identitySlots = async () => {
-      const request = active();
-      const slots = await options.identitySlots(request?.model);
-      if (request?.slot === void 0) return slots;
-      const current = slots.find((slot2) => slot2.id === request.slot.id);
-      return [...current === void 0 ? [] : [current], ...slots.filter((slot2) => !request.tried.has(slot2.id))];
-    };
-  }
   const adapter = create(scoped);
   const stream = async function* (input, open) {
     const { model, signal } = input;
-    const request = { owner: options, provider, model, tried: /* @__PURE__ */ new Set(), credentialRefreshes: /* @__PURE__ */ new Set(), authRefreshes: /* @__PURE__ */ new Set() };
+    const request2 = { owner: options, provider, model, tried: /* @__PURE__ */ new Set(), credentialRefreshes: /* @__PURE__ */ new Set(), authRefreshes: /* @__PURE__ */ new Set() };
     const deadline = now() + 30 * 6e4;
     let attempts = 0, queued = 0, since;
     let delivered = false;
@@ -32037,7 +33595,7 @@ function withQueueAccountRotation(provider, options, create, timing = {}) {
       const iterator = open()[Symbol.asyncIterator]();
       try {
         for (; ; ) {
-          const step = await requests.run(request, () => iterator.next());
+          const step = await requests.run(request2, () => iterator.next());
           if (step.done) return;
           delivered = true;
           yield step.value;
@@ -32054,26 +33612,19 @@ function withQueueAccountRotation(provider, options, create, timing = {}) {
           queued = 0;
           since = now();
           if (scoped.nextAccount !== void 0) {
-            const next = await requests.run(request, () => scoped.nextAccount(model, request.tried));
+            const next = await requests.run(request2, () => scoped.nextAccount(model, request2.tried));
             if (next !== void 0) continue;
           } else if (pool !== void 0) {
-            const next = await pool.getAvailableAccount(provider, model, request.tried);
+            const next = await pool.getAvailableAccount(provider, model, request2.tried);
             if (next !== null) {
-              remember(request, next);
-              continue;
-            }
-          } else if (options.identitySlots !== void 0 && request.slot !== void 0) {
-            const next = pickSlot(await options.identitySlots(model), model, request.tried);
-            if (next !== void 0) {
-              request.slot = next;
-              request.tried.add(next.id);
+              remember(request2, next);
               continue;
             }
           }
         }
-        await sleep4(Math.min(Math.max(100, error.retryAfterMs ?? 1e3), QUEUE_MAX_DELAY_MS, deadline - now()), signal);
+        await sleep5(Math.min(Math.max(100, error.retryAfterMs ?? 1e3), QUEUE_MAX_DELAY_MS, deadline - now()), signal);
       } finally {
-        await requests.run(request, () => iterator.return?.());
+        await requests.run(request2, () => iterator.return?.());
       }
     }
   };
@@ -32248,6 +33799,9 @@ var MemoryStore = class {
   }
 };
 var REF_PREFIX_TO_PROVIDER = [
+  ["CODEARTS", "codearts"],
+  ["WORKBUDDY", "workbuddy"],
+  ["WORKBUDDYAI", "workbuddyai"],
   ["LOBSTERAI", "lobsterai"],
   ["QODER", "qoder"],
   ["QODERCN", "qodercn"],
@@ -32258,15 +33812,14 @@ var REF_PREFIX_TO_PROVIDER = [
   // ⚠️ 第 12 个 provider（上游 2026-10-02 合并）—— 曾漏加，见上方注释 ②。
   ["MINIMAX", "minimax"],
   ["ZCODE", "zcode"],
-  // ⚠️ 第 13 个 provider（opencode，2026-10-01）—— 与上面 minimax 同款坑：
-  // 漏加会让「恢复备份」认不出 opencode 账号（见上方注释 ②）。
-  ["OPENCODE", "opencode"],
   // ⚠️ 第 14 个 provider（gemini，2026-10-03）—— 同款坑第 **三** 次。
   // 漏加 = `GEMINI_ACCOUNT_*` 的账号在 `state.json` 缺失时静默消失
   //（凭据还在 `.credentials.yaml` 里，只是索引建不出来，用户只能重新授权）。
   // 本表与客户端 `PROVIDERS` 的一致性由
   // `tests/unit/channel-pack-store.spec.ts` 的「恢复表覆盖客户端 PROVIDERS 的全部
   // provider（从真实清单派生）」用例锁死 —— 合并新增 provider 前**先跑它**。
+  // （第 13 个 provider 已随产品下线从本表移除：其历史账号凭据不再参与
+  // 「恢复备份」的索引重建，但落盘数据不会被删除。）
   ["GEMINI", "gemini"]
 ];
 function isSupportedProvider(provider) {
@@ -32984,6 +34537,36 @@ var AccountPool = class {
   async listAllAccounts() {
     return this.readAccounts();
   }
+  /**
+   * 删除某个产品下「凭据域名与产品端点不一致」的历史账号。
+   *
+   * 用于产品端点变更后的数据清理（WorkBuddy 从中国版改成国际版时，旧账号的
+   * `credential.domain` 仍指向旧域名，复用它们必然认证失败）。判据只看凭据里
+   * 显式记录的 `domain`：缺失或无法解析时**保守保留**，交给正常报错路径处理。
+   *
+   * @returns 被删除的账号 id 列表（供调用方记日志）。
+   */
+  async pruneAccountsWithForeignDomain(product) {
+    const removed = [];
+    for (const entry of this.readAccounts()) {
+      if (entry.provider !== product.id) continue;
+      let domain = "";
+      try {
+        const resolved = await this.ctx.credentials.resolve(credentialRef(entry.credentialRef));
+        if (resolved === void 0) continue;
+        const parsed = JSON.parse(resolved.value);
+        domain = typeof parsed.domain === "string" ? parsed.domain : "";
+      } catch {
+        continue;
+      }
+      if (domain.length === 0) continue;
+      if (domain !== product.apiDomain) {
+        await this.removeAccount(entry.id);
+        removed.push(entry.id);
+      }
+    }
+    return removed;
+  }
   /** 添加新账号（登录成功后调用） */
   async addAccount(entry) {
     const accounts = [...this.readAccounts(), entry];
@@ -33372,70 +34955,6 @@ var AccountPool = class {
     return typeof value === "number" && Number.isFinite(value) && value > 0 ? value : 0;
   }
   /**
-   * 设置/清除某 opencode 账号的出口代理。
-   *
-   * ⚠️ **空串是合法输入**（用户显式清除代理 → 回到「与其它无代理账号共享
-   * 本机出口」），故这里**不能**用 `if (!proxy) return` 早退，否则「清除」
-   * 按钮点了会静默无效。清除时**删键**而不是写空串，避免下游把空串误当成
-   * 「配了一个空地址」。
-   *
-   * 与 `updateModelRateLimit` 同款：在**最新快照**上做局部合并后整体写回，
-   * 避免与并发的账号操作互相覆盖。
-   */
-  async setOpencodeProxy(accountId, proxy) {
-    const accounts = this.readAccounts();
-    const idx = accounts.findIndex((a) => a.id === accountId);
-    if (idx === -1) {
-      this.ctx.logger?.warn?.(
-        `[channel-pack] setOpencodeProxy: \u8D26\u53F7 ${accountId} \u4E0D\u5728\u8D26\u53F7\u5217\u8868\u4E2D`
-      );
-      return;
-    }
-    const next = [...accounts];
-    const entry = { ...next[idx] };
-    if (proxy.trim().length === 0) delete entry.opencodeProxy;
-    else entry.opencodeProxy = proxy;
-    next[idx] = entry;
-    await this.writeAccounts(next);
-    this.ctx.logger?.info?.(
-      `[channel-pack] \u8D26\u53F7 ${accountId} \u4EE3\u7406 \u2192 ${proxy.trim().length === 0 ? "\u76F4\u8FDE" : proxy}`
-    );
-  }
-  /** 读取某 opencode 账号的代理（未设置时为空串）。 */
-  opencodeProxyFor(accountId) {
-    const entry = this.readAccounts().find((a) => a.id === accountId);
-    return entry?.opencodeProxy ?? "";
-  }
-  /**
-   * 记录 opencode 指纹轮换代次。
-   *
-   * ⚠️ 只接受**比现值更大**的代次：乱序/重复回调把代次写回小值会让用户
-   * 以为已轮换、实际指纹没换（TRAE 同款判据，见 `updateTraeCheckinDeviceGeneration`）。
-   */
-  async updateOpencodeFingerprintGeneration(accountId, generation) {
-    if (!Number.isFinite(generation) || generation <= 0) return;
-    const accounts = this.readAccounts();
-    const idx = accounts.findIndex((a) => a.id === accountId);
-    if (idx === -1) {
-      this.ctx.logger?.warn?.(
-        `[channel-pack] updateOpencodeFingerprintGeneration: \u8D26\u53F7 ${accountId} \u4E0D\u5728\u8D26\u53F7\u5217\u8868\u4E2D`
-      );
-      return;
-    }
-    const current = accounts[idx].opencodeFingerprintGeneration ?? 0;
-    if (generation <= current) return;
-    const next = [...accounts];
-    next[idx] = { ...next[idx], opencodeFingerprintGeneration: generation };
-    await this.writeAccounts(next);
-    this.ctx.logger?.info?.(`[channel-pack] \u8D26\u53F7 ${accountId} \u6307\u7EB9\u4EE3\u6B21 \u2192 ${generation}`);
-  }
-  /** 读取 opencode 指纹代次（未设置时为 0）。 */
-  opencodeFingerprintGenerationFor(accountId) {
-    const entry = this.readAccounts().find((a) => a.id === accountId);
-    const value = entry?.opencodeFingerprintGeneration;
-    return typeof value === "number" && Number.isFinite(value) && value > 0 ? value : 0;
-  }
-  /**
    * 读取当前完整状态快照（账号列表 + 模型黑名单 + Loomy 镜像字段）。
    *
    * 供备份导出使用：返回的副本与进程内权威副本解耦，调用方修改返回值
@@ -33595,7 +35114,7 @@ function parseRateLimitError(body, currentModel, status) {
 }
 
 // vendor/channel-pack/src/lobsterai.ts
-import { createHash as createHash2 } from "node:crypto";
+import { createHash } from "node:crypto";
 
 // vendor/channel-pack/src/credential-expiry.ts
 function credentialExpiresAtMs(credential) {
@@ -33672,16 +35191,16 @@ function parseLobsteraiEnvelope(body) {
   }
   const record = body;
   const code = readNumberField(record, "code") ?? -1;
-  const message = readStringField(record, "msg") || readStringField(record, "message");
+  const message2 = readStringField(record, "msg") || readStringField(record, "message");
   if (code !== 0) {
-    return { ok: false, code, message: message.length > 0 ? message : `code=${code}` };
+    return { ok: false, code, message: message2.length > 0 ? message2 : `code=${code}` };
   }
   const data = record.data;
   if (typeof data !== "object" || data === null || Array.isArray(data)) {
     return {
       ok: false,
       code,
-      message: message.length > 0 ? message : "data \u4E3A\u7A7A\uFF08accessToken \u53EF\u80FD\u5DF2\u5931\u6548\uFF09"
+      message: message2.length > 0 ? message2 : "data \u4E3A\u7A7A\uFF08accessToken \u53EF\u80FD\u5DF2\u5931\u6548\uFF09"
     };
   }
   return { ok: true, data };
@@ -33742,7 +35261,7 @@ function resolveLobsteraiUid(payload) {
   for (const candidate of [payload.userId, payload.accountUserId, payload.yid]) {
     if (candidate !== void 0 && candidate.length > 0) return candidate;
   }
-  return createHash2("sha256").update(payload.accessToken).digest("hex").slice(0, 16);
+  return createHash("sha256").update(payload.accessToken).digest("hex").slice(0, 16);
 }
 function buildLobsteraiCredential(payload, session) {
   const expiresAt = payload.expiresIn !== void 0 && payload.expiresIn > 0 ? String(Date.now() + payload.expiresIn * 1e3) : (() => {
@@ -34021,8 +35540,8 @@ function classifyLobsteraiError(status, body) {
   if (status >= 400) return "client";
   return "none";
 }
-function classifyLobsteraiStreamError(message) {
-  const byKeyword = classifyLobsteraiError(200, message);
+function classifyLobsteraiStreamError(message2) {
+  const byKeyword = classifyLobsteraiError(200, message2);
   return byKeyword === "none" ? "client" : byKeyword;
 }
 function shouldRotateLobsteraiAccount(kind) {
@@ -34039,49 +35558,49 @@ function isLobsteraiTerminalError(kind) {
 function isWrappedToolResult(block) {
   return typeof block === "object" && block !== null && block.type === "tool-result";
 }
-function isToolRoleMessage(message) {
-  return message.role === "tool";
+function isToolRoleMessage(message2) {
+  return message2.role === "tool";
 }
 function detectMessageShape(messages) {
   let sawLegacy = false;
-  for (const message of messages) {
-    if (isToolRoleMessage(message)) return "tool-role";
-    const content = message.content;
+  for (const message2 of messages) {
+    if (isToolRoleMessage(message2)) return "tool-role";
+    const content = message2.content;
     if (Array.isArray(content) && content.some(isWrappedToolResult)) sawLegacy = true;
   }
   return sawLegacy ? "legacy" : "none";
 }
 function normalizeHarnessMessages(messages) {
   const shape = detectMessageShape(messages);
-  const hasDeveloper = messages.some((message) => message.role === "developer");
+  const hasDeveloper = messages.some((message2) => message2.role === "developer");
   if (shape !== "tool-role" && !hasDeveloper) {
     return messages;
   }
   const normalized = [];
-  for (const message of messages) {
-    if (message.role === "developer") continue;
-    if (!isToolRoleMessage(message)) {
-      normalized.push(message);
+  for (const message2 of messages) {
+    if (message2.role === "developer") continue;
+    if (!isToolRoleMessage(message2)) {
+      normalized.push(message2);
       continue;
     }
-    const source = message["source"];
+    const source = message2["source"];
     const sourceCallId = typeof source === "object" && source !== null ? source.callId : void 0;
-    const toolCallId = message.toolCallId ?? sourceCallId;
+    const toolCallId = message2.toolCallId ?? sourceCallId;
     const block = {
       type: "tool-result",
       toolCallId,
-      content: message.content
+      content: message2.content
     };
-    if (message.isError !== void 0) block.isError = message.isError;
+    if (message2.isError !== void 0) block.isError = message2.isError;
     normalized.push({ role: "user", content: [block] });
   }
   return normalized;
 }
 function collectHarnessSystem(messages) {
   const parts = [];
-  for (const message of messages) {
-    if (message === null || typeof message !== "object" || message.role !== "system") continue;
-    const content = message.content;
+  for (const message2 of messages) {
+    if (message2 === null || typeof message2 !== "object" || message2.role !== "system") continue;
+    const content = message2.content;
     const text = typeof content === "string" ? content : Array.isArray(content) ? content.filter((block) => typeof block === "object" && block !== null && block.type === "text" && typeof block.text === "string").map((block) => block.text).join("\n") : "";
     if (text !== "") parts.push(text);
   }
@@ -34151,8 +35670,8 @@ function createBlankReasoningSuppressor() {
 function resolveToolPairing(messages) {
   const normalized = normalizeHarnessMessages(messages);
   const allResultIds = /* @__PURE__ */ new Set();
-  for (const message of normalized) {
-    const content = Array.isArray(message.content) ? message.content : [];
+  for (const message2 of normalized) {
+    const content = Array.isArray(message2.content) ? message2.content : [];
     for (const block of content) {
       if (typeof block === "object" && block !== null && block.type === "tool-result") {
         allResultIds.add(String(block.toolCallId));
@@ -34160,9 +35679,9 @@ function resolveToolPairing(messages) {
     }
   }
   const keepCallIds = /* @__PURE__ */ new Set();
-  for (const message of normalized) {
-    if (message.role !== "assistant") continue;
-    const content = Array.isArray(message.content) ? message.content : [];
+  for (const message2 of normalized) {
+    if (message2.role !== "assistant") continue;
+    const content = Array.isArray(message2.content) ? message2.content : [];
     const calls = content.filter((block) => typeof block === "object" && block !== null && block.type === "tool-call");
     if (calls.length === 0) continue;
     const usable = calls.filter((block) => hasUsableToolName(block.name));
@@ -34449,13 +35968,13 @@ var GONE_PATTERNS = [
 ];
 var GONE_TAIL = /(?:(?:does\s*not|doesn'?t)\s+(?:exist|found)|\bnot\s+(?:found|exist)|不存在|未找到|未上线|已下线|已下架)/;
 var TOKEN = String.raw`[A-Za-z0-9][A-Za-z0-9._/-]{0,63}`;
-function matchesGonePhrase(message) {
-  for (const subject of message.matchAll(new RegExp(String.raw`(?:model|模型)["'\x60]?[\s,]*`, "gi"))) {
-    const tail = message.slice((subject.index ?? 0) + subject[0].length);
+function matchesGonePhrase(message2) {
+  for (const subject of message2.matchAll(new RegExp(String.raw`(?:model|模型)["'\x60]?[\s,]*`, "gi"))) {
+    const tail = message2.slice((subject.index ?? 0) + subject[0].length);
     if (new RegExp(String.raw`^["'\x60]?[\s,]*${GONE_TAIL.source}`, "i").test(tail)) return true;
   }
-  for (const subject of message.matchAll(new RegExp(String.raw`(?:model|模型)[\s"'\x60]*(${TOKEN})`, "gi"))) {
-    const tail = message.slice((subject.index ?? 0) + subject[0].length);
+  for (const subject of message2.matchAll(new RegExp(String.raw`(?:model|模型)[\s"'\x60]*(${TOKEN})`, "gi"))) {
+    const tail = message2.slice((subject.index ?? 0) + subject[0].length);
     if (new RegExp(String.raw`^["'\x60]?[\s,]*${GONE_TAIL.source}`, "i").test(tail)) return true;
   }
   return false;
@@ -34484,11 +36003,11 @@ function isModelGoneError(error) {
   if (typeof error !== "object" || error === null) return false;
   const code = error.code;
   if (typeof code === "string" && IGNORED_CODES.has(code)) return false;
-  const message = error.message;
-  if (typeof message !== "string" || message.length === 0) return false;
-  if (NOT_GONE_PATTERNS.some((pattern) => pattern.test(message))) return false;
-  if (GONE_PATTERNS.some((pattern) => pattern.test(message))) return true;
-  return matchesGonePhrase(message);
+  const message2 = error.message;
+  if (typeof message2 !== "string" || message2.length === 0) return false;
+  if (NOT_GONE_PATTERNS.some((pattern) => pattern.test(message2))) return false;
+  if (GONE_PATTERNS.some((pattern) => pattern.test(message2))) return true;
+  return matchesGonePhrase(message2);
 }
 function ttlMs() {
   const raw = process.env.DSH_DEAD_MODEL_TTL_DAYS;
@@ -34761,9 +36280,9 @@ function isDuplicateRegistrationError(error) {
   if (typeof error !== "object" || error === null) return false;
   const code = error.code;
   if (code === DUPLICATE_DIRECTORY) return true;
-  const message = error.message;
-  if (typeof message !== "string") return false;
-  return /already declared|already registered|is already (?:a|an) adapter/.test(message);
+  const message2 = error.message;
+  if (typeof message2 !== "string") return false;
+  return /already declared|already registered|is already (?:a|an) adapter/.test(message2);
 }
 function wrapAdapterWithTokenLedger(providers, adapter) {
   const provider = providers[0] ?? "";
@@ -35028,11 +36547,11 @@ function serializeMessages(messages, imageUrls) {
     });
     pendingToolImages = [];
   };
-  for (const message of normalized) {
-    if (message.role === "assistant") {
+  for (const message2 of normalized) {
+    if (message2.role === "assistant") {
       const content2 = stripCourseLeakFromHistoryContent(
-        message.role,
-        Array.isArray(message.content) ? message.content : []
+        message2.role,
+        Array.isArray(message2.content) ? message2.content : []
       );
       const toolCalls = content2.filter((block) => typeof block === "object" && block !== null && block.type === "tool-call").filter((block) => keepCallIds.has(String(block.id))).map((block) => ({
         id: String(block.id),
@@ -35052,14 +36571,14 @@ function serializeMessages(messages, imageUrls) {
       });
       continue;
     }
-    if (message.role === "system") {
+    if (message2.role === "system") {
       flushToolImages();
-      wire.push({ role: "system", content: contentToText(message.content) });
+      wire.push({ role: "system", content: contentToText(message2.content) });
       continue;
     }
-    const content = Array.isArray(message.content) ? message.content : [];
+    const content = Array.isArray(message2.content) ? message2.content : [];
     const toolResults = content.filter((block) => typeof block === "object" && block !== null && block.type === "tool-result");
-    const text = contentToText(message.content);
+    const text = contentToText(message2.content);
     const regular = content.filter((block) => !(typeof block === "object" && block !== null && block.type === "tool-result"));
     const parts = imageUrls === void 0 ? void 0 : userContentParts(regular, imageUrls);
     if (parts !== void 0) {
@@ -35103,8 +36622,8 @@ function errorMessage(error) {
   }
 }
 var LobsteraiStreamError = class extends LlmError4 {
-  constructor(message, kind, detail, options) {
-    super(message, kind === "hard-credit" ? "QUOTA_EXCEEDED" : "SERVER", options);
+  constructor(message2, kind, detail, options) {
+    super(message2, kind === "hard-credit" ? "QUOTA_EXCEEDED" : "SERVER", options);
     this.kind = kind;
     this.detail = detail;
   }
@@ -35154,11 +36673,11 @@ function httpErrorCode(status) {
 }
 function isTransportError(error) {
   if (!(error instanceof Error)) return false;
-  const message = error.message.toLowerCase();
-  if (message.includes("terminated")) return true;
+  const message2 = error.message.toLowerCase();
+  if (message2.includes("terminated")) return true;
   if (error.name.startsWith("UND_ERR_")) return true;
-  if (message.includes("fetch failed")) return true;
-  if (message.includes("econnreset") || message.includes("epipe") || message.includes("socket hang up")) return true;
+  if (message2.includes("fetch failed")) return true;
+  if (message2.includes("econnreset") || message2.includes("epipe") || message2.includes("socket hang up")) return true;
   return false;
 }
 function resolveFirstTokenTimeoutMs() {
@@ -35348,8 +36867,8 @@ var LobsteraiAdapter = class extends LlmAdapter {
   async *stream(options) {
     await this.ensureRemoteModels();
     const imageRefs = /* @__PURE__ */ new Map();
-    for (const message of options.messages) {
-      if (Array.isArray(message.content)) collectImages(message.content, imageRefs);
+    for (const message2 of options.messages) {
+      if (Array.isArray(message2.content)) collectImages(message2.content, imageRefs);
     }
     let imageUrls;
     if (imageRefs.size > 0) {
@@ -35569,7 +37088,7 @@ var LobsteraiAdapter = class extends LlmAdapter {
     let finishReason2;
     let gotAnyContent = false;
     const reader = response.body.getReader();
-    const decoder = new TextDecoder();
+    const decoder2 = new TextDecoder();
     let firstTokenReceived = false;
     try {
       for (; ; ) {
@@ -35589,7 +37108,7 @@ var LobsteraiAdapter = class extends LlmAdapter {
           throw error;
         }
         if (result.done) break;
-        buffer += decoder.decode(result.value, { stream: true });
+        buffer += decoder2.decode(result.value, { stream: true });
         let newline;
         while ((newline = buffer.indexOf("\n")) !== -1) {
           const line2 = buffer.slice(0, newline).trim();
@@ -35812,7 +37331,7 @@ function buildLobsteraiModelsUrl(product, credential, clientVersion) {
 import { LlmAdapter as LlmAdapter2, LlmError as LlmError7, ReasoningEffortId as ReasoningEffortId2 } from "@deepseek-ai/dsh-llm";
 
 // vendor/channel-pack/src/qoder.ts
-import { createHash as createHash3, randomUUID, randomBytes as randomBytes3 } from "node:crypto";
+import { createHash as createHash2, randomUUID, randomBytes } from "node:crypto";
 var QODER_REQUEST_TIMEOUT_MS = 3e4;
 var QODER_LOGIN_TIMEOUT_MS = 3e5;
 var QODER_POLL_INTERVAL_MS = 1e3;
@@ -35824,12 +37343,12 @@ var QODER_USERINFO_PATH = "/api/v1/userinfo";
 var PKCE_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~";
 function createQoderPkce() {
   const length = 43 + Math.floor(86 * Math.random());
-  const bytes = randomBytes3(length);
+  const bytes = randomBytes(length);
   let verifier = "";
   for (let i = 0; i < length; i++) {
     verifier += PKCE_ALPHABET[bytes[i] % PKCE_ALPHABET.length];
   }
-  const challenge = createHash3("sha256").update(verifier).digest().toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  const challenge = createHash2("sha256").update(verifier).digest().toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
   return { verifier, challenge };
 }
 function createQoderDeviceSession(machineId) {
@@ -35880,7 +37399,7 @@ function parseQoderTokenPayload(value) {
   }
   const source = value;
   const accessToken = readString(source, ["token", "device_token", "access_token"]) ?? "";
-  const refreshToken = readString(source, ["refresh_token", "refreshToken"]);
+  const refreshToken2 = readString(source, ["refresh_token", "refreshToken"]);
   const expiresAt = readTimestamp(source.expires_at ?? source.expiresAt);
   const refreshTokenExpiresAt = readTimestamp(
     source.refresh_token_expires_at ?? source.refreshTokenExpiresAt
@@ -35889,7 +37408,7 @@ function parseQoderTokenPayload(value) {
   const userName = readString(source, ["user_name", "userName"]);
   return {
     accessToken,
-    ...refreshToken === void 0 ? {} : { refreshToken },
+    ...refreshToken2 === void 0 ? {} : { refreshToken: refreshToken2 },
     ...expiresAt === void 0 ? {} : { expiresAt },
     ...refreshTokenExpiresAt === void 0 ? {} : { refreshTokenExpiresAt },
     ...uid === void 0 ? {} : { uid },
@@ -36060,8 +37579,8 @@ async function createGlue() {
   let exports = {};
   let cachedHeap = null;
   let cachedView = null;
-  const decoder = new TextDecoder("utf-8", { ignoreBOM: true, fatal: true });
-  const encoder = new TextEncoder();
+  const decoder2 = new TextDecoder("utf-8", { ignoreBOM: true, fatal: true });
+  const encoder2 = new TextEncoder();
   const heap = () => {
     if (cachedHeap === null || cachedHeap.byteLength === 0) {
       cachedHeap = new Uint8Array(exports.memory.buffer);
@@ -36074,7 +37593,7 @@ async function createGlue() {
     }
     return cachedView;
   };
-  const readString6 = (ptr, len) => decoder.decode(heap().subarray(ptr >>> 0, (ptr >>> 0) + len));
+  const readString8 = (ptr, len) => decoder2.decode(heap().subarray(ptr >>> 0, (ptr >>> 0) + len));
   const objects = new Array(1024).fill(void 0);
   objects.push(void 0, null, true, false);
   let firstFree = objects.length;
@@ -36096,7 +37615,7 @@ async function createGlue() {
   };
   let lastLength = 0;
   const writeString = (text) => {
-    const encoded = encoder.encode(text);
+    const encoded = encoder2.encode(text);
     const ptr = exports.__wbindgen_export2(encoded.length, 1) >>> 0;
     heap().subarray(ptr, ptr + encoded.length).set(encoded);
     lastLength = encoded.length;
@@ -36122,7 +37641,7 @@ async function createGlue() {
       len = v.getInt32(stack + 4, true);
       const isError = v.getInt32(stack + 12, true);
       if (isError) throw takeObject(v.getInt32(stack + 8, true));
-      return readString6(ptr, len);
+      return readString8(ptr, len);
     } finally {
       exports.__wbindgen_add_to_stack_pointer(16);
       if (ptr) exports.__wbindgen_export4(ptr, len, 1);
@@ -36152,7 +37671,7 @@ async function createGlue() {
     __wbindgen_object_drop_ref: (a) => takeObject(a),
     __wbindgen_object_clone_ref: (a) => pushObject(heapObject(a)),
     __wbindgen_cast_0000000000000001: (a, e) => pushObject(heap().subarray(a >>> 0, (a >>> 0) + e)),
-    __wbindgen_cast_0000000000000002: (a, e) => pushObject(readString6(a, e)),
+    __wbindgen_cast_0000000000000002: (a, e) => pushObject(readString8(a, e)),
     __wbg_set_08463b1df38a7e29: (a, e, t) => pushObject(heapObject(a).set(heapObject(e), heapObject(t))),
     // ⚠️ 这两个签名**方向相反**：一个写 wasm 内存，一个调 JS 对象。
     // 写反会得到 Rust panic `unreachable`。
@@ -36190,9 +37709,9 @@ async function createGlue() {
     __wbg_static_accessor_SELF_24f78b6d23f286ea: () => globalThis.self === void 0 ? 0 : pushObject(globalThis.self),
     __wbg_static_accessor_WINDOW_59fd959c540fe405: () => globalThis.window === void 0 ? 0 : pushObject(globalThis.window),
     __wbg___wbindgen_throw_81fc77679af83bc6: (p, l) => {
-      throw new Error(readString6(p, l));
+      throw new Error(readString8(p, l));
     },
-    __wbg_Error_2e59b1b37a9a34c3: (p, l) => pushObject(new Error(readString6(p, l))),
+    __wbg_Error_2e59b1b37a9a34c3: (p, l) => pushObject(new Error(readString8(p, l))),
     __wbg___wbindgen_is_object_40c5a80572e8f9d3: (id) => {
       const v = heapObject(id);
       return typeof v === "object" && v !== null;
@@ -36207,7 +37726,7 @@ async function createGlue() {
     exports,
     heap,
     view,
-    readString: readString6,
+    readString: readString8,
     writeString,
     withStrings,
     lastLength: () => lastLength,
@@ -36375,57 +37894,57 @@ function unwrapQoderEnvelopeStream(response, label) {
   if (upstream === null) {
     throw new LlmError5(`${label}: \u54CD\u5E94\u6CA1\u6709 body`, "SERVER");
   }
-  const decoder = new TextDecoder("utf-8");
-  const encoder = new TextEncoder();
+  const decoder2 = new TextDecoder("utf-8");
+  const encoder2 = new TextEncoder();
   let buffer = "";
   const transform = new TransformStream({
     transform(chunk, controller) {
-      buffer += decoder.decode(chunk, { stream: true });
+      buffer += decoder2.decode(chunk, { stream: true });
       let newline;
       while ((newline = buffer.indexOf("\n")) !== -1) {
         const line2 = buffer.slice(0, newline).replace(/\r$/, "");
         buffer = buffer.slice(newline + 1);
         if (line2 === "") {
-          controller.enqueue(encoder.encode("\n"));
+          controller.enqueue(encoder2.encode("\n"));
           continue;
         }
         if (!line2.startsWith("data:")) {
-          controller.enqueue(encoder.encode(`${line2}
+          controller.enqueue(encoder2.encode(`${line2}
 `));
           continue;
         }
         const payload = line2.slice(5).trim();
         if (payload === "[DONE]") {
-          controller.enqueue(encoder.encode("data: [DONE]\n"));
+          controller.enqueue(encoder2.encode("data: [DONE]\n"));
           continue;
         }
         const inner = innerTextOf(payload);
         if (inner === null) {
-          controller.enqueue(encoder.encode(`data: ${payload}
+          controller.enqueue(encoder2.encode(`data: ${payload}
 `));
           continue;
         }
         if (classifyInner(inner) === "heartbeat") continue;
         if (classifyInner(inner) === "error") {
           let code;
-          let message = inner;
+          let message2 = inner;
           try {
             const parsed = JSON.parse(inner);
             if (parsed.code !== void 0) code = parsed.code;
-            if (typeof parsed.message === "string") message = parsed.message;
+            if (typeof parsed.message === "string") message2 = parsed.message;
           } catch {
           }
           controller.enqueue(
-            encoder.encode(`data: ${JSON.stringify({
+            encoder2.encode(`data: ${JSON.stringify({
               ...code === void 0 ? {} : { code },
-              message,
+              message: message2,
               type: "model_error"
             })}
 `)
           );
           continue;
         }
-        controller.enqueue(encoder.encode(`data: ${inner}
+        controller.enqueue(encoder2.encode(`data: ${inner}
 `));
       }
     },
@@ -36434,7 +37953,7 @@ function unwrapQoderEnvelopeStream(response, label) {
       if (rest.length > 0) {
         const inner = rest.startsWith("data:") ? innerTextOf(rest.slice(5).trim()) : null;
         if (inner !== null && classifyInner(inner) !== "heartbeat") {
-          controller.enqueue(encoder.encode(`data: ${inner}
+          controller.enqueue(encoder2.encode(`data: ${inner}
 `));
         }
       }
@@ -36881,11 +38400,11 @@ function serializeMessages2(messages, imageUrls) {
     });
     pendingToolImages = [];
   };
-  for (const message of normalized) {
-    if (message.role === "assistant") {
+  for (const message2 of normalized) {
+    if (message2.role === "assistant") {
       const content2 = stripCourseLeakFromHistoryContent(
-        message.role,
-        Array.isArray(message.content) ? message.content : []
+        message2.role,
+        Array.isArray(message2.content) ? message2.content : []
       );
       const toolCalls = content2.filter((block) => typeof block === "object" && block !== null && block.type === "tool-call").filter((block) => keepCallIds.has(String(block.id))).map((block) => ({
         id: String(block.id),
@@ -36905,14 +38424,14 @@ function serializeMessages2(messages, imageUrls) {
       });
       continue;
     }
-    if (message.role === "system") {
+    if (message2.role === "system") {
       flushToolImages();
-      wire.push({ role: "system", content: contentToText2(message.content) });
+      wire.push({ role: "system", content: contentToText2(message2.content) });
       continue;
     }
-    const content = Array.isArray(message.content) ? message.content : [];
+    const content = Array.isArray(message2.content) ? message2.content : [];
     const toolResults = content.filter((block) => typeof block === "object" && block !== null && block.type === "tool-result");
-    const text = contentToText2(message.content);
+    const text = contentToText2(message2.content);
     const regular = content.filter((block) => !(typeof block === "object" && block !== null && block.type === "tool-result"));
     const parts = imageUrls === void 0 ? void 0 : userContentParts2(regular, imageUrls);
     if (parts !== void 0) {
@@ -36979,11 +38498,11 @@ function httpErrorCode2(status) {
 }
 function isTransportError2(error) {
   if (!(error instanceof Error)) return false;
-  const message = error.message.toLowerCase();
-  if (message.includes("terminated")) return true;
+  const message2 = error.message.toLowerCase();
+  if (message2.includes("terminated")) return true;
   if (error.name.startsWith("UND_ERR_")) return true;
-  if (message.includes("fetch failed")) return true;
-  if (message.includes("econnreset") || message.includes("epipe") || message.includes("socket hang up")) return true;
+  if (message2.includes("fetch failed")) return true;
+  if (message2.includes("econnreset") || message2.includes("epipe") || message2.includes("socket hang up")) return true;
   return false;
 }
 var RAW_SNIPPET_LIMIT = 400;
@@ -37007,7 +38526,7 @@ async function* consumeOpenAiSse(response, options, config) {
   let finishReason2;
   let gotAnyContent = false;
   const reader = response.body.getReader();
-  const decoder = new TextDecoder();
+  const decoder2 = new TextDecoder();
   let firstTokenReceived = false;
   let sawDataFrame = false;
   let rawSnippet = "";
@@ -37030,7 +38549,7 @@ async function* consumeOpenAiSse(response, options, config) {
         throw error;
       }
       if (result.done) break;
-      const decoded = decoder.decode(result.value, { stream: true });
+      const decoded = decoder2.decode(result.value, { stream: true });
       if (!sawDataFrame && config.isQuotaError !== void 0 && rawJson.length < 65536) {
         rawJson = (rawJson + decoded).slice(0, 65536);
       }
@@ -37421,16 +38940,16 @@ function qoderContentParts(content) {
 }
 function buildQoderHistory(messages) {
   const history2 = [];
-  for (const message of messages) {
-    if (typeof message.role !== "string") continue;
-    const parts = qoderContentParts(message.content);
-    const content = parts === void 0 ? qoderContentText(message.content) : parts;
-    const toolCalls = Array.isArray(message.tool_calls) && message.tool_calls.length > 0 ? message.tool_calls : void 0;
-    const toolCallId = typeof message.tool_call_id === "string" ? message.tool_call_id : void 0;
+  for (const message2 of messages) {
+    if (typeof message2.role !== "string") continue;
+    const parts = qoderContentParts(message2.content);
+    const content = parts === void 0 ? qoderContentText(message2.content) : parts;
+    const toolCalls = Array.isArray(message2.tool_calls) && message2.tool_calls.length > 0 ? message2.tool_calls : void 0;
+    const toolCallId = typeof message2.tool_call_id === "string" ? message2.tool_call_id : void 0;
     const isEmpty = parts === void 0 ? content.length === 0 : content.length === 0;
     if (isEmpty && toolCalls === void 0 && toolCallId === void 0) continue;
     history2.push({
-      role: message.role,
+      role: message2.role,
       content,
       ...toolCalls === void 0 ? {} : { tool_calls: toolCalls },
       ...toolCallId === void 0 ? {} : { tool_call_id: toolCallId }
@@ -37584,8 +39103,8 @@ var QoderAdapter = class extends LlmAdapter2 {
   }
   async *stream(options) {
     const imageRefs = /* @__PURE__ */ new Map();
-    for (const message of options.messages) {
-      if (Array.isArray(message.content)) collectImages2(message.content, imageRefs);
+    for (const message2 of options.messages) {
+      if (Array.isArray(message2.content)) collectImages2(message2.content, imageRefs);
     }
     let imageUrls;
     if (imageRefs.size > 0) {
@@ -37964,14 +39483,14 @@ var QoderAdapter = class extends LlmAdapter2 {
     );
   }
   /** 发送一次**加密**推理请求（`agent_chat_generation`）。 */
-  async sendEncrypted(request, options) {
-    const headers = new Headers(request.headers);
+  async sendEncrypted(request2, options) {
+    const headers = new Headers(request2.headers);
     headers.set("Accept", "text/event-stream");
     try {
-      return await this.fetchImpl(request.url, {
+      return await this.fetchImpl(request2.url, {
         method: "POST",
         headers,
-        body: request.body,
+        body: request2.body,
         signal: options.signal
       });
     } catch (error) {
@@ -38030,7 +39549,7 @@ import { LlmAdapter as LlmAdapter3, LlmError as LlmError8, ReasoningEffortId as 
 import { ToolCallId as ToolCallId3 } from "@deepseek-ai/dsh-llm";
 
 // vendor/channel-pack/src/trae.ts
-import { createHash as createHash4 } from "node:crypto";
+import { createHash as createHash3 } from "node:crypto";
 
 // vendor/channel-pack/src/trae-product.ts
 var TRAE_AGENT_HOST = "https://trae-api-cn.mchost.guru";
@@ -38197,7 +39716,7 @@ function traeSOLOHeaders(credential, product, stream, machineIdGeneration = 0) {
 function traeCheckinHeaders(credential, product, userId) {
   const deviceId = deriveDeviceId15(userId);
   const marketUserId = deriveMarketUserId(userId);
-  const sessionId = deriveSessionId2(userId);
+  const sessionId = deriveSessionId(userId);
   const traceId = `00-${randomHex(16)}-01`;
   const requestId = uuidV4();
   return {
@@ -38234,7 +39753,7 @@ function deriveMarketUserId(userId) {
   const hex = bs.map((b) => b.toString(16).padStart(2, "0")).join("");
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20, 32)}`;
 }
-function deriveSessionId2(userId) {
+function deriveSessionId(userId) {
   const bytes = seededStream(userId, "sess", 32);
   return bytes.map((b) => b.toString(16).padStart(2, "0")).join("");
 }
@@ -38248,7 +39767,7 @@ function seededStream(seed, salt, nbytes) {
     counterBuf[1] = counter >> 16 & 255;
     counterBuf[2] = counter >> 8 & 255;
     counterBuf[3] = counter & 255;
-    const h = createHash4("sha256");
+    const h = createHash3("sha256");
     h.update(prefix, "utf8");
     h.update(counterBuf);
     for (const b of h.digest()) {
@@ -38286,11 +39805,11 @@ function parseTraeExchangeResponse(data) {
   if (typeof result !== "object" || result === null) return void 0;
   const r = result;
   const accessToken = readStringField2(r, "Token") || readStringField2(r, "token") || readStringField2(r, "accessToken");
-  const refreshToken = readStringField2(r, "RefreshToken") || readStringField2(r, "refreshToken");
+  const refreshToken2 = readStringField2(r, "RefreshToken") || readStringField2(r, "refreshToken");
   if (accessToken.length === 0) return void 0;
   return {
     accessToken,
-    refreshToken,
+    refreshToken: refreshToken2,
     tokenExpireAt: readNumberField2(r, "TokenExpireAt") ?? readNumberField2(r, "tokenExpireAt") ?? 0,
     tokenExpireDuration: readNumberField2(r, "TokenExpireDuration") ?? readNumberField2(r, "tokenExpireDuration") ?? 0,
     refreshExpireAt: readNumberField2(r, "RefreshExpireAt") ?? readNumberField2(r, "refreshExpireAt") ?? 0
@@ -38589,7 +40108,7 @@ function generateDeviceId() {
 }
 function deriveRotatingMachineId(baseMachineId, generation) {
   if (!Number.isFinite(generation) || generation <= 0) return baseMachineId;
-  return createHash4("sha256").update(`${baseMachineId}#machine${Math.floor(generation)}`, "utf8").digest("hex").slice(0, 32);
+  return createHash3("sha256").update(`${baseMachineId}#machine${Math.floor(generation)}`, "utf8").digest("hex").slice(0, 32);
 }
 var TRAE_DEFAULT_MAX_COMPLETION_TOKENS = 64e3;
 function resolveTraeMaxCompletionTokens() {
@@ -38970,11 +40489,11 @@ function serializeTraeMessages(messages, imageUrls) {
     });
     pendingToolImages = [];
   };
-  for (const message of normalized) {
-    if (message.role === "assistant") {
+  for (const message2 of normalized) {
+    if (message2.role === "assistant") {
       const content2 = stripCourseLeakFromHistoryContent(
-        message.role,
-        Array.isArray(message.content) ? message.content : []
+        message2.role,
+        Array.isArray(message2.content) ? message2.content : []
       );
       const toolCalls = content2.filter((block) => typeof block === "object" && block !== null && block.type === "tool-call").filter((block) => keepCallIds.has(String(block.id))).map((block) => ({
         id: String(block.id),
@@ -38994,16 +40513,16 @@ function serializeTraeMessages(messages, imageUrls) {
       });
       continue;
     }
-    if (message.role === "system") {
+    if (message2.role === "system") {
       flushToolImages();
-      wire.push({ role: "system", content: contentToText4(message.content) });
+      wire.push({ role: "system", content: contentToText4(message2.content) });
       continue;
     }
-    const content = Array.isArray(message.content) ? message.content : [];
+    const content = Array.isArray(message2.content) ? message2.content : [];
     const toolResults = content.filter(
       (block) => typeof block === "object" && block !== null && block.type === "tool-result"
     );
-    const text = contentToText4(message.content);
+    const text = contentToText4(message2.content);
     const outerContent = content.filter(
       (block) => !(typeof block === "object" && block !== null && block.type === "tool-result")
     );
@@ -39058,18 +40577,18 @@ function httpErrorCode3(status) {
   if (status >= 500) return "SERVER";
   return `HTTP_${status}`;
 }
-function traeStreamErrorMessage(code, message, model) {
-  const base = `trae: ${message} (code=${code})`;
+function traeStreamErrorMessage(code, message2, model) {
+  const base = `trae: ${message2} (code=${code})`;
   if (code !== 4001) return base;
   return `${base} \u2014\u2014 \u6A21\u578B\u300C${model}\u300D\u4E0D\u88AB\u4E0A\u6E38\u63A5\u53D7\uFF1A\u5B83\u901A\u5E38\u662F\u300C\u4EC5\u53EF\u89C1\u4F46\u4E0D\u53EF\u8C03\u7528\u300D\u7684\u81EA\u5B9A\u4E49\u6A21\u578B\uFF08\u9700\u5148\u5728 TRAE IDE \u5185\u81EA\u884C\u914D\u7F6E\u4F9B\u5E94\u5546\uFF09\uFF0C\u8BF7\u6539\u7528\u6A21\u578B\u5217\u8868\u4E2D\u7684\u5176\u5B83\u6A21\u578B`;
 }
 function isTransportError3(error) {
   if (!(error instanceof Error)) return false;
-  const message = error.message.toLowerCase();
-  if (message.includes("terminated")) return true;
+  const message2 = error.message.toLowerCase();
+  if (message2.includes("terminated")) return true;
   if (error.name.startsWith("UND_ERR_")) return true;
-  if (message.includes("fetch failed")) return true;
-  if (message.includes("econnreset") || message.includes("epipe") || message.includes("socket hang up")) return true;
+  if (message2.includes("fetch failed")) return true;
+  if (message2.includes("econnreset") || message2.includes("epipe") || message2.includes("socket hang up")) return true;
   return false;
 }
 function traeCacheReadTokens(usage) {
@@ -39359,8 +40878,8 @@ var TraeAdapter = class extends LlmAdapter3 {
       }
     }
     const imageRefs = /* @__PURE__ */ new Map();
-    for (const message of options.messages) {
-      if (Array.isArray(message.content)) collectImages3(message.content, imageRefs);
+    for (const message2 of options.messages) {
+      if (Array.isArray(message2.content)) collectImages3(message2.content, imageRefs);
     }
     let imageUrls;
     if (imageRefs.size > 0) {
@@ -39609,7 +41128,7 @@ var TraeAdapter = class extends LlmAdapter3 {
     let gotAnyContent = false;
     let sawAnyUpstreamEvent = false;
     const reader = response.body.getReader();
-    const decoder = new TextDecoder();
+    const decoder2 = new TextDecoder();
     let firstTokenReceived = false;
     try {
       for (; ; ) {
@@ -39629,11 +41148,11 @@ var TraeAdapter = class extends LlmAdapter3 {
           throw error;
         }
         if (result.done) {
-          buffer += decoder.decode();
+          buffer += decoder2.decode();
           buffer += "\n\n";
           eofReached = true;
         } else {
-          buffer += decoder.decode(result.value, { stream: true });
+          buffer += decoder2.decode(result.value, { stream: true });
         }
         let newline;
         while ((newline = buffer.indexOf("\n")) !== -1) {
@@ -39772,12 +41291,12 @@ var TraeAdapter = class extends LlmAdapter3 {
                   break;
                 case "error": {
                   if (ev.errorCode !== void 0 && ev.errorMessage !== void 0) {
-                    const message = traeStreamErrorMessage(ev.errorCode, ev.errorMessage, options.model);
+                    const message2 = traeStreamErrorMessage(ev.errorCode, ev.errorMessage, options.model);
                     if (isRotatableStreamError(ev.errorCode) && !gotAnyContent) {
-                      throw new LlmError8(message, TRAE_ROTATABLE_STREAM_ERROR);
+                      throw new LlmError8(message2, TRAE_ROTATABLE_STREAM_ERROR);
                     }
                     throw new LlmError8(
-                      message,
+                      message2,
                       ev.errorCode === 1005 || ev.errorCode === 4008 ? "QUOTA_EXCEEDED" : "SERVER"
                     );
                   }
@@ -39908,9 +41427,9 @@ function readClineErrorBody(body) {
     if (typeof raw === "string" && raw.length > 0) return { message: raw };
     if (typeof raw === "object" && raw !== null) {
       const nested = raw;
-      const message = typeof nested.message === "string" ? nested.message : "";
+      const message2 = typeof nested.message === "string" ? nested.message : "";
       const code = typeof nested.code === "string" && nested.code.length > 0 ? nested.code : void 0;
-      if (message.length > 0) return { message, ...code === void 0 ? {} : { code } };
+      if (message2.length > 0) return { message: message2, ...code === void 0 ? {} : { code } };
     }
     for (const key of ["message", "msg"]) {
       const value = data[key];
@@ -39936,16 +41455,16 @@ function parseClineWaitMs(text) {
   return matched ? totalMs : void 0;
 }
 function parseClineRateLimitHint(body) {
-  const { message, code } = readClineErrorBody(body);
-  const waitMatch = CLINE_WAIT_PATTERN.exec(message);
+  const { message: message2, code } = readClineErrorBody(body);
+  const waitMatch = CLINE_WAIT_PATTERN.exec(message2);
   const waitMs = waitMatch === null ? void 0 : parseClineWaitMs(waitMatch[1]);
-  const lower = message.toLowerCase();
+  const lower = message2.toLowerCase();
   const dailyFree = CLINE_DAILY_FREE_MARKERS.some((marker) => lower.includes(marker));
   return {
     ...waitMs === void 0 ? {} : { waitMs },
     dailyFree,
     ...code === void 0 ? {} : { code },
-    ...message === "" ? {} : { message }
+    ...message2 === "" ? {} : { message: message2 }
   };
 }
 function clineRateLimitResetAt(response, body, model) {
@@ -39998,7 +41517,7 @@ function parseClineTokenPayload(value) {
   const envelope = value;
   const inner = typeof envelope.data === "object" && envelope.data !== null && !Array.isArray(envelope.data) ? envelope.data : envelope;
   const accessToken = readString2(inner, ["accessToken", "access_token"]) ?? "";
-  const refreshToken = readString2(inner, ["refreshToken", "refresh_token"]);
+  const refreshToken2 = readString2(inner, ["refreshToken", "refresh_token"]);
   const expiresAt = parseClineTimestamp(inner.expiresAt ?? inner.expires_at ?? inner.expire_time);
   const userInfo = typeof inner.userInfo === "object" && inner.userInfo !== null && !Array.isArray(inner.userInfo) ? inner.userInfo : void 0;
   const accountId = userInfo === void 0 ? readString2(inner, ["accountId", "account_id"]) : readString2(userInfo, ["clineUserId", "accountId"]) ?? readString2(inner, ["accountId", "account_id"]);
@@ -40008,7 +41527,7 @@ function parseClineTokenPayload(value) {
   const displayName = [firstName, lastName].filter((part) => part !== void 0).join(" ").trim();
   return {
     accessToken,
-    ...refreshToken === void 0 ? {} : { refreshToken },
+    ...refreshToken2 === void 0 ? {} : { refreshToken: refreshToken2 },
     ...expiresAt === void 0 ? {} : { expiresAt },
     ...accountId === void 0 ? {} : { accountId },
     ...email === void 0 ? {} : { email },
@@ -40449,7 +41968,7 @@ function applyModelsDevCatalog(models, dev) {
 }
 function makeClineModelsDevLoader(options = {}) {
   const fetcher = options.fetcher ?? fetch;
-  const cache4 = new TtlCache({
+  const cache5 = new TtlCache({
     ttlMs: options.ttlMs ?? CLINE_MODELS_DEV_TTL_MS,
     ...options.now === void 0 ? {} : { now: options.now },
     load: async () => {
@@ -40462,7 +41981,7 @@ function makeClineModelsDevLoader(options = {}) {
       return parseClineModelsDev(await response.json());
     }
   });
-  return async () => await cache4.get();
+  return async () => await cache5.get();
 }
 
 // vendor/channel-pack/src/cline-routing.ts
@@ -40482,12 +42001,12 @@ function parseClineRouting(frame) {
   const envelope = dig(frame, ["data"]);
   const payload = typeof envelope === "object" && envelope !== null ? envelope : frame;
   const delta = dig(payload, ["choices", "0", "delta"]);
-  const message = dig(payload, ["choices", "0", "message"]);
+  const message2 = dig(payload, ["choices", "0", "message"]);
   const providers = ["provider_metadata", "providerMetadata"];
   for (const key of providers) {
     const onDelta = asText(dig(delta, [key, "gateway", "routing", "finalProvider"]));
     if (onDelta.length > 0) return onDelta;
-    const onMessage = asText(dig(message, [key, "gateway", "routing", "finalProvider"]));
+    const onMessage = asText(dig(message2, [key, "gateway", "routing", "finalProvider"]));
     if (onMessage.length > 0) return onMessage;
     const onFrame = asText(dig(payload, [key, "gateway", "routing", "finalProvider"]));
     if (onFrame.length > 0) return onFrame;
@@ -40781,8 +42300,8 @@ var ClineAdapter = class extends LlmAdapter4 {
   }
   async *stream(options) {
     const imageRefs = /* @__PURE__ */ new Map();
-    for (const message of options.messages) {
-      if (Array.isArray(message.content)) collectImages2(message.content, imageRefs);
+    for (const message2 of options.messages) {
+      if (Array.isArray(message2.content)) collectImages2(message2.content, imageRefs);
     }
     let imageUrls;
     if (imageRefs.size > 0) {
@@ -41110,16 +42629,16 @@ function parseLoomyEnvelope(payload) {
   }
   const record = payload;
   const code = typeof record.code === "string" ? record.code : "";
-  const message = typeof record.desc === "string" && record.desc.length > 0 ? record.desc : typeof record.message === "string" ? record.message : "";
+  const message2 = typeof record.desc === "string" && record.desc.length > 0 ? record.desc : typeof record.message === "string" ? record.message : "";
   if (code !== LOOMY_OK_CODE) {
     return {
       ok: false,
       code,
-      message: message.length > 0 ? message : `\u4E1A\u52A1\u9519\u8BEF ${code || "(\u7F3A\u5C11 code)"}`,
+      message: message2.length > 0 ? message2 : `\u4E1A\u52A1\u9519\u8BEF ${code || "(\u7F3A\u5C11 code)"}`,
       data: void 0
     };
   }
-  return { ok: true, code, message, data: record.data };
+  return { ok: true, code, message: message2, data: record.data };
 }
 function splitLoomyRate(rawName) {
   const original = typeof rawName === "string" ? rawName.trim() : "";
@@ -41203,10 +42722,10 @@ import { credentialRef as credentialRef2 } from "@deepseek-ai/dsh-credentials";
 import { randomUUID as randomUUID3 } from "node:crypto";
 
 // vendor/channel-pack/src/loomy-sign.ts
-import { createHash as createHash5, createHmac, randomUUID as randomUUID2 } from "node:crypto";
+import { createHash as createHash4, createHmac, randomUUID as randomUUID2 } from "node:crypto";
 function loomyContentMd5(body) {
   if (body.length === 0) return "";
-  return createHash5("md5").update(body, "utf8").digest("base64");
+  return createHash4("md5").update(body, "utf8").digest("base64");
 }
 function escapeRfc3986(value) {
   return encodeURIComponent(value).replace(/!/g, "%21").replace(/'/g, "%27").replace(/\(/g, "%28").replace(/\)/g, "%29").replace(/\*/g, "%2A");
@@ -41561,8 +43080,8 @@ async function startLoomyWechatLoginFlow(options) {
     rejectResult(error);
   };
   state.uuid = await fetchLoomyWechatUuid(randomUUID4(), fetcher);
-  const server = createServer((request, response) => {
-    void handleRequest(request, response, {
+  const server = createServer((request2, response) => {
+    void handleRequest(request2, response, {
       state,
       product,
       fetcher,
@@ -41595,8 +43114,8 @@ async function startLoomyWechatLoginFlow(options) {
   });
   return { loginUrl, result, close };
 }
-async function handleRequest(request, response, deps) {
-  const url = new URL(request.url ?? "/", `http://127.0.0.1:${request.socket.localPort ?? 0}`);
+async function handleRequest(request2, response, deps) {
+  const url = new URL(request2.url ?? "/", `http://127.0.0.1:${request2.socket.localPort ?? 0}`);
   const { state } = deps;
   if (url.pathname === LOOMY_WECHAT_QR_PATH) {
     const qrDataUrl = await fetchLoomyWechatQrImage(state.uuid, deps.fetcher);
@@ -41635,8 +43154,8 @@ async function handleRequest(request, response, deps) {
     writeJson(response, { status: polled.status });
     return;
   }
-  if (url.pathname === LOOMY_WECHAT_COMPLETE_PATH && request.method === "POST") {
-    const body = await readJsonBody(request);
+  if (url.pathname === LOOMY_WECHAT_COMPLETE_PATH && request2.method === "POST") {
+    const body = await readJsonBody(request2);
     const action = typeof body.action === "string" ? body.action : "";
     try {
       if (action === "send_sms") {
@@ -41676,10 +43195,10 @@ function writeJson(response, payload) {
   response.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
   response.end(JSON.stringify(payload));
 }
-async function readJsonBody(request) {
+async function readJsonBody(request2) {
   const chunks = [];
   let total = 0;
-  for await (const chunk of request) {
+  for await (const chunk of request2) {
     const buf = chunk;
     total += buf.length;
     if (total > 64 * 1024) throw new Error("\u8BF7\u6C42\u4F53\u8FC7\u5927");
@@ -42099,8 +43618,8 @@ var REFRESH_LEAD_MS = 36e5;
 var REFRESH_RETRY_MS = 6e5;
 var REFRESH_ABNORMAL_NETWORK_RETRY_MS = 6e4;
 function isAbnormalNetworkError(error) {
-  const message = error instanceof Error ? error.message : String(error);
-  return /fetch failed|ENOTFOUND|ECONNREFUSED|proxy|unresolved host|getaddrinfo/i.test(message);
+  const message2 = error instanceof Error ? error.message : String(error);
+  return /fetch failed|ENOTFOUND|ECONNREFUSED|proxy|unresolved host|getaddrinfo/i.test(message2);
 }
 function isRefreshTokenExpired(error) {
   if (!(error instanceof Error)) return false;
@@ -42113,8 +43632,8 @@ function computeFirstRefreshDelayMs(expiresAtMs, nowMs = Date.now()) {
   if (leadTrigger >= expiresAtMs) return 0;
   const trigger = new Date(leadTrigger);
   trigger.setSeconds(Math.floor(60 * Math.random()));
-  const delay = trigger.getTime() - nowMs;
-  return delay > 0 ? delay : 0;
+  const delay2 = trigger.getTime() - nowMs;
+  return delay2 > 0 ? delay2 : 0;
 }
 var RefreshScheduler = class {
   constructor(refresh, onError = () => {
@@ -42133,10 +43652,10 @@ var RefreshScheduler = class {
       clearTimeout(this.timer);
       this.timer = void 0;
     }
-    const delay = computeFirstRefreshDelayMs(expiresAtMs, nowMs);
+    const delay2 = computeFirstRefreshDelayMs(expiresAtMs, nowMs);
     this.timer = setTimeout(() => {
       void this.run();
-    }, delay);
+    }, delay2);
     this.timer.unref?.();
   }
   /** 取消任何待处理的刷新（并让在途 run() 失败后不再重试）。 */
@@ -42187,7 +43706,7 @@ function shouldRefreshNow(expiresAtMs, nowMs = Date.now()) {
   return expiresAtMs - nowMs <= REFRESH_LEAD_MS;
 }
 async function syncAccountExpiry(params) {
-  const { pool, provider, credential, accessors, accountId, current, tag } = params;
+  const { pool, provider, credential, accessors, accountId, current, tag: tag2 } = params;
   if (pool === void 0) return;
   try {
     let id = accountId;
@@ -42207,12 +43726,12 @@ async function syncAccountExpiry(params) {
     });
   } catch (error) {
     params.warn?.(
-      `${tag} \u51ED\u636E\u5904\u7406\u6210\u529F\u4F46\u56DE\u5199\u8D26\u53F7\u6C60\u7684\u6709\u6548\u671F\u5931\u8D25\uFF08\u4E0D\u5F71\u54CD\u4F7F\u7528\uFF09\uFF1A${error instanceof Error ? error.message : String(error)}`
+      `${tag2} \u51ED\u636E\u5904\u7406\u6210\u529F\u4F46\u56DE\u5199\u8D26\u53F7\u6C60\u7684\u6709\u6548\u671F\u5931\u8D25\uFF08\u4E0D\u5F71\u54CD\u4F7F\u7528\uFF09\uFF1A${error instanceof Error ? error.message : String(error)}`
     );
   }
 }
 async function refreshAccountWithReconcile(params) {
-  const { pool, provider, tag, accountId, credential, accessors, current, refresh, save } = params;
+  const { pool, provider, tag: tag2, accountId, credential, accessors, current, refresh, save } = params;
   const expiresAt = accessors.expiresAtOf(credential);
   if (!shouldRefreshNow(expiresAt)) {
     await syncAccountExpiry({
@@ -42222,14 +43741,14 @@ async function refreshAccountWithReconcile(params) {
       accessors,
       accountId,
       current,
-      tag,
+      tag: tag2,
       warn: params.warn
     });
     return false;
   }
   const refreshed = await refresh(credential);
   if (refreshed === void 0) {
-    throw new Error(`${tag} \u7EED\u671F\u54CD\u5E94\u7F3A\u5C11\u8BBF\u95EE\u4EE4\u724C\uFF0C\u51ED\u636E\u672A\u66F4\u65B0`);
+    throw new Error(`${tag2} \u7EED\u671F\u54CD\u5E94\u7F3A\u5C11\u8BBF\u95EE\u4EE4\u724C\uFF0C\u51ED\u636E\u672A\u66F4\u65B0`);
   }
   await save(refreshed);
   await syncAccountExpiry({
@@ -42239,10 +43758,10 @@ async function refreshAccountWithReconcile(params) {
     accessors,
     accountId,
     current,
-    tag,
+    tag: tag2,
     warn: params.warn
   });
-  params.info?.(`${tag} \u8D26\u53F7 ${accountId} \u5DF2\u7EED\u671F`);
+  params.info?.(`${tag2} \u8D26\u53F7 ${accountId} \u5DF2\u7EED\u671F`);
   return true;
 }
 
@@ -42252,16 +43771,16 @@ var LOOMY_EXPIRY_ACCESSORS = {
   identityOf: (credential) => credential.access_token ?? ""
 };
 var RefreshTokenExpiredError = class extends Error {
-  constructor(message) {
-    super(message);
+  constructor(message2) {
+    super(message2);
     this.name = "RefreshTokenExpiredError";
   }
 };
 var LoomyProbeUnavailableError = class extends LlmError10 {
   /** 语义标记：这是可重试的瞬时故障，不是凭据终态。 */
   retryable = true;
-  constructor(message, options) {
-    super(message, "TRANSPORT", options?.cause === void 0 ? void 0 : { cause: options.cause });
+  constructor(message2, options) {
+    super(message2, "TRANSPORT", options?.cause === void 0 ? void 0 : { cause: options.cause });
     this.name = "LoomyProbeUnavailableError";
   }
 };
@@ -42500,7 +44019,7 @@ var LoomyAuth = class extends Service {
       accessors: LOOMY_EXPIRY_ACCESSORS,
       accountId,
       tag: "[loomy]",
-      warn: (message) => this.ctx.logger?.warn?.(message)
+      warn: (message2) => this.ctx.logger?.warn?.(message2)
     });
   }
   /**
@@ -42658,7 +44177,7 @@ var LoomyAuth = class extends Service {
           accountId: entry.id,
           current: entry,
           tag: "[loomy]",
-          warn: (message) => this.ctx.logger?.warn?.(message)
+          warn: (message2) => this.ctx.logger?.warn?.(message2)
         });
         continue;
       }
@@ -42934,8 +44453,8 @@ var LoomyAdapter = class extends LlmAdapter5 {
   }
   async *stream(options) {
     const imageRefs = /* @__PURE__ */ new Map();
-    for (const message of options.messages) {
-      if (Array.isArray(message.content)) collectImages2(message.content, imageRefs);
+    for (const message2 of options.messages) {
+      if (Array.isArray(message2.content)) collectImages2(message2.content, imageRefs);
     }
     const all = await this.loadModels();
     const entry = all.find((item) => item.id === options.model);
@@ -43104,7 +44623,7 @@ function registerLoomyLlm(ctx, options) {
 import { LlmAdapter as LlmAdapter6, LlmError as LlmError12, ReasoningEffortId as ReasoningEffortId6 } from "@deepseek-ai/dsh-llm";
 
 // vendor/channel-pack/src/raccoon.ts
-import { createCipheriv, randomBytes as randomBytes4 } from "node:crypto";
+import { createCipheriv, randomBytes as randomBytes2 } from "node:crypto";
 var RACCOON_API_BASE = "https://xiaohuanxiong.com";
 var RACCOON_POINTS_PREFIX = "/api/web/points/v1";
 var RACCOON_DESKTOP_PREFIX = "/api/web/desktop/v1";
@@ -43148,7 +44667,7 @@ function isRaccoonRefreshable(credential) {
 }
 function encryptRaccoonPhone(phone, iv) {
   const key = Buffer.from(RACCOON_PHONE_CIPHER_SECRET, "utf8");
-  const nonce = iv ?? randomBytes4(16);
+  const nonce = iv ?? randomBytes2(16);
   const cipher = createCipheriv("aes-128-cfb", key, nonce);
   cipher.setAutoPadding(false);
   const ciphertext = Buffer.concat([cipher.update(Buffer.from(phone, "utf8")), cipher.final()]);
@@ -43438,8 +44957,8 @@ var RaccoonAdapter = class extends LlmAdapter6 {
   }
   async *stream(options) {
     const imageRefs = /* @__PURE__ */ new Map();
-    for (const message of options.messages) {
-      if (Array.isArray(message.content)) collectImages2(message.content, imageRefs);
+    for (const message2 of options.messages) {
+      if (Array.isArray(message2.content)) collectImages2(message2.content, imageRefs);
     }
     const all = await this.loadModels();
     const entry = all.find((item) => item.id === options.model);
@@ -43679,8 +45198,8 @@ function toLoginFlowResult(credential, loginUrl) {
   };
 }
 async function defaultOpenBrowser(url) {
-  const { openBrowser: openBrowser2 } = await Promise.resolve().then(() => (init_open_browser(), open_browser_exports));
-  openBrowser2(url);
+  const { openBrowser: openBrowser3 } = await Promise.resolve().then(() => (init_open_browser(), open_browser_exports));
+  openBrowser3(url);
 }
 async function startLobsteraiLoginFlow(options) {
   const fetcher = options.fetcher ?? fetch;
@@ -43695,8 +45214,8 @@ async function startLobsteraiLoginFlow(options) {
   });
   result.catch(() => {
   });
-  const server = createServer2((request, response) => {
-    const url = new URL(request.url ?? "/", `http://127.0.0.1:${request.socket.localPort}`);
+  const server = createServer2((request2, response) => {
+    const url = new URL(request2.url ?? "/", `http://127.0.0.1:${request2.socket.localPort}`);
     if (!url.pathname.startsWith(LOBSTERAI_CALLBACK_PATH)) {
       response.writeHead(404).end("Not found");
       return;
@@ -43709,7 +45228,7 @@ async function startLobsteraiLoginFlow(options) {
     }
     void exchangeLobsteraiAuthCode(code, session, clientVersion, product, fetcher, options.signal).then((credential) => {
       response.writeHead(200, { "Content-Type": "text/html; charset=utf-8" }).end("<html><body><h2>\u767B\u5F55\u6210\u529F\uFF0C\u53EF\u4EE5\u5173\u95ED\u6B64\u7A97\u53E3\u4E86</h2></body></html>");
-      const port2 = request.socket.localPort ?? 0;
+      const port2 = request2.socket.localPort ?? 0;
       resolveResult(toLoginFlowResult(credential, buildLobsteraiLoginUrl(port2, state, product)));
     }).catch((error) => {
       response.writeHead(500, { "Content-Type": "text/plain; charset=utf-8" }).end("\u767B\u5F55\u6362\u53D6\u51ED\u636E\u5931\u8D25");
@@ -43772,8 +45291,8 @@ var LOBSTERAI_EXPIRY_ACCESSORS = {
   identityOf: (credential) => credential.access_token ?? ""
 };
 var RefreshTokenExpiredError2 = class extends Error {
-  constructor(message) {
-    super(message);
+  constructor(message2) {
+    super(message2);
     this.name = "RefreshTokenExpiredError";
   }
 };
@@ -44037,7 +45556,7 @@ var LobsteraiAuth = class extends Service2 {
       accessors: LOBSTERAI_EXPIRY_ACCESSORS,
       accountId,
       tag: "[lobsterai]",
-      warn: (message) => this.ctx.logger?.warn?.(message)
+      warn: (message2) => this.ctx.logger?.warn?.(message2)
     });
   }
   /**
@@ -44167,7 +45686,7 @@ var LobsteraiAuth = class extends Service2 {
           current: entry,
           refresh: (c) => this.refreshCredential(c),
           save: (c) => this.ctx.credentials.set(ref, JSON.stringify(c)),
-          warn: (message) => this.ctx.logger?.warn?.(message)
+          warn: (message2) => this.ctx.logger?.warn?.(message2)
         });
       } catch (error) {
         if (error instanceof RefreshTokenExpiredError2) {
@@ -44335,8 +45854,8 @@ function toLoginFlowResult2(credential, loginUrl, machineId) {
   };
 }
 async function defaultOpenBrowser2(url) {
-  const { openBrowser: openBrowser2 } = await Promise.resolve().then(() => (init_open_browser(), open_browser_exports));
-  openBrowser2(url);
+  const { openBrowser: openBrowser3 } = await Promise.resolve().then(() => (init_open_browser(), open_browser_exports));
+  openBrowser3(url);
 }
 async function startQoderLoginFlow(options) {
   const session = createQoderDeviceSession();
@@ -44379,8 +45898,8 @@ var QODER_EXPIRY_ACCESSORS = {
   identityOf: (credential) => credential.access_token ?? ""
 };
 var RefreshTokenExpiredError3 = class extends Error {
-  constructor(message) {
-    super(message);
+  constructor(message2) {
+    super(message2);
     this.name = "RefreshTokenExpiredError";
   }
 };
@@ -44579,7 +46098,7 @@ var QoderAuth = class extends Service3 {
       accessors: QODER_EXPIRY_ACCESSORS,
       accountId,
       tag: `[${this.product.id}]`,
-      warn: (message) => this.ctx.logger?.warn?.(message)
+      warn: (message2) => this.ctx.logger?.warn?.(message2)
     });
   }
   /**
@@ -44659,7 +46178,7 @@ var QoderAuth = class extends Service3 {
           current: entry,
           refresh: (c) => this.refreshCredential(c),
           save: (c) => this.ctx.credentials.set(ref, JSON.stringify(c)),
-          warn: (message) => this.ctx.logger?.warn?.(message)
+          warn: (message2) => this.ctx.logger?.warn?.(message2)
         });
       } catch (error) {
         if (error instanceof RefreshTokenExpiredError3) {
@@ -44802,13 +46321,13 @@ function parseTraeCallbackDetailed(rawUrl) {
   }
   const userInfo = parseJsonParam(query.get("userInfo"));
   const userJwt = parseJsonParam(query.get("userJwt"));
-  let refreshToken = query.get("refreshToken") ?? "";
+  let refreshToken2 = query.get("refreshToken") ?? "";
   const uid = jsonString(userInfo, "UserID");
   const nicknameRaw = jsonString(userInfo, "ScreenName");
   const enterpriseId = jsonString(userInfo, "TenantID");
   const jwtToken = jsonString(userJwt, "Token");
   const jwtRefresh = jsonString(userJwt, "RefreshToken");
-  if (refreshToken.length === 0) refreshToken = jwtRefresh;
+  if (refreshToken2.length === 0) refreshToken2 = jwtRefresh;
   const authCodeInfo = parseJsonParam(query.get("authCodeInfo"));
   const authCodeCandidates = [
     query.get("code") ?? "",
@@ -44821,9 +46340,9 @@ function parseTraeCallbackDetailed(rawUrl) {
   ];
   const authCode = authCodeCandidates.find((candidate) => candidate.trim().length > 0)?.trim() ?? "";
   const info = {
-    refreshToken,
+    refreshToken: refreshToken2,
     // 仅在「无 refreshToken」时才用 userJwt.Token 兜底（login.sh:186-195）。
-    accessToken: refreshToken.length === 0 ? jwtToken : "",
+    accessToken: refreshToken2.length === 0 ? jwtToken : "",
     uid,
     nickname: fixNicknameMojibake(nicknameRaw, uid),
     enterpriseId
@@ -45032,9 +46551,9 @@ async function startTraeLoginFlow(options) {
     actualPort = await listenWithFallback(server, preferredPort);
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
-    const message = `TRAE \u56DE\u8C03\u7AEF\u53E3\u65E0\u6CD5\u76D1\u542C\uFF08${reason}\uFF09\uFF1B\u7AEF\u53E3\u53EF\u80FD\u5DF2\u88AB\u5176\u5B83\u7A0B\u5E8F\u5360\u7528\uFF0C\u8BF7\u91CA\u653E\u540E\u91CD\u8BD5\u3002`;
-    rejectResult?.(new Error(message));
-    throw new Error(message);
+    const message2 = `TRAE \u56DE\u8C03\u7AEF\u53E3\u65E0\u6CD5\u76D1\u542C\uFF08${reason}\uFF09\uFF1B\u7AEF\u53E3\u53EF\u80FD\u5DF2\u88AB\u5176\u5B83\u7A0B\u5E8F\u5360\u7528\uFF0C\u8BF7\u91CA\u653E\u540E\u91CD\u8BD5\u3002`;
+    rejectResult?.(new Error(message2));
+    throw new Error(message2);
   }
   const callbackUrl = `http://127.0.0.1:${actualPort}/authorize`;
   loginUrl = buildTraeLoginURL(options.product, machineId, deviceId, callbackUrl);
@@ -45106,8 +46625,8 @@ var TRAE_EXPIRY_ACCESSORS = {
   identityOf: (credential) => credential.access_token ?? ""
 };
 var RefreshTokenExpiredError4 = class extends Error {
-  constructor(message) {
-    super(message);
+  constructor(message2) {
+    super(message2);
     this.name = "RefreshTokenExpiredError";
   }
 };
@@ -45320,7 +46839,7 @@ var TraeAuth = class _TraeAuth extends Service4 {
       accessors: TRAE_EXPIRY_ACCESSORS,
       accountId,
       tag: "[trae]",
-      warn: (message) => this.ctx.logger?.warn?.(message)
+      warn: (message2) => this.ctx.logger?.warn?.(message2)
     });
   }
   /**
@@ -45403,7 +46922,7 @@ var TraeAuth = class _TraeAuth extends Service4 {
           current: entry,
           refresh: (c) => this.refreshCredential(c),
           save: (c) => this.ctx.credentials.set(ref, JSON.stringify(c)),
-          warn: (message) => this.ctx.logger?.warn?.(message)
+          warn: (message2) => this.ctx.logger?.warn?.(message2)
         });
       } catch (error) {
         if (error instanceof RefreshTokenExpiredError4) {
@@ -45627,8 +47146,8 @@ var TraeAuth = class _TraeAuth extends Service4 {
     }
   }
   /** 记录一条警告（经 `ctx.logger`，**仅失败路径**调用）。 */
-  warn(message) {
-    this.ctx.logger?.warn?.(`[trae-auth] ${message}`);
+  warn(message2) {
+    this.ctx.logger?.warn?.(`[trae-auth] ${message2}`);
   }
 };
 
@@ -45717,11 +47236,11 @@ async function pollClineWorkOsTokens(authorization, options) {
       failures = 0;
       if (response.ok) {
         const accessToken = typeof payload.access_token === "string" ? payload.access_token : "";
-        const refreshToken = typeof payload.refresh_token === "string" ? payload.refresh_token : "";
-        if (accessToken.length === 0 || refreshToken.length === 0) {
+        const refreshToken2 = typeof payload.refresh_token === "string" ? payload.refresh_token : "";
+        if (accessToken.length === 0 || refreshToken2.length === 0) {
           throw new Error(`${SERVER_ERROR_PREFIX2}\uFF1AWorkOS token \u54CD\u5E94\u7F3A\u5C11\u5FC5\u8981\u5B57\u6BB5`);
         }
-        return { accessToken, refreshToken };
+        return { accessToken, refreshToken: refreshToken2 };
       }
       const errorCode = typeof payload.error === "string" ? payload.error : "";
       switch (errorCode) {
@@ -45792,8 +47311,8 @@ function toLoginFlowResult3(credential, loginUrl, userCode) {
   };
 }
 async function defaultOpenBrowser3(url) {
-  const { openBrowser: openBrowser2 } = await Promise.resolve().then(() => (init_open_browser(), open_browser_exports));
-  openBrowser2(url);
+  const { openBrowser: openBrowser3 } = await Promise.resolve().then(() => (init_open_browser(), open_browser_exports));
+  openBrowser3(url);
 }
 async function startClineLoginFlow(options) {
   const controller = new AbortController();
@@ -45846,8 +47365,8 @@ var CLINE_EXPIRY_ACCESSORS = {
   identityOf: (credential) => credential.access_token ?? ""
 };
 var RefreshTokenExpiredError5 = class extends Error {
-  constructor(message) {
-    super(message);
+  constructor(message2) {
+    super(message2);
     this.name = "RefreshTokenExpiredError";
   }
 };
@@ -46057,7 +47576,7 @@ var ClineAuth = class extends Service5 {
       accessors: CLINE_EXPIRY_ACCESSORS,
       accountId,
       tag: "[cline]",
-      warn: (message) => this.ctx.logger?.warn?.(message)
+      warn: (message2) => this.ctx.logger?.warn?.(message2)
     });
   }
   /**
@@ -46137,7 +47656,7 @@ var ClineAuth = class extends Service5 {
           current: entry,
           refresh: (c) => this.refreshCredential(c),
           save: (c) => this.ctx.credentials.set(ref, JSON.stringify(c)),
-          warn: (message) => this.ctx.logger?.warn?.(message)
+          warn: (message2) => this.ctx.logger?.warn?.(message2)
         });
       } catch (error) {
         if (error instanceof RefreshTokenExpiredError5) {
@@ -46206,9 +47725,9 @@ var RACCOON_LOGIN_REWARD_EVENT_NAME = "\u684C\u9762\u7AEF\u767B\u5F55\u5956\u52B
 function parseEnvelope(payload, status) {
   const record = typeof payload === "object" && payload !== null && !Array.isArray(payload) ? payload : {};
   const code = typeof record.code === "number" ? record.code : status >= 400 ? status : 0;
-  const message = typeof record.message === "string" && record.message.length > 0 ? record.message : typeof record.details === "string" ? record.details : "";
+  const message2 = typeof record.message === "string" && record.message.length > 0 ? record.message : typeof record.details === "string" ? record.details : "";
   const data = typeof record.data === "object" && record.data !== null && !Array.isArray(record.data) ? record.data : void 0;
-  return { ok: code === 0, code, message, data };
+  return { ok: code === 0, code, message: message2, data };
 }
 function readNumber2(value) {
   return typeof value === "number" && Number.isFinite(value) ? value : void 0;
@@ -46328,14 +47847,14 @@ async function fetchRaccoonOnboardingStatus(product, credential, fetcher = fetch
 }
 
 // vendor/channel-pack/src/raccoon-oauth.ts
-import { randomBytes as randomBytes5 } from "node:crypto";
+import { randomBytes as randomBytes3 } from "node:crypto";
 function parseEnvelope2(payload, status) {
   const record = typeof payload === "object" && payload !== null && !Array.isArray(payload) ? payload : {};
   const code = typeof record.code === "number" ? record.code : status >= 400 ? status : 0;
-  const message = typeof record.message === "string" ? record.message : "";
+  const message2 = typeof record.message === "string" ? record.message : "";
   const details = typeof record.details === "string" ? record.details : "";
   const data = typeof record.data === "object" && record.data !== null && !Array.isArray(record.data) ? record.data : void 0;
-  return { code, message, details, data };
+  return { code, message: message2, details, data };
 }
 function envelopeError(envelope, fallback) {
   const parts = [envelope.message, envelope.details].filter((s) => s.length > 0);
@@ -46365,7 +47884,7 @@ async function postJson(url, body, fetcher, headers = {}) {
   return { envelope: parseEnvelope2(parsed, response.status), status: response.status };
 }
 function generateQrCode() {
-  return randomBytes5(16).toString("hex");
+  return randomBytes3(16).toString("hex");
 }
 function buildQrImageUrl(product, code) {
   const params = new URLSearchParams({ code, appname: "\u5546\u6C64\u5C0F\u6D63\u718A\u5B98\u7F51" });
@@ -46393,13 +47912,13 @@ async function pollRaccoonQrLogin(product, code, fetcher = fetch) {
   }
   if (status === RACCOON_QR_STATUS.success) {
     const accessToken = typeof envelope.data.access_token === "string" ? envelope.data.access_token : "";
-    const refreshToken = typeof envelope.data.refresh_token === "string" ? envelope.data.refresh_token : "";
+    const refreshToken2 = typeof envelope.data.refresh_token === "string" ? envelope.data.refresh_token : "";
     if (accessToken.length === 0) return { status: "pending" };
     const expMs = decodeJwtExpMs(accessToken);
     return {
       status: "success",
       accessToken,
-      refreshToken,
+      refreshToken: refreshToken2,
       ...expMs !== void 0 ? { expiresAt: String(expMs) } : {}
     };
   }
@@ -46438,7 +47957,7 @@ async function loginRaccoonWithSmsCode(product, phone, smsCode, fetcher = fetch)
 function credentialFromEnvelope(envelope) {
   const data = envelope.data ?? {};
   const accessToken = typeof data.access_token === "string" ? data.access_token : "";
-  const refreshToken = typeof data.refresh_token === "string" ? data.refresh_token : "";
+  const refreshToken2 = typeof data.refresh_token === "string" ? data.refresh_token : "";
   if (accessToken.length === 0) {
     throw new Error("raccoon: \u767B\u5F55\u54CD\u5E94\u7F3A\u5C11 access_token");
   }
@@ -46446,7 +47965,7 @@ function credentialFromEnvelope(envelope) {
   const officeIdentity = typeof data.office_identity === "string" ? data.office_identity : "";
   return {
     access_token: accessToken,
-    refresh_token: refreshToken,
+    refresh_token: refreshToken2,
     ...expMs !== void 0 ? { expires_at: String(expMs) } : {},
     ...officeIdentity.length > 0 ? { office_identity: officeIdentity } : {}
   };
@@ -46916,8 +48435,8 @@ async function startRaccoonLoginFlow(options = {}) {
     settled = true;
     rejectResult(error);
   };
-  const server = createServer4((request, response) => {
-    void handleRequest2(request, response, { state, product, fetcher, settleOk }).catch(
+  const server = createServer4((request2, response) => {
+    void handleRequest2(request2, response, { state, product, fetcher, settleOk }).catch(
       (error) => {
         try {
           response.writeHead(500, { "Content-Type": "text/plain; charset=utf-8" }).end(`\u5185\u90E8\u9519\u8BEF\uFF1A${error instanceof Error ? error.message : String(error)}`);
@@ -46954,8 +48473,8 @@ async function startRaccoonLoginFlow(options = {}) {
   });
   return { loginUrl, result, close };
 }
-async function handleRequest2(request, response, deps) {
-  const url = new URL(request.url ?? "/", `http://127.0.0.1:${request.socket.localPort ?? 0}`);
+async function handleRequest2(request2, response, deps) {
+  const url = new URL(request2.url ?? "/", `http://127.0.0.1:${request2.socket.localPort ?? 0}`);
   const { state, product } = deps;
   if (url.pathname === RACCOON_LOGIN_PAGE_PATHS.login) {
     response.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
@@ -46986,8 +48505,8 @@ async function handleRequest2(request, response, deps) {
     });
     return;
   }
-  if (url.pathname === RACCOON_LOGIN_PAGE_PATHS.smsSend && request.method === "POST") {
-    const body = await readJsonBody2(request);
+  if (url.pathname === RACCOON_LOGIN_PAGE_PATHS.smsSend && request2.method === "POST") {
+    const body = await readJsonBody2(request2);
     const phone = typeof body.phone === "string" ? body.phone.trim() : "";
     const captchaParam = typeof body.captchaParam === "string" ? body.captchaParam : "";
     if (!/^1[3-9]\d{9}$/.test(phone)) {
@@ -47007,8 +48526,8 @@ async function handleRequest2(request, response, deps) {
     }
     return;
   }
-  if (url.pathname === RACCOON_LOGIN_PAGE_PATHS.smsVerify && request.method === "POST") {
-    const body = await readJsonBody2(request);
+  if (url.pathname === RACCOON_LOGIN_PAGE_PATHS.smsVerify && request2.method === "POST") {
+    const body = await readJsonBody2(request2);
     const smsCode = typeof body.smsCode === "string" ? body.smsCode.trim() : "";
     if (state.phone.length === 0) {
       response.writeHead(400, { "Content-Type": "application/json; charset=utf-8" });
@@ -47038,10 +48557,10 @@ function writeJson2(response, payload) {
   response.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
   response.end(JSON.stringify(payload));
 }
-async function readJsonBody2(request) {
+async function readJsonBody2(request2) {
   const chunks = [];
   let total = 0;
-  for await (const chunk of request) {
+  for await (const chunk of request2) {
     const buf = chunk;
     total += buf.length;
     if (total > 64 * 1024) throw new Error("\u8BF7\u6C42\u4F53\u8FC7\u5927");
@@ -47296,8 +48815,8 @@ var RACCOON_EXPIRY_ACCESSORS = {
   identityOf: (credential) => credential.access_token ?? ""
 };
 var RefreshTokenExpiredError6 = class extends Error {
-  constructor(message) {
-    super(message);
+  constructor(message2) {
+    super(message2);
     this.name = "RefreshTokenExpiredError";
   }
 };
@@ -47453,9 +48972,9 @@ var RaccoonAuth = class extends Service6 {
       await this.ctx.credentials.set(credentialRef7(this.credentialRefName), JSON.stringify(next));
       this.lastRefreshError = void 0;
     } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      this.lastRefreshError = message;
-      if (message.includes("\u91CD\u65B0\u767B\u5F55")) throw new RefreshTokenExpiredError6(message);
+      const message2 = error instanceof Error ? error.message : String(error);
+      this.lastRefreshError = message2;
+      if (message2.includes("\u91CD\u65B0\u767B\u5F55")) throw new RefreshTokenExpiredError6(message2);
       throw error;
     }
   }
@@ -47497,11 +49016,11 @@ var RaccoonAuth = class extends Service6 {
         accessors: RACCOON_EXPIRY_ACCESSORS,
         accountId,
         tag: "[raccoon]",
-        warn: (message) => this.ctx.logger?.warn?.(message)
+        warn: (message2) => this.ctx.logger?.warn?.(message2)
       });
     } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      if (message.includes("\u91CD\u65B0\u767B\u5F55")) throw new RefreshTokenExpiredError6(message);
+      const message2 = error instanceof Error ? error.message : String(error);
+      if (message2.includes("\u91CD\u65B0\u767B\u5F55")) throw new RefreshTokenExpiredError6(message2);
       throw error;
     }
   }
@@ -48130,18 +49649,18 @@ var CdpConnection = class {
   constructor(ws) {
     this.ws = ws;
     ws.addEventListener("message", (event) => {
-      let message;
+      let message2;
       try {
-        message = JSON.parse(String(event.data));
+        message2 = JSON.parse(String(event.data));
       } catch {
         return;
       }
-      if (message.id === void 0) return;
-      const slot2 = this.pending.get(message.id);
+      if (message2.id === void 0) return;
+      const slot2 = this.pending.get(message2.id);
       if (slot2 === void 0) return;
-      this.pending.delete(message.id);
-      if (message.error !== void 0) slot2.reject(new Error(JSON.stringify(message.error)));
-      else slot2.resolve(message.result);
+      this.pending.delete(message2.id);
+      if (message2.error !== void 0) slot2.reject(new Error(JSON.stringify(message2.error)));
+      else slot2.resolve(message2.result);
     });
   }
   nextId = 0;
@@ -49026,7 +50545,7 @@ var ZcodeCaptchaBrowser = class {
     const attempts = [0, 100, 500, 1500];
     const tryRemove = (index) => {
       if (index >= attempts.length) return;
-      const delay = attempts[index];
+      const delay2 = attempts[index];
       const run = () => {
         try {
           rmSync(dir, { recursive: true, force: true });
@@ -49034,8 +50553,8 @@ var ZcodeCaptchaBrowser = class {
           tryRemove(index + 1);
         }
       };
-      if (delay === 0) run();
-      else setTimeout(run, delay).unref?.();
+      if (delay2 === 0) run();
+      else setTimeout(run, delay2).unref?.();
     };
     tryRemove(0);
   }
@@ -49565,8 +51084,8 @@ var CarrierPageServer = class {
   /** 真绑一次端口。成功 ⇒ 记下 server 并回 true；`EADDRINUSE` 之类 ⇒ 回 false（换候选）。 */
   tryListen(port) {
     return new Promise((resolve2) => {
-      const server = createHttpServer((request, response) => {
-        this.handle(request, response);
+      const server = createHttpServer((request2, response) => {
+        this.handle(request2, response);
       });
       const settle = (ok) => {
         resolve2(ok);
@@ -49595,14 +51114,14 @@ var CarrierPageServer = class {
    * ⚠ 判**路径**而不是「路径含 carrier」：`/api/channel-pack/captcha-carrier`（插件自己那条
    * 旧路由）在这个服务上必须 404，否则两处语义会悄悄合并成一条。
    */
-  handle(request, response) {
-    const path2 = (request.url ?? "").split("?")[0];
+  handle(request2, response) {
+    const path2 = (request2.url ?? "").split("?")[0];
     if (path2 !== CARRIER_PAGE_ROUTE) {
       response.writeHead(404, { "content-type": "text/plain; charset=utf-8" });
       response.end("not found");
       return;
     }
-    if (request.method !== "GET") {
+    if (request2.method !== "GET") {
       response.writeHead(405, { "content-type": "text/plain; charset=utf-8", allow: "GET" });
       response.end("method not allowed");
       return;
@@ -49673,8 +51192,8 @@ function buildCarrierPageHtml(config) {
 
 // vendor/channel-pack/src/serial-queue.ts
 var QueueAbortedError = class extends Error {
-  constructor(message = "\u7B49\u5F85\u961F\u5217\u671F\u95F4\u8BF7\u6C42\u5DF2\u53D6\u6D88") {
-    super(message);
+  constructor(message2 = "\u7B49\u5F85\u961F\u5217\u671F\u95F4\u8BF7\u6C42\u5DF2\u53D6\u6D88") {
+    super(message2);
     this.name = "QueueAbortedError";
   }
 };
@@ -49748,20 +51267,20 @@ var SerialQueue = class {
 };
 
 // vendor/channel-pack/src/zcode-login.ts
-import { randomBytes as randomBytes6, randomUUID as randomUUID6 } from "node:crypto";
+import { randomBytes as randomBytes4, randomUUID as randomUUID6 } from "node:crypto";
 var ZCODE_ORIGIN = "https://zcode.z.ai";
 var ZCODE_OAUTH_CLI_INIT_URL = `${ZCODE_ORIGIN}/api/v1/oauth/cli/init`;
 var zcodeOauthCliPollUrl = (flowId) => `${ZCODE_ORIGIN}/api/v1/oauth/cli/poll/${encodeURIComponent(flowId)}`;
 var ZCODE_LOGIN_PROVIDER = "bigmodel";
 var ZcodeLoginError = class extends Error {
-  constructor(message, kind) {
-    super(message);
+  constructor(message2, kind) {
+    super(message2);
     this.kind = kind;
     this.name = "ZcodeLoginError";
   }
 };
 function generateFlowSecret() {
-  return randomBytes6(32).toString("hex");
+  return randomBytes4(32).toString("hex");
 }
 function generateDeviceMid() {
   return randomUUID6();
@@ -49866,13 +51385,13 @@ async function pollZcodeLogin(flow, fetchImpl = fetch, appVersion = "3.14.3") {
     return { kind: "failed", message: `\u8F6E\u8BE2\u54CD\u5E94\u72B6\u6001\u65E0\u6CD5\u8BC6\u522B\uFF1A${String(status)}` };
   }
   const zcodeJwt = typeof data.token === "string" ? data.token : void 0;
-  const pickToken = (block) => {
+  const pickToken2 = (block) => {
     if (typeof block?.access_token === "string") return block.access_token;
     if (typeof block?.accessToken === "string") return block.accessToken;
     return void 0;
   };
-  const bigmodelAccessToken = pickToken(data.bigmodel);
-  const zaiAccessToken = pickToken(data.zai);
+  const bigmodelAccessToken = pickToken2(data.bigmodel);
+  const zaiAccessToken = pickToken2(data.zai);
   const userId = typeof data.user?.user_id === "string" ? data.user.user_id : typeof data.user?.id === "string" ? data.user.id : void 0;
   if (zcodeJwt === void 0 || userId === void 0) {
     return { kind: "failed", message: "\u8F6E\u8BE2\u54CD\u5E94\u7F3A\u5173\u952E\u5B57\u6BB5\uFF08token / user_id\uFF09" };
@@ -50270,7 +51789,7 @@ async function claimZcodePlan(credential, planId, captcha, fetchImpl = fetch) {
   }
   let text = "";
   let code;
-  let message;
+  let message2;
   try {
     text = await response.text();
   } catch {
@@ -50279,9 +51798,9 @@ async function claimZcodePlan(credential, planId, captcha, fetchImpl = fetch) {
   try {
     const parsed = JSON.parse(text);
     code = parseZcodeBusinessCode(parsed.code);
-    message = typeof parsed.msg === "string" ? parsed.msg : typeof parsed.message === "string" ? parsed.message : void 0;
+    message2 = typeof parsed.msg === "string" ? parsed.msg : typeof parsed.message === "string" ? parsed.message : void 0;
   } catch {
-    message = text.slice(0, 200);
+    message2 = text.slice(0, 200);
   }
   if (code === void 0 && hasZcodeUnusualActivity(text)) {
     code = 3012;
@@ -50294,7 +51813,7 @@ async function claimZcodePlan(credential, planId, captcha, fetchImpl = fetch) {
     ok,
     alreadyClaimed,
     httpStatus: response.status,
-    message: message ?? (ok ? void 0 : `HTTP ${response.status}`)
+    message: message2 ?? (ok ? void 0 : `HTTP ${response.status}`)
   };
 }
 async function fetchZcodeCaptchaConfig(credential, fetchImpl = fetch) {
@@ -51107,8 +52626,8 @@ var ZcodeAuth = class extends Service7 {
       renderPage: async () => buildCarrierPageHtml(
         await this.fetchCaptchaConfig() ?? ZCODE_CAPTCHA_FALLBACK
       ),
-      log: (message) => {
-        this.carrierLog?.(message);
+      log: (message2) => {
+        this.carrierLog?.(message2);
       }
     });
     return await this.carrierPageServer.start();
@@ -51220,8 +52739,8 @@ var ZcodeAuth = class extends Service7 {
       mint: async (options) => {
         try {
           this.captchaBrowser ??= new ZcodeCaptchaBrowser({
-            log: (message) => {
-              this.ctx.logger?.warn?.(message);
+            log: (message2) => {
+              this.ctx.logger?.warn?.(message2);
             }
           });
           const outcome = await this.captchaBrowser.mintWithOutcome(
@@ -51256,7 +52775,7 @@ var ZcodeAuth = class extends Service7 {
        * 宁可在本地丢掉重产，也不要让它变成用户可见的一次失败。
        */
       validate: (param) => validateCaptchaParam(param).ok,
-      onWarn: (message) => this.ctx.logger?.warn?.(message)
+      onWarn: (message2) => this.ctx.logger?.warn?.(message2)
     });
     return this.captchaPool;
   }
@@ -51981,9 +53500,9 @@ function buildEnvironmentSection(options) {
 }
 function isGitRepo(cwd) {
   try {
-    const { existsSync: existsSync11 } = __require("node:fs");
-    const { join: join13 } = __require("node:path");
-    return existsSync11(join13(cwd, ".git"));
+    const { existsSync: existsSync12 } = __require("node:fs");
+    const { join: join12 } = __require("node:path");
+    return existsSync12(join12(cwd, ".git"));
   } catch {
     return false;
   }
@@ -52013,7 +53532,7 @@ function startsWithSystemReminder(content) {
   return false;
 }
 function withContextPrefix(messages, now = /* @__PURE__ */ new Date()) {
-  const out = messages.map((message) => ({ ...message }));
+  const out = messages.map((message2) => ({ ...message2 }));
   const first = out[0];
   if (first === void 0 || first.role !== "user") return out;
   if (startsWithSystemReminder(first.content)) return out;
@@ -52078,23 +53597,23 @@ function toAnthropicMessages(wire) {
     }
     out.push({ role: "user", content: [block] });
   };
-  for (const message of wire) {
-    const role = message.role;
+  for (const message2 of wire) {
+    const role = message2.role;
     if (role === "tool") {
-      const toolUseId = typeof message.tool_call_id === "string" ? message.tool_call_id : "";
+      const toolUseId = typeof message2.tool_call_id === "string" ? message2.tool_call_id : "";
       if (toolUseId.length === 0) continue;
       pushToolResult({
         type: "tool_result",
         tool_use_id: toolUseId,
-        content: toText(message.content)
+        content: toText(message2.content)
       });
       continue;
     }
     if (role === "assistant") {
       const blocks2 = [];
-      const text = toText(message.content);
+      const text = toText(message2.content);
       if (text.length > 0) blocks2.push({ type: "text", text });
-      const toolCalls = message.tool_calls;
+      const toolCalls = message2.tool_calls;
       if (Array.isArray(toolCalls)) {
         for (const call of toolCalls) {
           if (typeof call !== "object" || call === null) continue;
@@ -52115,7 +53634,7 @@ function toAnthropicMessages(wire) {
       out.push({ role: "assistant", content: blocks2 });
       continue;
     }
-    const content = message.content;
+    const content = message2.content;
     if (typeof content === "string") {
       if (content.length > 0) out.push({ role: "user", content });
       continue;
@@ -52150,7 +53669,7 @@ function toAnthropicTools(tools) {
 }
 async function* iterateSseFrames(body, options = {}) {
   const reader = body.getReader();
-  const decoder = new TextDecoder();
+  const decoder2 = new TextDecoder();
   const signal = options.signal;
   const idleTimeoutMs = options.idleTimeoutMs ?? 0;
   const label = options.label ?? "zcode";
@@ -52165,7 +53684,7 @@ async function* iterateSseFrames(body, options = {}) {
       if (signal?.aborted === true) break;
       const { done, value } = idleTimeoutMs > 0 ? await readWithIdleTimeout(reader, idleTimeoutMs, label, signal) : await reader.read();
       if (done) break;
-      buffer += decoder.decode(value, { stream: true });
+      buffer += decoder2.decode(value, { stream: true });
       for (; ; ) {
         const boundary = findFrameBoundary(buffer);
         if (boundary === void 0) break;
@@ -52257,10 +53776,10 @@ async function* consumeAnthropicSse(body, options) {
     throwIfModelQueued(payload);
     if (eventName === "error" || payload.type === "error") {
       const error = payload.error;
-      const message = typeof error === "object" && error !== null ? error.message : void 0;
+      const message2 = typeof error === "object" && error !== null ? error.message : void 0;
       const type2 = typeof error === "object" && error !== null ? error.type : void 0;
       throw new LlmError13(
-        `${options.label}: ${typeof message === "string" ? message : JSON.stringify(payload).slice(0, 300)}`,
+        `${options.label}: ${typeof message2 === "string" ? message2 : JSON.stringify(payload).slice(0, 300)}`,
         // overloaded 是暂时性的，值得重试；其余按服务端错误处理。
         type2 === "overloaded_error" ? "RATE_LIMIT" : "SERVER"
       );
@@ -52334,9 +53853,9 @@ async function* consumeAnthropicSse(body, options) {
       continue;
     }
     if (type === "message_start") {
-      const message = payload.message;
-      if (typeof message === "object" && message !== null) {
-        const usage = message.usage;
+      const message2 = payload.message;
+      if (typeof message2 === "object" && message2 !== null) {
+        const usage = message2.usage;
         collectUsage(usage);
       }
       continue;
@@ -52808,8 +54327,8 @@ var ZcodeAdapter = class extends LlmAdapter7 {
    */
   async *streamScoped(options, controller, timeoutMs) {
     const imageRefs = /* @__PURE__ */ new Map();
-    for (const message of options.messages) {
-      if (Array.isArray(message.content)) collectImages2(message.content, imageRefs);
+    for (const message2 of options.messages) {
+      if (Array.isArray(message2.content)) collectImages2(message2.content, imageRefs);
     }
     let imageUrls;
     if (imageRefs.size > 0) {
@@ -53270,14 +54789,14 @@ function withToolCacheBreakpoint(tools) {
 function describeUpstreamError(status, body, diagnostic) {
   const trimmed = body.trim();
   let code;
-  let message;
+  let message2;
   try {
     const parsed = JSON.parse(trimmed);
     code = parsed.code;
-    message = parsed.msg ?? parsed.message;
+    message2 = parsed.msg ?? parsed.message;
   } catch {
   }
-  const suffix = typeof message === "string" && message.length > 0 ? message : trimmed.slice(0, 200);
+  const suffix = typeof message2 === "string" && message2.length > 0 ? message2 : trimmed.slice(0, 200);
   if (code === 3009 || trimmed.includes("3009")) {
     return `\u4E0A\u6E38\u5E76\u53D1\u9650\u6D41\uFF083009 model concurrency limit exceeded\uFF09\u2014\u2014\u5DF2\u6309\u9000\u907F\u91CD\u8BD5\u4ECD\u672A\u901A\u8FC7\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5\u3002\u539F\u59CB\u54CD\u5E94\uFF1A${suffix}`;
   }
@@ -53314,7 +54833,7 @@ function registerZcodeLlm(ctx, options) {
 }
 
 // vendor/channel-pack/src/channel-pack-rpc.ts
-import { credentialRef as credentialRef11 } from "@deepseek-ai/dsh-credentials";
+import { credentialRef as credentialRef10 } from "@deepseek-ai/dsh-credentials";
 
 // vendor/channel-pack/src/openai-gateway/config.ts
 var DEFAULT_GATEWAY_HOST = "127.0.0.1";
@@ -53712,6 +55231,443 @@ function minimaxFallbackEntries(product = MINIMAX) {
   return product.fallbackModels.map(fallbackToEntry);
 }
 
+// vendor/channel-pack/src/buddy.ts
+var AUTH_STATE_PATH = "/v2/plugin/auth/state";
+var AUTH_TOKEN_PATH = "/v2/plugin/auth/token";
+var LOGIN_ACCOUNT_PATH = "/v2/plugin/login/account";
+var AUTH_REFRESH_PATH = "/v2/plugin/auth/token/refresh";
+var CONFIG_PATH = "/v3/config";
+var LOGIN_TIMEOUT_MS = 5 * 60 * 1e3;
+var POLL_INTERVAL_MS = 1e3;
+var STATE_REQUEST_TIMEOUT_MS = 1e4;
+var REQUEST_TIMEOUT_MS = 6e4;
+var CODE_TOKEN_NOT_READY = 11217;
+var CODE_ACCOUNT_NOT_READY = 12151;
+var HTTP_HEADER_DOMAIN = "X-Domain";
+var HTTP_HEADER_ENTERPRISE_ID = "X-Enterprise-Id";
+var HTTP_HEADER_TENANT_ID = "X-Tenant-Id";
+var HTTP_HEADER_NO_AUTHORIZATION = "X-No-Authorization";
+var HTTP_HEADER_NO_USER_ID = "X-No-User-Id";
+var HTTP_HEADER_NO_ENTERPRISE_ID = "X-No-Enterprise-Id";
+var HTTP_HEADER_NO_DEPARTMENT_INFO = "X-No-Department-Info";
+var HTTP_HEADER_REFRESH_TOKEN = "X-Refresh-Token";
+var HTTP_HEADER_AUTH_REFRESH_SOURCE = "X-Auth-Refresh-Source";
+var HTTP_HEADER_PRODUCT = "X-Product";
+var HTTP_HEADER_PRODUCT_CODE = "X-Product-Code";
+var BUDDY_USER_AGENT = "CodeBuddyIDE/1.106.1";
+var BUDDY_DEPLOYMENT_TYPE = "SaaS";
+var AUTH_REFRESH_SOURCE = "ide-main";
+var API_DOMAIN = "copilot.tencent.com";
+function credentialExpiresAtMs3(credential) {
+  const raw = credential.expires_at;
+  if (typeof raw === "string" && raw.length > 0) {
+    if (/^\d+$/.test(raw)) {
+      const value = Number(raw);
+      return value > 1e12 ? value : value * 1e3;
+    }
+    const parsed = Date.parse(raw);
+    if (!Number.isNaN(parsed)) return parsed;
+  }
+  return jwtExpiresAtMs3(credential.access_token);
+}
+function jwtExpiresAtMs3(token) {
+  if (typeof token !== "string" || token.length === 0) return void 0;
+  const parts = token.split(".");
+  if (parts.length < 2) return void 0;
+  try {
+    const payload = JSON.parse(Buffer.from(parts[1], "base64url").toString("utf8"));
+    return typeof payload.exp === "number" && Number.isFinite(payload.exp) ? payload.exp * 1e3 : void 0;
+  } catch {
+    return void 0;
+  }
+}
+function jwtNickname(token) {
+  if (typeof token !== "string" || token.length === 0) return "";
+  const parts = token.split(".");
+  if (parts.length < 2) return "";
+  try {
+    const payload = JSON.parse(Buffer.from(parts[1], "base64url").toString("utf8"));
+    const nickname = payload.nickname ?? payload.preferred_username ?? payload.name;
+    return typeof nickname === "string" ? stripControlChars(nickname) : "";
+  } catch {
+    return "";
+  }
+}
+function isExpired(credential) {
+  const expiresAt = credentialExpiresAtMs3(credential);
+  return expiresAt === void 0 ? false : Date.now() >= expiresAt;
+}
+function isRefreshable(credential) {
+  return credential.refresh_token.length > 0;
+}
+function credentialRequestHeaders(credential) {
+  const headers = {
+    [HTTP_HEADER_DOMAIN]: credential.domain || API_DOMAIN,
+    "User-Agent": BUDDY_USER_AGENT
+  };
+  if (credential.enterprise_id !== void 0 && credential.enterprise_id.length > 0) {
+    headers[HTTP_HEADER_ENTERPRISE_ID] = credential.enterprise_id;
+    headers[HTTP_HEADER_TENANT_ID] = credential.enterprise_id;
+  }
+  return headers;
+}
+function credentialAuthHeaders(credential) {
+  return {
+    ...credentialRequestHeaders(credential),
+    Authorization: `Bearer ${credential.access_token}`
+  };
+}
+function readStringField4(data, key) {
+  const value = data[key];
+  if (typeof value === "string") return stripControlChars(value);
+  if (typeof value === "number" && Number.isFinite(value)) return String(value);
+  return "";
+}
+function stripControlChars(value) {
+  return value.replace(/[\u0000-\u001F\u007F]+/g, " ").replace(/\s{2,}/g, " ").trim();
+}
+function readNumberField4(data, key) {
+  const value = data[key];
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  if (typeof value === "string" && /^-?\d+(\.\d+)?$/.test(value.trim())) return Number(value);
+  return void 0;
+}
+function absoluteExpiryMs(record, absoluteKey, relativeKey, accessToken) {
+  const absolute = readStringField4(record, absoluteKey);
+  if (absolute.length > 0) {
+    const asNumber = /^\d+$/.test(absolute) ? Number(absolute) : Date.parse(absolute);
+    if (Number.isFinite(asNumber)) {
+      const ms = asNumber > 1e12 ? asNumber : asNumber * 1e3;
+      return String(ms);
+    }
+    return absolute;
+  }
+  const relativeSeconds = readNumberField4(record, relativeKey);
+  if (relativeSeconds === void 0) {
+    return absoluteKey === "expiresAt" ? "" : "";
+  }
+  const baseMs = jwtIssuedAtMs(accessToken) ?? Date.now();
+  return String(baseMs + relativeSeconds * 1e3);
+}
+function jwtIssuedAtMs(token) {
+  if (typeof token !== "string" || token.length === 0) return void 0;
+  const parts = token.split(".");
+  if (parts.length < 2) return void 0;
+  try {
+    const payload = JSON.parse(Buffer.from(parts[1], "base64url").toString("utf8"));
+    return typeof payload.iat === "number" && Number.isFinite(payload.iat) ? payload.iat * 1e3 : void 0;
+  } catch {
+    return void 0;
+  }
+}
+function parseTokenData(data) {
+  const record = typeof data === "object" && data !== null ? data : {};
+  const tokenType = readStringField4(record, "tokenType");
+  const accessToken = readStringField4(record, "accessToken");
+  return {
+    accessToken,
+    refreshToken: readStringField4(record, "refreshToken"),
+    expiresAt: absoluteExpiryMs(record, "expiresAt", "expiresIn", accessToken),
+    refreshExpiresAt: absoluteExpiryMs(record, "refreshExpiresAt", "refreshExpiresIn", accessToken),
+    tokenType: tokenType.length > 0 ? tokenType : "Bearer",
+    scope: readStringField4(record, "scope"),
+    domain: readStringField4(record, "domain")
+  };
+}
+function parseAccountData(data) {
+  const record = typeof data === "object" && data !== null ? data : {};
+  const accountType = readStringField4(record, "type");
+  return {
+    uid: readStringField4(record, "uid"),
+    nickname: readStringField4(record, "nickname"),
+    enterpriseId: readStringField4(record, "enterpriseId"),
+    accountType: accountType.length > 0 ? accountType : "personal"
+  };
+}
+function buildCredential(token, account) {
+  const nickname = account.nickname.length > 0 ? account.nickname : jwtNickname(token.accessToken);
+  return {
+    access_token: token.accessToken,
+    refresh_token: token.refreshToken,
+    expires_at: token.expiresAt,
+    refresh_expires_at: token.refreshExpiresAt,
+    token_type: token.tokenType,
+    scope: token.scope,
+    domain: token.domain,
+    user_id: account.uid.length > 0 ? account.uid : jwtSubject(token.accessToken),
+    nickname,
+    enterprise_id: account.enterpriseId,
+    account_type: account.accountType
+  };
+}
+function jwtSubject(token) {
+  if (typeof token !== "string" || token.length === 0) return "";
+  const parts = token.split(".");
+  if (parts.length < 2) return "";
+  try {
+    const payload = JSON.parse(Buffer.from(parts[1], "base64url").toString("utf8"));
+    return typeof payload.sub === "string" ? payload.sub : "";
+  } catch {
+    return "";
+  }
+}
+var MODEL_DISPLAY_NAMES = {
+  "deepseek-v4-flash": "DeepSeek V4 Flash",
+  "deepseek-v4-pro": "DeepSeek V4 Pro",
+  "hy4-preview": "Hy4 Preview",
+  "hy4-preview-x": "Hy4 Preview X",
+  "hy3": "Hy3",
+  "hy3-x": "Hy3 X",
+  "glm-5.3": "GLM-5.3",
+  "glm-5.3-flash": "GLM-5.3 Flash",
+  "glm-5.2": "GLM-5.2",
+  "glm-5.1": "GLM-5.1",
+  "glm-5v-turbo": "GLM-5V Turbo",
+  "kimi-k3-1": "Kimi K3-1",
+  "kimi-k2.7": "Kimi K2.7",
+  "kimi-k2.6": "Kimi K2.6",
+  "minimax-m3": "MiniMax M3"
+};
+function displayNameForModel(id) {
+  return MODEL_DISPLAY_NAMES[id] ?? id;
+}
+function normalizeCreditsRate(value) {
+  return normalizeRate(value, /^(?:x(\d+(?:\.\d+)?))\b/i, /^(\d+(?:\.\d+)?)x\b/i);
+}
+function normalizeDiscountedRate(value) {
+  return normalizeRate(value, /^(?:x(\d+(?:\.\d+)?))\b/i, /^(\d+(?:\.\d+)?)x\b/i);
+}
+function normalizeRate(value, prefixed, suffixed) {
+  if (typeof value !== "string") return void 0;
+  const text = value.trim();
+  const head = text.split(/\s+/)[0] ?? "";
+  const match = prefixed.exec(head) ?? suffixed.exec(head);
+  return match?.[1] !== void 0 ? `x${match[1]}` : void 0;
+}
+function parseHHMM(value) {
+  if (typeof value !== "string") return void 0;
+  const m = /^(\d{1,2}):(\d{2})$/.exec(value.trim());
+  if (m === null) return void 0;
+  const h = Number(m[1]);
+  const min = Number(m[2]);
+  return h < 24 && min < 60 ? h * 60 + min : void 0;
+}
+function zonedMinutes(now, timeZone) {
+  const zone = typeof timeZone === "string" && timeZone.length > 0 ? timeZone : "Asia/Shanghai";
+  try {
+    const parts = new Intl.DateTimeFormat("en-US", {
+      timeZone: zone,
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23"
+    }).formatToParts(now);
+    const h = Number(parts.find((p) => p.type === "hour")?.value);
+    const m = Number(parts.find((p) => p.type === "minute")?.value);
+    return Number.isFinite(h) && Number.isFinite(m) ? h * 60 + m : void 0;
+  } catch {
+    return void 0;
+  }
+}
+function hasTimeWindow(schedule) {
+  return Array.isArray(schedule.daily) && schedule.daily.length > 0 || schedule.validFrom !== void 0 || schedule.validUntil !== void 0;
+}
+function promotionActiveNow2(item, now) {
+  const raw = item.schedule;
+  if (typeof raw !== "object" || raw === null) return true;
+  const schedule = raw;
+  const from = typeof schedule.validFrom === "string" ? Date.parse(schedule.validFrom) : Number.NaN;
+  const until = typeof schedule.validUntil === "string" ? Date.parse(schedule.validUntil) : Number.NaN;
+  if (Number.isFinite(from) && now.getTime() < from) return false;
+  if (Number.isFinite(until) && now.getTime() >= until) return false;
+  if (!Array.isArray(schedule.daily) || schedule.daily.length === 0) return true;
+  const minutes = zonedMinutes(now, schedule.timezone);
+  if (minutes === void 0) return true;
+  return schedule.daily.some((slot2) => {
+    if (typeof slot2 !== "object" || slot2 === null) return false;
+    const start = parseHHMM(slot2.start);
+    const end = parseHHMM(slot2.end);
+    if (start === void 0 || end === void 0) return false;
+    return start <= end ? minutes >= start && minutes < end : minutes >= start || minutes < end;
+  });
+}
+function parsePromotions(record, now = /* @__PURE__ */ new Date()) {
+  const result = /* @__PURE__ */ new Map();
+  const chosen = /* @__PURE__ */ new Map();
+  const promotions = record.modelPromotions;
+  if (!Array.isArray(promotions)) return result;
+  const sorted = [...promotions].sort((a, b) => priorityOf(a) - priorityOf(b));
+  for (const item of sorted) {
+    if (typeof item !== "object" || item === null) continue;
+    const promotion = item;
+    if (promotion.enabled === false) continue;
+    if (!promotionActiveNow2(promotion, now)) continue;
+    const discount = promotion.discount;
+    if (typeof discount !== "object" || discount === null) continue;
+    const detail = discount;
+    const factor = typeof detail.factor === "number" ? detail.factor : void 0;
+    const rawSchedule = promotion.schedule;
+    const windowed = typeof rawSchedule === "object" && rawSchedule !== null && hasTimeWindow(rawSchedule);
+    let rate;
+    if (factor === 0) {
+      if (!windowed) continue;
+      rate = "\u514D\u8D39";
+    } else {
+      rate = normalizeDiscountedRate(detail.discountedCredits);
+      if (rate === "x0") continue;
+    }
+    if (rate === void 0) continue;
+    const modelIds = promotion.modelIds;
+    if (!Array.isArray(modelIds)) continue;
+    const priority = priorityOf(promotion);
+    for (const id of modelIds) {
+      if (typeof id !== "string" || id.length === 0) continue;
+      const previous = chosen.get(id);
+      if (previous !== void 0 && previous > priority) continue;
+      chosen.set(id, priority);
+      result.set(id, rate);
+    }
+  }
+  return result;
+}
+function priorityOf(item) {
+  if (typeof item !== "object" || item === null) return 0;
+  const priority = item.priority;
+  return typeof priority === "number" && Number.isFinite(priority) ? priority : 0;
+}
+function formatCreditsRate(rate, discounted) {
+  if (rate === void 0) return discounted;
+  return discounted !== void 0 ? `${rate}\u2192${discounted}` : rate;
+}
+function parseModelsFromConfig(body) {
+  if (typeof body !== "object" || body === null) return [];
+  const data = body.data;
+  if (typeof data !== "object" || data === null) return [];
+  const record = data;
+  const metaById = /* @__PURE__ */ new Map();
+  if (Array.isArray(record.models)) {
+    for (const model of record.models) {
+      if (typeof model !== "object" || model === null) continue;
+      const entry = model;
+      if (typeof entry.id === "string") metaById.set(entry.id, entry);
+    }
+  }
+  const promotions = parsePromotions(record);
+  const agentReferencedIds = /* @__PURE__ */ new Set();
+  if (Array.isArray(record.agents)) {
+    for (const agent of record.agents) {
+      if (typeof agent !== "object" || agent === null) continue;
+      const models = agent.models;
+      if (!Array.isArray(models)) continue;
+      for (const model of models) if (typeof model === "string") agentReferencedIds.add(model);
+    }
+  }
+  const parsed = [];
+  const seen = /* @__PURE__ */ new Set();
+  const push = (id) => {
+    if (isAutoSelectAlias(id) || seen.has(id) || !isChatModel(id, metaById.get(id))) return;
+    seen.add(id);
+    const meta = metaById.get(id);
+    const remoteName = typeof meta?.name === "string" && meta.name.length > 0 ? meta.name : void 0;
+    const rate = normalizeCreditsRate(meta?.credits);
+    const discounted = promotions.get(id);
+    parsed.push({
+      id,
+      name: remoteName ?? displayNameForModel(id),
+      ...parseModelMeta(meta),
+      ...rate !== void 0 ? { creditsRate: rate } : {},
+      ...discounted !== void 0 ? { discountedCreditsRate: discounted } : {},
+      ...agentReferencedIds.has(id) ? { agentReferenced: true } : {}
+    });
+  };
+  for (const agentName of PREFERRED_AGENT_NAMES) {
+    let found = false;
+    const agents = record.agents;
+    if (!Array.isArray(agents)) break;
+    for (const agent of agents) {
+      if (typeof agent !== "object" || agent === null) continue;
+      const agentRecord = agent;
+      if (agentRecord.name !== agentName) continue;
+      if (Array.isArray(agentRecord.models)) {
+        for (const model of agentRecord.models) {
+          if (typeof model === "string") push(model);
+        }
+      }
+      found = true;
+      break;
+    }
+    if (found) break;
+  }
+  for (const id of metaById.keys()) push(id);
+  for (const id of trialModelIds(record)) {
+    if (isAutoSelectAlias(id) || seen.has(id)) continue;
+    seen.add(id);
+    const meta = metaById.get(id);
+    const rate = normalizeCreditsRate(meta?.credits);
+    const discounted = promotions.get(id);
+    parsed.push({
+      id,
+      name: displayNameForModel(id),
+      ...parseModelMeta(meta),
+      ...rate !== void 0 ? { creditsRate: rate } : {},
+      ...discounted !== void 0 ? { discountedCreditsRate: discounted } : {},
+      // 试用横幅本身就是「服务端推荐可用」的信号，与 agent 引用同义。
+      agentReferenced: true
+    });
+  }
+  return parsed;
+}
+var PREFERRED_AGENT_NAMES = ["cli", "craft"];
+function trialModelIds(data) {
+  const features = data.productFeaturesConfig;
+  if (typeof features !== "object" || features === null) return [];
+  const banner = features.ModelTrialBanner;
+  if (typeof banner !== "object" || banner === null) return [];
+  const banners = banner.banners;
+  if (!Array.isArray(banners)) return [];
+  const ids = [];
+  for (const item of banners) {
+    if (typeof item !== "object" || item === null) continue;
+    const target = item.targetModelId;
+    if (typeof target === "string" && target.length > 0) ids.push(target);
+  }
+  return ids;
+}
+function isAutoSelectAlias(id) {
+  return id === "auto" || id === "default";
+}
+function isChatModel(id, meta) {
+  if (id.startsWith("nes-") || id.startsWith("completion-") || id.startsWith("codewise-")) return false;
+  if (meta?.supportsExtra === true) return false;
+  const maxOutput = meta?.maxOutputTokens;
+  if (typeof maxOutput === "number" && maxOutput > 0 && maxOutput <= 256) return false;
+  const tags = meta?.tags;
+  if (Array.isArray(tags) && tags.some((tag2) => tag2 === "text-to-image")) return false;
+  return true;
+}
+function parseModelMeta(record) {
+  if (record === void 0) return {};
+  const meta = {};
+  const limit = record.maxInputTokens;
+  if (typeof limit === "number" && Number.isFinite(limit) && limit > 0) meta.contextWindow = limit;
+  const maxOutput = record.maxOutputTokens;
+  if (typeof maxOutput === "number" && Number.isFinite(maxOutput) && maxOutput > 0) {
+    meta.maxOutputTokens = maxOutput;
+  }
+  if (typeof record.supportsImages === "boolean") meta.supportsImages = record.supportsImages;
+  const reasoning = record.reasoning;
+  if (typeof reasoning === "object" && reasoning !== null) {
+    const fields = reasoning;
+    if (Array.isArray(fields.supportedEfforts)) {
+      const efforts = fields.supportedEfforts.filter((e) => typeof e === "string" && e.length > 0);
+      if (efforts.length > 0) meta.reasoningEfforts = efforts;
+    }
+    if (typeof fields.defaultEffort === "string" && fields.defaultEffort.length > 0) {
+      meta.defaultReasoningEffort = fields.defaultEffort;
+    }
+  }
+  return meta;
+}
+
 // vendor/channel-pack/src/credits.ts
 function roundCredits(value) {
   return Math.round(value * 100) / 100;
@@ -53749,6 +55705,188 @@ function formatClaimGains(totals) {
     parts.push(`+${formatUnitAmount(value, unit)}`);
   }
   return parts.length === 0 ? null : parts.join(", ");
+}
+var CHECKIN_ACTIVITY_STATUS_PATH = "/v2/billing/meter/checkin-activity-status";
+var DAILY_CHECKIN_PATH = "/v2/billing/meter/daily-checkin";
+var USER_RESOURCE_PATH = "/v2/billing/meter/get-user-resource";
+var REQUEST_TIMEOUT_MS2 = 3e4;
+var CODE_ALREADY_CLAIMED = 10001;
+var CODE_ALREADY_CLAIMED_ALT = 1001;
+var CODE_NO_QUALIFICATION = 1002;
+var CODE_ACTIVITY_ENDED = 1003;
+function checkinHeaders(credential, product) {
+  const headers = new Headers();
+  headers.set("Authorization", `Bearer ${credential.access_token}`);
+  headers.set("Accept", "application/json");
+  headers.set("Content-Type", "application/json");
+  headers.set(HTTP_HEADER_DOMAIN, product.apiDomain || credential.domain || "");
+  headers.set(HTTP_HEADER_PRODUCT, BUDDY_DEPLOYMENT_TYPE);
+  headers.set(HTTP_HEADER_PRODUCT_CODE, product.productCode);
+  if (credential.user_id !== void 0 && credential.user_id.length > 0) {
+    headers.set("X-User-Id", credential.user_id);
+  }
+  if (credential.enterprise_id !== void 0 && credential.enterprise_id.length > 0) {
+    headers.set("X-Enterprise-Id", credential.enterprise_id);
+    headers.set("X-Tenant-Id", credential.enterprise_id);
+  }
+  headers.set("User-Agent", product.userAgent);
+  return headers;
+}
+function readBool(source, key) {
+  return source[key] === true;
+}
+function readNumber3(source, key) {
+  const value = source[key];
+  return typeof value === "number" && Number.isFinite(value) ? value : 0;
+}
+function readString3(source, key) {
+  const value = source[key];
+  return typeof value === "string" ? value : "";
+}
+function readStringArray(source, key) {
+  const value = source[key];
+  return Array.isArray(value) ? value.filter((item) => typeof item === "string") : [];
+}
+var UNPARSABLE_RESPONSE_MESSAGE = "\u8BF7\u6C42\u5931\u8D25\u6216\u54CD\u5E94\u65E0\u6CD5\u89E3\u6790";
+async function postJson2(path2, credential, product, fetcher) {
+  try {
+    const response = await fetcher(`${product.endpoint}${path2}`, {
+      method: "POST",
+      headers: checkinHeaders(credential, product),
+      body: "{}",
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS2)
+    });
+    const text = await response.text();
+    let parsed;
+    try {
+      parsed = JSON.parse(text);
+    } catch {
+      return { ok: false, message: describeNonJsonResponse(response.status, text) };
+    }
+    if (typeof parsed !== "object" || parsed === null) {
+      return { ok: false, message: UNPARSABLE_RESPONSE_MESSAGE };
+    }
+    return { ok: true, body: parsed };
+  } catch (error) {
+    return { ok: false, message: error instanceof Error ? error.message : String(error) };
+  }
+}
+function describeNonJsonResponse(status, text) {
+  if (status === 401 || status === 403) {
+    return `\u51ED\u636E\u5DF2\u5931\u6548\uFF08HTTP ${status}\uFF09\uFF0C\u8BF7\u91CD\u65B0\u767B\u5F55\u8BE5\u8D26\u53F7`;
+  }
+  const snippet = text.trim().slice(0, 80).replace(/\s+/g, " ");
+  return `\u670D\u52A1\u7AEF\u8FD4\u56DE\u4E86\u975E JSON \u54CD\u5E94\uFF08HTTP ${status}\uFF09\uFF1A${snippet}`;
+}
+async function fetchCheckinStatus(credential, product, fetcher = fetch) {
+  const result = await postJson2(CHECKIN_ACTIVITY_STATUS_PATH, credential, product, fetcher);
+  if (!result.ok) return null;
+  const body = result.body;
+  if (body.code !== 0) return null;
+  const data = body.data;
+  if (typeof data !== "object" || data === null) return null;
+  const record = data;
+  return {
+    active: readBool(record, "active"),
+    todayCheckedIn: readBool(record, "today_checked_in"),
+    streakDays: readNumber3(record, "streak_days"),
+    dailyCredit: readNumber3(record, "daily_credit"),
+    todayCredit: readNumber3(record, "today_credit"),
+    isStreakDay: readBool(record, "is_streak_day"),
+    totalCredits: readNumber3(record, "total_credits"),
+    checkinDates: readStringArray(record, "checkin_dates"),
+    activityName: readString3(record, "activity_name"),
+    themeName: readString3(record, "theme_name"),
+    endTime: readString3(record, "end_time")
+  };
+}
+async function claimDailyCheckin(credential, product, fetcher = fetch) {
+  const result = await postJson2(DAILY_CHECKIN_PATH, credential, product, fetcher);
+  if (!result.ok) {
+    return { kind: "failed", code: -1, message: result.message };
+  }
+  const body = result.body;
+  const code = typeof body.code === "number" ? body.code : -1;
+  const message2 = readString3(body, "msg");
+  if (code === CODE_ALREADY_CLAIMED || code === CODE_ALREADY_CLAIMED_ALT) {
+    return { kind: "already-claimed", message: message2.length > 0 ? message2 : "\u4ECA\u5929\u5DF2\u7B7E\u5230" };
+  }
+  if (code === CODE_NO_QUALIFICATION || code === CODE_ACTIVITY_ENDED) {
+    return { kind: "inactive", message: message2.length > 0 ? message2 : "\u5F53\u524D\u65E0\u9886\u53D6\u8D44\u683C" };
+  }
+  if (code !== 0) {
+    return { kind: "failed", code, message: message2.length > 0 ? message2 : "\u9886\u53D6\u5931\u8D25" };
+  }
+  const data = body.data;
+  if (typeof data !== "object" || data === null) {
+    return { kind: "failed", code, message: "\u9886\u53D6\u54CD\u5E94\u7F3A\u5C11 data \u5B57\u6BB5" };
+  }
+  const record = data;
+  const delayed = readString3(record, "message");
+  return {
+    kind: "claimed",
+    credit: readNumber3(record, "credit"),
+    streakDays: readNumber3(record, "streak_days"),
+    isStreakDay: readBool(record, "is_streak_day"),
+    ...delayed.length > 0 ? { delayedMessage: delayed } : {}
+  };
+}
+function readPreciseNumber(source, baseKey) {
+  const precise = source[`${baseKey}Precise`];
+  if (typeof precise === "string") {
+    const parsed = Number.parseFloat(precise);
+    if (Number.isFinite(parsed)) return parsed;
+  }
+  if (typeof precise === "number" && Number.isFinite(precise)) return precise;
+  return readNumber3(source, baseKey);
+}
+var PACKAGE_STATUS_EXPIRED = 3;
+function parseCreditPackage(entry) {
+  const name2 = readString3(entry, "PackageName") || readString3(entry, "SubProductName") || readString3(entry, "PackageCode");
+  const unit = readString3(entry, "CapacityUnit") || readString3(entry, "OriginUnit");
+  const status = entry.Status;
+  const expiredTime = readString3(entry, "ExpiredTime");
+  const deductionEndTime = readNumber3(entry, "DeductionEndTime");
+  const expiredAt = expiredTime.length > 0 ? Date.parse(expiredTime.replace(" ", "T")) : Number.NaN;
+  const active = status !== PACKAGE_STATUS_EXPIRED && !(Number.isFinite(expiredAt) && Date.now() >= expiredAt) && !(deductionEndTime > 0 && Date.now() >= deductionEndTime);
+  return {
+    name: name2,
+    unit,
+    remaining: readPreciseNumber(entry, "CycleCapacityRemain"),
+    total: readPreciseNumber(entry, "CycleCapacitySize"),
+    used: readPreciseNumber(entry, "CycleCapacityUsed"),
+    active,
+    cycleStartTime: readString3(entry, "CycleStartTime"),
+    cycleEndTime: readString3(entry, "CycleEndTime"),
+    expiredTime,
+    ...deductionEndTime > 0 ? { deductionEndTime } : {}
+  };
+}
+async function fetchCreditBalance(credential, product, fetcher = fetch) {
+  const result = await postJson2(USER_RESOURCE_PATH, credential, product, fetcher);
+  if (!result.ok) return null;
+  const body = result.body;
+  if (body.code !== 0) return null;
+  const outer = body.data;
+  if (typeof outer !== "object" || outer === null) return null;
+  const response = outer.Response;
+  if (typeof response !== "object" || response === null) return null;
+  const inner = response.Data;
+  if (typeof inner !== "object" || inner === null) return null;
+  const accounts = inner.Accounts;
+  if (!Array.isArray(accounts)) return null;
+  const packages = [];
+  for (const item of accounts) {
+    if (typeof item !== "object" || item === null) continue;
+    packages.push(parseCreditPackage(item));
+  }
+  const total = roundCredits(
+    packages.reduce((sum, pkg) => sum + (pkg.active ? pkg.remaining : 0), 0)
+  );
+  const expiredTotal = roundCredits(
+    packages.reduce((sum, pkg) => sum + (pkg.active ? 0 : pkg.remaining), 0)
+  );
+  return { total, packages, expiredTotal };
 }
 
 // vendor/channel-pack/src/minimax-credits.ts
@@ -53803,33 +55941,33 @@ function parseMinimaxSigninPanel(data) {
   let today = 0;
   for (const raw of rawDays) {
     if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return void 0;
-    const day = raw;
-    const dayNo = finiteNumber(day.day_no);
-    const points = finiteNumber(day.points);
-    const status = finiteNumber(day.status);
-    const bonusRaw = day.bonus_points;
+    const day2 = raw;
+    const dayNo = finiteNumber(day2.day_no);
+    const points = finiteNumber(day2.points);
+    const status = finiteNumber(day2.status);
+    const bonusRaw = day2.bonus_points;
     const bonusPoints = bonusRaw === void 0 ? 0 : finiteNumber(bonusRaw);
     if (dayNo === void 0 || !Number.isInteger(dayNo) || dayNo < 1 || dayNo > 7) return void 0;
     if (seen.has(dayNo)) return void 0;
     if (points === void 0 || points < 0) return void 0;
     if (bonusPoints === void 0 || bonusPoints < 0) return void 0;
-    if (typeof day.is_today !== "boolean") return void 0;
+    if (typeof day2.is_today !== "boolean") return void 0;
     if (status === void 0 || !MINIMAX_SIGNIN_STATUS_VALUES.includes(status)) {
       return void 0;
     }
     seen.add(dayNo);
     if (status === MINIMAX_SIGNIN_STATUS.Claimable) claimable++;
-    if (day.is_today) today++;
-    days.push({ dayNo, points, bonusPoints, status, isToday: day.is_today });
+    if (day2.is_today) today++;
+    days.push({ dayNo, points, bonusPoints, status, isToday: day2.is_today });
   }
   if (claimable > 1 || today > 1) return void 0;
   return { scene, days };
 }
 function minimaxPanelToCheckinStatus(panel) {
-  const today = panel.days.find((day) => day.isToday);
+  const today = panel.days.find((day2) => day2.isToday);
   const claimedToday = today !== void 0 && today.status === MINIMAX_SIGNIN_STATUS.Claimed;
   const sorted = [...panel.days].sort((a, b) => a.dayNo - b.dayNo);
-  const todayIndex = sorted.findIndex((day) => day.isToday);
+  const todayIndex = sorted.findIndex((day2) => day2.isToday);
   let streakDays = 0;
   if (todayIndex >= 0) {
     let index = sorted[todayIndex]?.status === MINIMAX_SIGNIN_STATUS.Claimed ? todayIndex : sorted[todayIndex]?.status === MINIMAX_SIGNIN_STATUS.Claimable ? todayIndex - 1 : -1;
@@ -53838,7 +55976,7 @@ function minimaxPanelToCheckinStatus(panel) {
       streakDays += 1;
     }
   }
-  const claimable = panel.days.find((day) => day.status === MINIMAX_SIGNIN_STATUS.Claimable);
+  const claimable = panel.days.find((day2) => day2.status === MINIMAX_SIGNIN_STATUS.Claimable);
   const target = today ?? claimable;
   return {
     active: true,
@@ -53978,7 +56116,7 @@ async function fetchMinimaxCreditBalance(credential, fetcher = fetch, product = 
 }
 
 // vendor/channel-pack/src/gemini.ts
-import { randomBytes as randomBytes7 } from "node:crypto";
+import { randomBytes as randomBytes5 } from "node:crypto";
 import { LlmError as LlmError15, ReasoningEffortId as ReasoningEffortId8 } from "@deepseek-ai/dsh-llm";
 var GEMINI_ENDPOINT_DAILY = "https://daily-cloudcode-pa.googleapis.com";
 var GEMINI_ENDPOINT_SANDBOX = "https://daily-cloudcode-pa.sandbox.googleapis.com";
@@ -54089,7 +56227,7 @@ function marshalAlphabetical(value) {
   return sortedStringify(value);
 }
 function newGeminiRequestId(nowMs = Date.now()) {
-  return `agent/${nowMs}/${randomBytes7(4).toString("hex")}`;
+  return `agent/${nowMs}/${randomBytes5(4).toString("hex")}`;
 }
 var GEMINI_UPSTREAM_FLASH = "gemini-3.8-flash";
 var GEMINI_BUDGET_LOW = 1e3;
@@ -54426,9 +56564,9 @@ function quotaRejectionHint(text) {
         const record = error;
         const details = Array.isArray(record.details) ? record.details : [];
         const reason = details.map((item) => typeof item === "object" && item !== null ? item.reason : void 0).find((value) => typeof value === "string" && value !== "");
-        const message = typeof record.message === "string" ? record.message : "";
-        if (reason !== void 0) return `\uFF08${reason}\uFF09\uFF1A${message.slice(0, 160)}`;
-        if (message !== "") return `\uFF1A${message.slice(0, 160)}`;
+        const message2 = typeof record.message === "string" ? record.message : "";
+        if (reason !== void 0) return `\uFF08${reason}\uFF09\uFF1A${message2.slice(0, 160)}`;
+        if (message2 !== "") return `\uFF1A${message2.slice(0, 160)}`;
       }
     }
   } catch {
@@ -54436,9 +56574,2365 @@ function quotaRejectionHint(text) {
   return text === "" ? "" : `\uFF1A${text.slice(0, 160)}`;
 }
 
+// vendor/channel-pack/src/product.ts
+var WORKBUDDY_UA_INTL = "WorkBuddy/5.5.2 WorkBuddy AI/5.5.2 CLI/5.5.2";
+var WORKBUDDY_UA_CN = "WorkBuddy/5.5.2 WorkBuddy/5.5.2 CLI/5.5.2";
+var CODEBUDDY_FALLBACK_MODELS = [
+  {
+    id: "hy4-preview",
+    name: "Hy4 preview",
+    contextWindow: 1e6,
+    supportsImages: true,
+    reasoningEfforts: ["high"],
+    defaultReasoningEffort: "high",
+    maxOutputTokens: 64e3
+  },
+  {
+    id: "hy3",
+    name: "Hy3",
+    contextWindow: 192e3,
+    supportsImages: true,
+    reasoningEfforts: ["low", "high"],
+    defaultReasoningEffort: "high",
+    maxOutputTokens: 64e3
+  },
+  {
+    id: "hy3-x",
+    name: "Hy3",
+    contextWindow: 192e3,
+    supportsImages: true,
+    reasoningEfforts: ["low", "high"],
+    defaultReasoningEffort: "high",
+    maxOutputTokens: 64e3
+  },
+  {
+    // maxOutputTokens 实测（2026-09-19）：scoped 端点 128000、/v3/config 131072。
+    // 取 **128000**（两个端点的较小者）：它是服务端真正接受的额度，131072 是
+    // /v3/config 的声明值。取小者避免因端点差异被上游拒绝；远端可用时仍以
+    // 远端下发值为准，本字段只在远端缺失时补位。
+    id: "deepseek-v4.1-flash",
+    name: "Deepseek-V4.1-Flash",
+    contextWindow: 1e6,
+    supportsImages: true,
+    reasoningEfforts: ["low", "high", "max"],
+    defaultReasoningEffort: "high",
+    maxOutputTokens: 128e3
+  },
+  {
+    id: "deepseek-v4-pro",
+    name: "Deepseek-V4-Pro",
+    contextWindow: 1e6,
+    supportsImages: true,
+    reasoningEfforts: ["low", "high", "xhigh"],
+    defaultReasoningEffort: "high",
+    maxOutputTokens: 128e3
+  },
+  {
+    // 2026-09 补录：远端 /v3/config 与 scoped 端点均返回该模型，且实测能看图
+    // （纯红图问答答出「红色」）。它不在 craft/cli agent 白名单里，但可正常调用，
+    // 也是适配器 DEFAULT_MODEL 的取值。
+    //
+    // 档位沿用适配器静态表 REASONING_EFFORTS 的既有取值 [low,high,max]（该表有
+    // 实测依据：三档会显著改变返回的 reasoning_content 长度）。注意上游
+    // /v3/config 声明的是 [low,high,xhigh]，与本表不一致；实测服务端对 low /
+    // medium / high / xhigh / max 一律返回 200（不报非法参数），无法据此判定
+    // 哪一组才真实生效，故不擅自改动既有行为，仅记录该分歧待后续验证。
+    id: "deepseek-v4-flash",
+    name: "Deepseek-V4-Flash",
+    contextWindow: 1e6,
+    supportsImages: true,
+    reasoningEfforts: ["low", "high", "max"],
+    defaultReasoningEffort: "high",
+    maxOutputTokens: 5e4
+  },
+  {
+    id: "glm-5.3",
+    name: "GLM-5.3",
+    contextWindow: 1e6,
+    supportsImages: true,
+    reasoningEfforts: ["low", "high", "max"],
+    defaultReasoningEffort: "high",
+    maxOutputTokens: 64e3
+  },
+  {
+    id: "glm-5.3-flash",
+    name: "GLM-5.3-Flash",
+    contextWindow: 1e6,
+    supportsImages: true,
+    reasoningEfforts: ["low", "high", "max"],
+    defaultReasoningEffort: "high",
+    maxOutputTokens: 32e3
+  },
+  {
+    id: "glm-5.2",
+    name: "GLM-5.2",
+    contextWindow: 1e6,
+    supportsImages: true,
+    reasoningEfforts: ["high", "xhigh"],
+    defaultReasoningEffort: "high",
+    maxOutputTokens: 64e3
+  },
+  {
+    // supportsImages 为 true 有实测依据：纯红图问答答出「红色」。
+    // 注意 scoped 端点（/console/enterprises/personal/models）对它返回
+    // supportsImages=false，与 /v3/config、IDE 缓存、wb2api 清单三处矛盾；
+    // 实测以「能看到图」为准，故保留 true（远端若下发 true 则两者一致，
+    // 只有 scoped 端点先命中时才会被它的 false 覆盖，见 buddy-adapter 的
+    // supportsImagesFor 修正）。
+    id: "glm-5.1",
+    name: "GLM-5.1",
+    contextWindow: 2e5,
+    supportsImages: true,
+    reasoningEfforts: ["medium"],
+    maxOutputTokens: 48e3
+  },
+  {
+    id: "glm-5v-turbo",
+    name: "GLM-5V-Turbo",
+    contextWindow: 2e5,
+    supportsImages: true,
+    reasoningEfforts: ["medium"],
+    maxOutputTokens: 64e3
+  },
+  {
+    id: "kimi-k3-1",
+    name: "Kimi-K3-1",
+    contextWindow: 1e6,
+    supportsImages: true,
+    reasoningEfforts: ["medium"],
+    maxOutputTokens: 32e3
+  },
+  {
+    // 2026-09 补录：旧注释曾把它列为「service info not found」而排除，但实测
+    // 可正常调用且能看图（纯红图问答答出「红色」），远端两端点也都在下发。
+    id: "kimi-k2.8-preview",
+    name: "Kimi-K2.8-Preview",
+    contextWindow: 1e6,
+    supportsImages: true,
+    reasoningEfforts: ["low", "high", "max"],
+    defaultReasoningEffort: "high",
+    maxOutputTokens: 64e3
+  },
+  {
+    id: "kimi-k2.7",
+    name: "Kimi-K2.7",
+    contextWindow: 256e3,
+    supportsImages: true,
+    reasoningEfforts: ["medium"],
+    maxOutputTokens: 32e3
+  },
+  {
+    id: "kimi-k2.6",
+    name: "Kimi-K2.6",
+    contextWindow: 256e3,
+    supportsImages: true,
+    reasoningEfforts: ["medium"],
+    maxOutputTokens: 32e3
+  },
+  {
+    id: "minimax-m3",
+    name: "MiniMax-M3",
+    contextWindow: 512e3,
+    supportsImages: true,
+    reasoningEfforts: ["medium"],
+    maxOutputTokens: 64e3
+  }
+];
+var CODEBUDDY = {
+  id: "workbuddy",
+  platform: "ide",
+  endpoint: "https://copilot.tencent.com",
+  apiDomain: "copilot.tencent.com",
+  displayName: "WorkBuddy (\u817E\u8BAF)",
+  productCode: "codebuddy",
+  userAgent: "CodeBuddyIDE/1.106.1",
+  // 中国版只有一条产品线，无需按模型分档：全部模型沿用 IDE UA。
+  userAgentByModelFamily: [],
+  attributionName: "CodeBuddy",
+  clientVersion: "1.106.1",
+  cliVersion: "2.137.1",
+  defaultCredentialRef: "WORKBUDDY_ACCESS_TOKEN",
+  appendSessionParams: false,
+  fallbackModels: CODEBUDDY_FALLBACK_MODELS
+};
+var WORKBUDDY_FALLBACK_MODELS = [
+  // 注：以下 maxOutputTokens 全部来自 2026-09-19 对国际版 `/v3/config` 的实测
+  // （`node scripts/dump-max-output.mjs`）。该值就是用户在 IDE 里实际拿到的
+  // 单次输出额度，远端不可用时由本表顶替。远端未下发的模型保持 undefined。
+  { id: "default-model", name: "Auto", contextWindow: 176e3, supportsImages: true, maxOutputTokens: 24e3 },
+  { id: "fast-model", name: "Fast", contextWindow: 2e5, supportsImages: true, reasoningEfforts: ["medium"], maxOutputTokens: 32e3 },
+  { id: "balanced-model", name: "Balanced", contextWindow: 256e3, supportsImages: true, reasoningEfforts: ["medium"], maxOutputTokens: 32e3 },
+  { id: "primary-model", name: "Primary", contextWindow: 272e3, supportsImages: true, reasoningEfforts: ["high"], maxOutputTokens: 72e3 },
+  { id: "deep-model", name: "Deep", contextWindow: 176e3, supportsImages: true, maxOutputTokens: 24e3 },
+  {
+    id: "hy4-preview-f",
+    name: "Hy4 preview",
+    contextWindow: 1e6,
+    supportsImages: true,
+    reasoningEfforts: ["high"],
+    defaultReasoningEffort: "high",
+    maxOutputTokens: 64e3
+  },
+  {
+    // 2026-09 补录：/v3/config 的 cli agent 白名单里有它，但兜底表原先漏了，
+    // 于是被 reconcileWithFallback 丢弃、模型选择器里看不到。实测能看图。
+    id: "hy4-preview",
+    name: "Hy4 preview",
+    contextWindow: 1e6,
+    supportsImages: true,
+    reasoningEfforts: ["high"],
+    defaultReasoningEffort: "high",
+    maxOutputTokens: 64e3
+  },
+  {
+    id: "hy3",
+    name: "Hy3",
+    contextWindow: 192e3,
+    supportsImages: true,
+    reasoningEfforts: ["low", "high"],
+    defaultReasoningEffort: "high",
+    maxOutputTokens: 64e3
+  },
+  { id: "deepseek-v4.1-flash", name: "Deepseek-V4.1-Flash", contextWindow: 1e6, supportsImages: true, reasoningEfforts: ["high"], defaultReasoningEffort: "high", maxOutputTokens: 128e3 },
+  {
+    // 2026-09 补录：新加坡区的同代模型（-sg 后缀），远端下发且实测能看图。
+    id: "deepseek-v4.1-flash-sg",
+    name: "Deepseek-V4.1-Flash",
+    contextWindow: 1e6,
+    supportsImages: true,
+    reasoningEfforts: ["high"],
+    defaultReasoningEffort: "high",
+    maxOutputTokens: 128e3
+  },
+  {
+    id: "gpt-6-astra",
+    name: "GPT-6-Astra",
+    contextWindow: 1e6,
+    supportsImages: true,
+    reasoningEfforts: ["low", "medium", "high", "xhigh", "max"],
+    defaultReasoningEffort: "high",
+    maxOutputTokens: 128e3
+  },
+  {
+    id: "gpt-5.6-sol",
+    name: "GPT-5.6-Sol",
+    contextWindow: 1e6,
+    supportsImages: true,
+    reasoningEfforts: ["low", "medium", "high", "xhigh", "max"],
+    defaultReasoningEffort: "high",
+    maxOutputTokens: 128e3
+  },
+  {
+    id: "gpt-5.6-terra",
+    name: "GPT-5.6-Terra",
+    contextWindow: 1e6,
+    supportsImages: true,
+    reasoningEfforts: ["low", "medium", "high", "xhigh", "max"],
+    defaultReasoningEffort: "high",
+    maxOutputTokens: 128e3
+  },
+  {
+    id: "gpt-5.6-luna",
+    name: "GPT-5.6-Luna",
+    contextWindow: 1e6,
+    supportsImages: true,
+    reasoningEfforts: ["low", "medium", "high", "xhigh", "max"],
+    defaultReasoningEffort: "high",
+    maxOutputTokens: 128e3
+  },
+  {
+    id: "gpt-5.5",
+    name: "GPT-5.5",
+    contextWindow: 1e6,
+    supportsImages: true,
+    reasoningEfforts: ["low", "medium", "high", "xhigh"],
+    defaultReasoningEffort: "high",
+    maxOutputTokens: 128e3
+  },
+  {
+    id: "gpt-5.4",
+    name: "GPT-5.4",
+    contextWindow: 272e3,
+    supportsImages: true,
+    reasoningEfforts: ["low", "medium", "high", "xhigh"],
+    defaultReasoningEffort: "high",
+    maxOutputTokens: 72e3
+  },
+  // gpt-5.3-codex：远端未下发 maxOutputTokens，故不填（保持 undefined，
+  // 交由网关默认），不臆造数值。
+  { id: "gpt-5.3-codex", name: "GPT-5.3-Codex", contextWindow: 272e3, supportsImages: true, reasoningEfforts: ["medium"] },
+  { id: "gemini-3.5-flash", name: "Gemini-3.5-Flash", contextWindow: 1e6, supportsImages: true, reasoningEfforts: ["medium"], maxOutputTokens: 65536 },
+  {
+    id: "glm-5.3",
+    name: "GLM-5.3",
+    contextWindow: 1e6,
+    supportsImages: true,
+    reasoningEfforts: ["low", "high", "max"],
+    defaultReasoningEffort: "high",
+    maxOutputTokens: 48e3
+  },
+  {
+    id: "glm-5.2",
+    name: "GLM-5.2",
+    contextWindow: 1e6,
+    supportsImages: true,
+    reasoningEfforts: ["high", "xhigh"],
+    defaultReasoningEffort: "high",
+    maxOutputTokens: 48e3
+  },
+  { id: "kimi-k3", name: "Kimi-K3", contextWindow: 1e6, supportsImages: true, reasoningEfforts: ["medium"], maxOutputTokens: 32e3 },
+  {
+    // 2026-09 补录：远端 /v3/config 的 cli agent 白名单里有它，兜底表原先漏了。
+    id: "kimi-k2.8-preview",
+    name: "Kimi-K2.8-Preview",
+    contextWindow: 1e6,
+    supportsImages: true,
+    reasoningEfforts: ["low", "high", "max"],
+    defaultReasoningEffort: "high",
+    maxOutputTokens: 32e3
+  },
+  { id: "kimi-k2.6", name: "Kimi-K2.6", contextWindow: 256e3, supportsImages: true, reasoningEfforts: ["medium"], maxOutputTokens: 32e3 }
+];
+var WORKBUDDY = {
+  id: "workbuddyai",
+  platform: "workbuddy-ai",
+  endpoint: "https://www.workbuddy.ai",
+  apiDomain: "www.workbuddy.ai",
+  displayName: "WorkBuddy (\u56FD\u9645\u7248)",
+  productCode: "workbuddy",
+  // 默认档：国际版产品形态（无按模型命中时使用）。
+  userAgent: WORKBUDDY_UA_INTL,
+  userAgentByModelFamily: [
+    // 国际版独有模型线（GPT / Gemini / Claude 系）→ 国际版形态。
+    { match: "gpt-", ua: WORKBUDDY_UA_INTL },
+    { match: "gemini-", ua: WORKBUDDY_UA_INTL },
+    { match: "claude-", ua: WORKBUDDY_UA_INTL },
+    // 国内系模型（glm / hy / kimi / minimax）→ 国内客户端形态。
+    { match: "glm-", ua: WORKBUDDY_UA_CN },
+    { match: "hy", ua: WORKBUDDY_UA_CN },
+    { match: "kimi-", ua: WORKBUDDY_UA_CN },
+    { match: "minimax-", ua: WORKBUDDY_UA_CN }
+  ],
+  attributionName: "WorkBuddy",
+  clientVersion: "5.5.2",
+  cliVersion: "5.5.2",
+  defaultCredentialRef: "WORKBUDDYAI_ACCESS_TOKEN",
+  appendSessionParams: true,
+  pluginVersion: "5.5.2",
+  fallbackModels: WORKBUDDY_FALLBACK_MODELS
+};
+var ALL_PRODUCTS = [CODEBUDDY, WORKBUDDY];
+function productById(id) {
+  return ALL_PRODUCTS.find((product) => product.id === id);
+}
+function resolveUserAgent(product, model) {
+  for (const rule of product.userAgentByModelFamily ?? []) {
+    if (model.startsWith(rule.match)) return rule.ua;
+  }
+  return product.userAgent;
+}
+
+// vendor/channel-pack/src/buddy-oauth.ts
+function responseCode(body) {
+  if (typeof body !== "object" || body === null) return 0;
+  const code = body.code;
+  return typeof code === "number" ? code : 0;
+}
+function responseMessage(body) {
+  if (typeof body !== "object" || body === null) return "";
+  const message2 = body.message;
+  return typeof message2 === "string" ? message2 : "";
+}
+function responseData(body) {
+  if (typeof body !== "object" || body === null) return void 0;
+  const data = body.data;
+  return data === null ? void 0 : data;
+}
+async function request(method, url, headers, options) {
+  const signal = options.signal === void 0 ? AbortSignal.timeout(options.timeoutMs) : AbortSignal.any([AbortSignal.timeout(options.timeoutMs), options.signal]);
+  let response;
+  try {
+    response = await options.fetcher(url, { method, headers, signal });
+  } catch (error) {
+    throw new Error(`CodeBuddy ${method} ${url} network error: ${String(error)}`);
+  }
+  let body = null;
+  try {
+    body = await response.json();
+  } catch {
+    body = null;
+  }
+  return { status: response.status, body };
+}
+async function fetchAuthState(fetcher = fetch, signal, product = CODEBUDDY) {
+  const url = `${product.endpoint}${AUTH_STATE_PATH}?platform=${product.platform}`;
+  const headers = {
+    [HTTP_HEADER_DOMAIN]: product.apiDomain,
+    [HTTP_HEADER_NO_AUTHORIZATION]: "true",
+    [HTTP_HEADER_NO_USER_ID]: "true",
+    [HTTP_HEADER_NO_ENTERPRISE_ID]: "true",
+    [HTTP_HEADER_NO_DEPARTMENT_INFO]: "true",
+    "User-Agent": product.userAgent
+  };
+  const { status, body } = await request("POST", url, headers, {
+    fetcher,
+    timeoutMs: STATE_REQUEST_TIMEOUT_MS,
+    ...signal !== void 0 ? { signal } : {}
+  });
+  if (status !== 200) {
+    throw new Error(`auth/state HTTP ${status}: ${responseMessage(body)}`);
+  }
+  const data = responseData(body);
+  if (typeof data !== "object" || data === null) {
+    throw new Error(`auth/state \u54CD\u5E94\u7F3A\u5C11 data \u5B57\u6BB5: ${JSON.stringify(body)}`);
+  }
+  const record = data;
+  const state = typeof record.state === "string" ? record.state : "";
+  const authUrl = typeof record.authUrl === "string" ? record.authUrl : "";
+  if (state.length === 0) throw new Error("auth/state \u54CD\u5E94\u7F3A\u5C11 state \u5B57\u6BB5");
+  if (authUrl.length === 0) throw new Error("auth/state \u54CD\u5E94\u7F3A\u5C11 authUrl \u5B57\u6BB5");
+  return { state, authUrl };
+}
+async function loopGetToken(state, options = {}) {
+  const fetcher = options.fetcher ?? fetch;
+  const product = options.product ?? CODEBUDDY;
+  const url = `${product.endpoint}${AUTH_TOKEN_PATH}?state=${encodeURIComponent(state)}`;
+  const headers = {
+    [HTTP_HEADER_NO_AUTHORIZATION]: "true",
+    "User-Agent": product.userAgent
+  };
+  const deadline = Date.now() + (options.timeoutMs ?? LOGIN_TIMEOUT_MS);
+  const interval = options.pollIntervalMs ?? POLL_INTERVAL_MS;
+  for (; ; ) {
+    if (Date.now() >= deadline) throw new Error("\u83B7\u53D6 token \u8D85\u65F6\uFF085 \u5206\u949F\uFF09");
+    if (options.signal?.aborted) throw new Error("\u767B\u5F55\u5DF2\u53D6\u6D88");
+    await sleep4(interval);
+    let result;
+    try {
+      result = await request("GET", url, headers, {
+        fetcher,
+        timeoutMs: REQUEST_TIMEOUT_MS,
+        ...options.signal !== void 0 ? { signal: options.signal } : {}
+      });
+    } catch {
+      continue;
+    }
+    const { status, body } = result;
+    if (status === 200) {
+      const data = responseData(body);
+      if (data !== void 0) return parseTokenData(data);
+      continue;
+    }
+    const code = responseCode(body);
+    if (code === CODE_TOKEN_NOT_READY) continue;
+    throw new Error(`auth/token HTTP ${status} code=${code}: ${responseMessage(body)}`);
+  }
+}
+async function getAccount(state, token, options = {}) {
+  const fetcher = options.fetcher ?? fetch;
+  const product = options.product ?? CODEBUDDY;
+  const url = `${product.endpoint}${LOGIN_ACCOUNT_PATH}?state=${encodeURIComponent(state)}`;
+  const headers = {
+    // ⚠️ `||` 而非裸 `token.domain`：token 由 `parseTokenData` → `readStringField`
+    // 产出，该函数在字段缺失/类型不符时返回**空串**（不是 `undefined`），裸用会
+    // 让 X-Domain 以空值发出。这与 `buddy-adapter.ts` 的 chat 头、`buddy.ts` 的
+    // `credentialRequestHeaders` 是同一形态（PR!19 修了那两处，这是第三处）。
+    //
+    // 兜底取 `product.apiDomain` 而非常量 `API_DOMAIN`：本请求的 URL 是
+    // `` `${product.endpoint}${LOGIN_ACCOUNT_PATH}` ``，X-Domain 必须与产品端点一致。
+    //
+    // ⚠️ **非空时仍以服务端下发的 `token.domain` 为准**（故不写成产品优先）：
+    // 这里是登录流程，该值是服务端**本次刚下发**的权威值，不是跨产品迁移后
+    // 会过期的历史快照 —— 与 adapter 那处的方向差异是有意的，差异只在「兜底值
+    // 取谁」，判据一致（空串必回退）。回归用例见 `tests/unit/buddy-oauth.spec.ts`
+    // 的「token.domain 为空串时…」与「token.domain 非空时…」两条。
+    [HTTP_HEADER_DOMAIN]: token.domain || product.apiDomain,
+    Authorization: `Bearer ${token.accessToken}`,
+    [HTTP_HEADER_NO_USER_ID]: "true",
+    [HTTP_HEADER_NO_ENTERPRISE_ID]: "true",
+    "User-Agent": (options.product ?? CODEBUDDY).userAgent
+  };
+  const deadline = Date.now() + (options.timeoutMs ?? LOGIN_TIMEOUT_MS);
+  const interval = options.pollIntervalMs ?? POLL_INTERVAL_MS;
+  for (; ; ) {
+    if (Date.now() >= deadline) throw new Error("\u83B7\u53D6\u8D26\u6237\u4FE1\u606F\u8D85\u65F6\uFF085 \u5206\u949F\uFF09");
+    if (options.signal?.aborted) throw new Error("\u767B\u5F55\u5DF2\u53D6\u6D88");
+    await sleep4(interval);
+    let result;
+    try {
+      result = await request("GET", url, headers, {
+        fetcher,
+        timeoutMs: REQUEST_TIMEOUT_MS,
+        ...options.signal !== void 0 ? { signal: options.signal } : {}
+      });
+    } catch {
+      continue;
+    }
+    const { status, body } = result;
+    if (status === 200) {
+      const data = responseData(body);
+      if (data !== void 0) return parseAccountData(data);
+      continue;
+    }
+    const code = responseCode(body);
+    if (code === CODE_ACCOUNT_NOT_READY) continue;
+    throw new Error(`login/account HTTP ${status} code=${code}: ${responseMessage(body)}`);
+  }
+}
+async function refreshToken(credential, fetcher = fetch, signal, product = CODEBUDDY) {
+  if (!isRefreshable(credential)) {
+    throw new RefreshTokenExpiredError8("\u65E0 refresh_token\uFF0C\u8BF7\u91CD\u65B0\u767B\u5F55");
+  }
+  const url = `${product.endpoint}${AUTH_REFRESH_PATH}`;
+  const headers = {
+    ...credentialRequestHeaders(credential),
+    // credentialRequestHeaders 走的是 CodeBuddy 的 UA/域名常量，这里按产品覆盖，
+    // 否则 WorkBuddy 续期时会以 CodeBuddy 的身份标识发请求。
+    [HTTP_HEADER_DOMAIN]: product.apiDomain,
+    "User-Agent": product.userAgent,
+    Authorization: `Bearer ${credential.access_token}`,
+    [HTTP_HEADER_REFRESH_TOKEN]: credential.refresh_token,
+    [HTTP_HEADER_AUTH_REFRESH_SOURCE]: AUTH_REFRESH_SOURCE
+  };
+  const { status, body } = await request("POST", url, headers, {
+    fetcher,
+    timeoutMs: REQUEST_TIMEOUT_MS,
+    ...signal !== void 0 ? { signal } : {}
+  });
+  if (status !== 200) {
+    const code = responseCode(body);
+    const message2 = responseMessage(body);
+    const expired = status === 401 || status === 403 || code === 401 || code === 403 || message2.includes("expired") || message2.includes("invalid");
+    if (expired) {
+      throw new RefreshTokenExpiredError8(message2.length > 0 ? message2 : `HTTP ${status}`);
+    }
+    throw new Error(`\u5237\u65B0 token HTTP ${status} code=${code}: ${message2}`);
+  }
+  const data = responseData(body);
+  if (data === void 0) throw new Error("\u5237\u65B0 token \u54CD\u5E94\u7F3A\u5C11 data \u5B57\u6BB5");
+  return parseTokenData(data);
+}
+var RefreshTokenExpiredError8 = class extends Error {
+  constructor(message2) {
+    super(message2);
+    this.name = "RefreshTokenExpiredError";
+  }
+};
+async function fetchModels(credential, fetcher = fetch, signal, product = CODEBUDDY) {
+  if (credential.access_token.length === 0) return [];
+  const headers = {
+    ...credentialAuthHeaders(credential),
+    // credentialAuthHeaders 内置 CodeBuddy 的 UA/域名，这里按产品覆盖。
+    [HTTP_HEADER_DOMAIN]: product.apiDomain,
+    "User-Agent": product.userAgent,
+    // X-Product 是**部署类型**（SaaS），CodeBuddy 与 WorkBuddy 共用同一取值，
+    // 故保持常量；随产品变化的是 X-Product-Code。
+    [HTTP_HEADER_PRODUCT]: BUDDY_DEPLOYMENT_TYPE,
+    [HTTP_HEADER_PRODUCT_CODE]: product.productCode
+  };
+  const scoped = await requestScopedModels(credential, headers, fetcher, signal, product);
+  if (scoped !== void 0) {
+    const config = await requestConfig(headers, fetcher, signal, product);
+    const merged = mergeRemoteModels(scoped, config.models);
+    return config.promotions.size === 0 ? merged : applyPromotions(merged, config.promotions);
+  }
+  const url = `${product.endpoint}${CONFIG_PATH}`;
+  try {
+    const { status, body } = await request("GET", url, headers, {
+      fetcher,
+      timeoutMs: REQUEST_TIMEOUT_MS,
+      ...signal !== void 0 ? { signal } : {}
+    });
+    if (status !== 200) return [];
+    return parseModelsFromConfig(body);
+  } catch {
+    return [];
+  }
+}
+function mergeRemoteModels(primary, extra) {
+  const known = new Set(primary.map((model) => model.id));
+  return [...primary, ...extra.filter((model) => !known.has(model.id))];
+}
+async function requestConfig(headers, fetcher, signal, product) {
+  const empty = { models: [], promotions: /* @__PURE__ */ new Map() };
+  try {
+    const { status, body } = await request("GET", `${product.endpoint}${CONFIG_PATH}`, headers, {
+      fetcher,
+      timeoutMs: REQUEST_TIMEOUT_MS,
+      ...signal !== void 0 ? { signal } : {}
+    });
+    if (status !== 200 || typeof body !== "object" || body === null) return empty;
+    const data = body.data;
+    if (typeof data !== "object" || data === null) return empty;
+    return {
+      models: parseModelsFromConfig(body),
+      promotions: parsePromotions(data)
+    };
+  } catch {
+    return empty;
+  }
+}
+function applyPromotions(models, promotions) {
+  return models.map((model) => {
+    const discounted = promotions.get(model.id);
+    return discounted === void 0 ? model : { ...model, discountedCreditsRate: discounted };
+  });
+}
+var ENTERPRISE_MODELS_SCOPE = "personal";
+async function requestScopedModels(credential, headers, fetcher, signal, product) {
+  const url = `${product.endpoint}/console/enterprises/${ENTERPRISE_MODELS_SCOPE}/models`;
+  try {
+    const { status, body } = await request("GET", url, headers, {
+      fetcher,
+      timeoutMs: REQUEST_TIMEOUT_MS,
+      ...signal !== void 0 ? { signal } : {}
+    });
+    if (status !== 200) return void 0;
+    const models = parseModelsFromConfig(body);
+    return models.length > 0 ? models : void 0;
+  } catch {
+    return void 0;
+  }
+}
+function sleep4(ms) {
+  return new Promise((resolve2) => {
+    setTimeout(resolve2, ms).unref?.();
+  });
+}
+async function defaultOpenBrowser4(url) {
+  const { openBrowser: openBrowser3 } = await Promise.resolve().then(() => (init_login(), login_exports));
+  openBrowser3(url);
+}
+function decorateLoginUrl(authUrl, product) {
+  if (!product.appendSessionParams) return authUrl;
+  try {
+    const url = new URL(authUrl);
+    if (product.pluginVersion !== void 0 && product.pluginVersion.length > 0) {
+      url.searchParams.set("version", product.pluginVersion);
+    }
+    url.searchParams.set("loginSessionId", crypto.randomUUID());
+    return url.toString();
+  } catch {
+    return authUrl;
+  }
+}
+async function runBuddyLoginFlow(options = {}) {
+  const fetcher = options.fetcher ?? fetch;
+  const open = options.openBrowser ?? defaultOpenBrowser4;
+  const product = options.product ?? CODEBUDDY;
+  let state;
+  let authUrl;
+  if (options.state) {
+    state = options.state;
+    authUrl = "";
+  } else {
+    const result = await fetchAuthState(fetcher, void 0, product);
+    state = result.state;
+    authUrl = result.authUrl;
+    const decorated = decorateLoginUrl(authUrl, product);
+    await open(decorated);
+    authUrl = decorated;
+  }
+  const pollOptions = {
+    fetcher,
+    ...options.timeoutMs !== void 0 ? { timeoutMs: options.timeoutMs } : {},
+    ...options.pollIntervalMs !== void 0 ? { pollIntervalMs: options.pollIntervalMs } : {},
+    // 轮询 token / 账户两步同样带产品身份标识，否则 WorkBuddy 登录会以
+    // CodeBuddy 的 UA 发请求。
+    product
+  };
+  const token = await loopGetToken(state, pollOptions);
+  const account = await getAccount(state, token, pollOptions);
+  const credential = buildCredential(token, account);
+  return {
+    access: JSON.stringify(credential),
+    // 对齐 Rust 的 expires_at_ms(...).unwrap_or(0)：无法解析时报告 0。
+    expires: credentialExpiresAtMs3(credential) ?? 0,
+    loginUrl: authUrl,
+    refreshable: isRefreshable(credential)
+  };
+}
+
+// vendor/channel-pack/src/sign.ts
+async function sha256Hex(data) {
+  const hash = await crypto.subtle.digest("SHA-256", data.slice().buffer);
+  return Array.from(new Uint8Array(hash)).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+async function hmacSha256Hex(key, data) {
+  const cryptoKey = await crypto.subtle.importKey("raw", key.slice().buffer, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const sig = await crypto.subtle.sign("HMAC", cryptoKey, data.slice().buffer);
+  return Array.from(new Uint8Array(sig)).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+function buildCanonicalRequest(method, uri, query, headers, payloadHash) {
+  const signedHeaders = [];
+  headers.forEach((_, k) => signedHeaders.push(k));
+  signedHeaders.sort();
+  const headerLines = signedHeaders.map((k) => `${k}:${headers.get(k) ?? ""}`);
+  return [method, uri, query, headerLines.join("\n"), "", signedHeaders.join(";"), payloadHash].join("\n");
+}
+async function signRequestHuawei(ak, sk, securityToken, method, urlStr, body, extraHeaders) {
+  const url = new URL(urlStr);
+  let uri = url.pathname;
+  if (!uri.endsWith("/")) uri += "/";
+  const query = url.search.slice(1);
+  const dateStamp = (/* @__PURE__ */ new Date()).toISOString().replace(/[-:]/g, "").replace(/\.\d+Z$/, "Z");
+  const payloadHash = await sha256Hex(body);
+  const headers = /* @__PURE__ */ new Map();
+  headers.set("host", url.host);
+  headers.set("x-sdk-date", dateStamp);
+  headers.set("x-sdk-content-sha256", payloadHash);
+  headers.set("x-security-token", securityToken);
+  if (extraHeaders !== void 0) {
+    for (const [key, value] of Object.entries(extraHeaders)) headers.set(key, value);
+  }
+  if (method.toUpperCase() !== "GET") headers.set("content-type", "application/json");
+  const signedHeaders = [];
+  headers.forEach((_, k) => signedHeaders.push(k));
+  signedHeaders.sort();
+  const canonicalRequest = buildCanonicalRequest(method, uri, query, headers, payloadHash);
+  const canonicalHash = await sha256Hex(new TextEncoder().encode(canonicalRequest));
+  const stringToSign = `SDK-HMAC-SHA256
+${dateStamp}
+${canonicalHash}`;
+  const signature = await hmacSha256Hex(new TextEncoder().encode(sk), new TextEncoder().encode(stringToSign));
+  headers.set("Authorization", `SDK-HMAC-SHA256 Access=${ak},SignedHeaders=${signedHeaders.join(";")},Signature=${signature}`);
+  return headers;
+}
+
+// vendor/channel-pack/src/codearts-credits.ts
+var CODEARTS_SNAP_ENGINE_URL = "https://snap-access.cn-north-4.myhuaweicloud.com";
+var CODEARTS_PACKAGE_INFO_PATH = "/snap-manager/v1/statistics/plugin";
+var CODEARTS_OPS_DELIVERY_PATH = "/v1/ops/delivery";
+var CODEARTS_OPS_CLAIM_PATH = "/v1/ops/claim";
+var CODEARTS_OPS_CONFIRM_PATH = "/v1/ops/confirm";
+var CODEARTS_OPS_CHANNEL = "IDE";
+var CODEARTS_DAILY_LOGIN_TYPE = "USER_LOGIN";
+var CLAIMED_STATUSES = ["CLAIMED", "CONFIRMED", "CONSUMED"];
+var REQUEST_TIMEOUT_MS3 = 3e4;
+var SNAP_EXTRA_HEADERS = {
+  "Agent-Type": "PromptCenter",
+  "X-Language": "zh-cn"
+};
+var CREDIT_METRIC_LABELS = {
+  usageTotalPackageCredit: "\u603B\u79EF\u5206\u5305",
+  usageBasicPackageCredit: "\u57FA\u7840\u79EF\u5206\u5305",
+  usageOnDemandPackageCredit: "\u6309\u9700\u79EF\u5206\u5305",
+  usageBonusPackageCredit: "\u8D60\u9001\u79EF\u5206\u5305"
+};
+var TOTAL_CREDIT_METRIC = "usageTotalPackageCredit";
+var UNPARSABLE_RESPONSE_MESSAGE2 = "\u8BF7\u6C42\u5931\u8D25\u6216\u54CD\u5E94\u65E0\u6CD5\u89E3\u6790";
+function describeHttpFailure(status, text) {
+  let detail = "";
+  try {
+    const parsed = JSON.parse(text);
+    const code = typeof parsed.error_code === "string" ? parsed.error_code : "";
+    const msg = typeof parsed.error_msg === "string" ? parsed.error_msg : "";
+    detail = [code, msg].filter((part) => part.length > 0).join(" ");
+  } catch {
+    detail = text.trim().slice(0, 200);
+  }
+  return detail.length > 0 ? `HTTP ${status}\uFF1A${detail}` : `HTTP ${status}`;
+}
+function readBool2(source, key) {
+  const value = source[key];
+  if (typeof value === "boolean") return value;
+  if (typeof value === "string") return value.trim().toLowerCase() === "true";
+  return false;
+}
+function readNumber4(source, key) {
+  const value = source[key];
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  if (typeof value === "string" && value.trim().length > 0) {
+    const parsed = Number(value);
+    if (Number.isFinite(parsed)) return parsed;
+  }
+  return 0;
+}
+function readString4(source, key) {
+  const value = source[key];
+  return typeof value === "string" ? value : "";
+}
+function readIdentifier(source, key) {
+  const value = source[key];
+  if (typeof value === "string") return value;
+  if (typeof value === "number" && Number.isFinite(value)) return String(value);
+  return "";
+}
+function readRecord(source, key) {
+  const value = source[key];
+  return typeof value === "object" && value !== null && !Array.isArray(value) ? value : {};
+}
+function unwrapSnapEnvelope(raw) {
+  const code = raw.code;
+  const hasCode = typeof code === "number";
+  if (hasCode) {
+    if (code !== 0) {
+      const message2 = readString4(raw, "message") || readString4(raw, "msg");
+      return { ok: false, code, message: message2.length > 0 ? message2 : `\u4E1A\u52A1\u7801 ${code}` };
+    }
+    const data = raw.data;
+    if (typeof data === "object" && data !== null && !Array.isArray(data)) {
+      return { ok: true, data };
+    }
+    return { ok: false, code, message: "\u54CD\u5E94\u7F3A\u5C11 data \u5B57\u6BB5" };
+  }
+  return { ok: true, data: raw };
+}
+async function signedSnapRequest(method, url, credential, body, fetcher) {
+  const { access_key_id: ak, secret_access_key: sk, security_token: st } = credential;
+  if (!ak || !sk) {
+    return { ok: false, code: -1, message: "\u51ED\u636E\u7F3A\u5C11 AK/SK" };
+  }
+  try {
+    const payload = body === void 0 ? new Uint8Array() : new TextEncoder().encode(body);
+    const signed = await signRequestHuawei(ak, sk, st, method, url, payload);
+    const headers = new Headers();
+    signed.forEach((value, key) => {
+      if (key !== "host") headers.set(key, value);
+    });
+    for (const [key, value] of Object.entries(SNAP_EXTRA_HEADERS)) headers.set(key, value);
+    const response = await fetcher(url, {
+      method,
+      headers,
+      ...body === void 0 ? {} : { body },
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS3)
+    });
+    const text = await response.text();
+    if (!response.ok) {
+      return { ok: false, code: response.status, message: describeHttpFailure(response.status, text) };
+    }
+    let parsed;
+    try {
+      parsed = JSON.parse(text);
+    } catch {
+      return { ok: false, code: -1, message: UNPARSABLE_RESPONSE_MESSAGE2 };
+    }
+    if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+      return { ok: false, code: -1, message: UNPARSABLE_RESPONSE_MESSAGE2 };
+    }
+    return unwrapSnapEnvelope(parsed);
+  } catch (error) {
+    return {
+      ok: false,
+      code: -1,
+      message: error instanceof Error ? error.message : String(error)
+    };
+  }
+}
+function parseCreditBalance(metrics) {
+  if (!Array.isArray(metrics)) return void 0;
+  const packages = [];
+  let totalRemain;
+  let sawAnyCreditMetric = false;
+  for (const item of metrics) {
+    if (typeof item !== "object" || item === null) continue;
+    const record = item;
+    const name2 = readString4(record, "name");
+    const label = CREDIT_METRIC_LABELS[name2];
+    if (label === void 0) continue;
+    sawAnyCreditMetric = true;
+    const amount = readNumber4(record, "package_credit_amount");
+    const used = readNumber4(record, "package_credit_used");
+    const remain = readNumber4(record, "package_credit_remain");
+    if (name2 === TOTAL_CREDIT_METRIC) totalRemain = remain;
+    if (amount <= 0 && remain <= 0) continue;
+    packages.push({
+      name: label,
+      unit: "credit",
+      remaining: remain,
+      total: amount,
+      used,
+      // `statistics/plugin` 不下发资源包的有效性/周期字段（那是腾讯侧的形态）。
+      // 这里如实置为有效、周期留空，而不是臆造一个到期时间。
+      active: true,
+      cycleStartTime: "",
+      cycleEndTime: "",
+      expiredTime: ""
+    });
+  }
+  if (!sawAnyCreditMetric) return void 0;
+  const total = roundCredits2(
+    totalRemain ?? packages.reduce((sum, pkg) => sum + pkg.remaining, 0)
+  );
+  return { total, packages, expiredTotal: 0 };
+}
+async function fetchCodeArtsAccountInfoDetailed(credential, fetcher = fetch) {
+  const url = `${CODEARTS_SNAP_ENGINE_URL}${CODEARTS_PACKAGE_INFO_PATH}`;
+  const result = await signedSnapRequest("GET", url, credential, void 0, fetcher);
+  if (!result.ok) return { ok: false, message: result.message };
+  const data = result.data;
+  const pkg = readRecord(data, "package");
+  const packageNameCn = readString4(pkg, "package_name_cn");
+  const packageNameEn = readString4(pkg, "package_name_en");
+  return {
+    ok: true,
+    info: {
+      isCreditPackage: readBool2(pkg, "is_credit_package"),
+      isTokenPackage: readBool2(pkg, "is_token_package"),
+      specCode: readString4(pkg, "spec_code"),
+      packageName: packageNameCn.length > 0 ? packageNameCn : packageNameEn,
+      packageStatus: readString4(pkg, "status"),
+      credit: parseCreditBalance(data.metrics)
+    }
+  };
+}
+function parseActivity(item) {
+  return {
+    // 用 readIdentifier 而非 readString：实测 campaignId 是**数字** 1。
+    campaignId: readIdentifier(item, "campaignId"),
+    type: readString4(item, "type"),
+    title: readString4(item, "title"),
+    claimable: readBool2(item, "claimable"),
+    status: readString4(item, "status"),
+    // 可领积分数：实测字段名是 `benefitAmount`（值 1000）。
+    // 保留另两个候选名作兼容回退，取不到才为 0。
+    amount: readNumber4(item, "benefitAmount") || readNumber4(item, "amount") || readNumber4(item, "creditAmount")
+  };
+}
+async function fetchCodeArtsOpsActivitiesDetailed(credential, fetcher = fetch) {
+  const url = `${CODEARTS_SNAP_ENGINE_URL}${CODEARTS_OPS_DELIVERY_PATH}?channel=${CODEARTS_OPS_CHANNEL}`;
+  const result = await signedSnapRequest("GET", url, credential, void 0, fetcher);
+  if (!result.ok) return { ok: false, message: result.message };
+  const items = result.data.items;
+  if (!Array.isArray(items)) return { ok: false, message: "\u54CD\u5E94\u7F3A\u5C11 items \u5B57\u6BB5" };
+  return {
+    ok: true,
+    activities: items.filter((item) => typeof item === "object" && item !== null && !Array.isArray(item)).map(parseActivity)
+  };
+}
+function findDailyCheckinActivity(activities) {
+  return activities.find((activity) => activity.type === CODEARTS_DAILY_LOGIN_TYPE);
+}
+async function claimCodeArtsDailyCheckin(credential, fetcher = fetch) {
+  const infoResult = await fetchCodeArtsAccountInfoDetailed(credential, fetcher);
+  if (!infoResult.ok) {
+    return { kind: "failed", code: -1, message: `\u8D26\u6237\u4FE1\u606F\u67E5\u8BE2\u5931\u8D25\uFF1A${infoResult.message}` };
+  }
+  const info = infoResult.info;
+  if (!info.isCreditPackage) {
+    return {
+      kind: "inactive",
+      message: info.isTokenPackage ? "Token \u8BA1\u8D39\u8D26\u6237\uFF0C\u4E0D\u5728\u79EF\u5206\u6D3B\u52A8\u8303\u56F4" : "\u975E\u79EF\u5206\u8BA1\u8D39\u8D26\u6237\uFF0C\u4E0D\u5728\u79EF\u5206\u6D3B\u52A8\u8303\u56F4"
+    };
+  }
+  const activitiesResult = await fetchCodeArtsOpsActivitiesDetailed(credential, fetcher);
+  if (!activitiesResult.ok) {
+    return { kind: "failed", code: -1, message: `\u6D3B\u52A8\u5217\u8868\u67E5\u8BE2\u5931\u8D25\uFF1A${activitiesResult.message}` };
+  }
+  const activity = findDailyCheckinActivity(activitiesResult.activities);
+  if (activity === void 0) {
+    return { kind: "inactive", message: "\u672A\u627E\u5230\u6BCF\u65E5\u7B7E\u5230\u6D3B\u52A8" };
+  }
+  if (!activity.claimable) {
+    return CLAIMED_STATUSES.includes(activity.status) ? { kind: "already-claimed", message: "\u4ECA\u5929\u5DF2\u9886\u53D6" } : { kind: "inactive", message: `\u5F53\u524D\u4E0D\u53EF\u9886\u53D6\uFF08status=${activity.status}\uFF09` };
+  }
+  if (activity.campaignId.length === 0) {
+    return { kind: "failed", code: -1, message: "\u6D3B\u52A8\u7F3A\u5C11 campaignId\uFF0C\u65E0\u6CD5\u9886\u53D6" };
+  }
+  const claimResult = await signedSnapRequest(
+    "POST",
+    `${CODEARTS_SNAP_ENGINE_URL}${CODEARTS_OPS_CLAIM_PATH}`,
+    credential,
+    JSON.stringify({ campaignId: activity.campaignId, channel: CODEARTS_OPS_CHANNEL }),
+    fetcher
+  );
+  if (!claimResult.ok) {
+    return { kind: "failed", code: claimResult.code, message: claimResult.message };
+  }
+  const benefitId = claimResult.data.id;
+  if (benefitId !== null && benefitId !== void 0) {
+    await signedSnapRequest(
+      "POST",
+      `${CODEARTS_SNAP_ENGINE_URL}${CODEARTS_OPS_CONFIRM_PATH}`,
+      credential,
+      JSON.stringify({ campaignId: activity.campaignId }),
+      fetcher
+    );
+  }
+  const claimCredit = readNumber4(claimResult.data, "benefitAmount") || readNumber4(claimResult.data, "credit") || readNumber4(claimResult.data, "credits") || readNumber4(claimResult.data, "creditAmount") || readNumber4(claimResult.data, "amount");
+  return {
+    kind: "claimed",
+    credit: claimCredit > 0 ? claimCredit : activity.amount,
+    // CodeArts 的活动不下发连续签到天数概念（那是 CodeBuddy 的机制）。
+    streakDays: 0,
+    isStreakDay: false
+  };
+}
+function roundCredits2(value) {
+  return Math.round(value * 100) / 100;
+}
+
+// vendor/channel-pack/src/llm-adapter.ts
+import {
+  attributionHeaders,
+  CONTEXT_WINDOW_EXCEEDED_CODE,
+  isContextWindowExceededError,
+  isQuotaExceededError as isQuotaExceededError2,
+  LlmAdapter as LlmAdapter8,
+  LlmError as LlmError16,
+  QUOTA_EXCEEDED_CODE
+} from "@deepseek-ai/dsh-llm";
+import { ReasoningEffortId as ReasoningEffortId9, ToolCallId as ToolCallId5 } from "@deepseek-ai/dsh-llm";
+
+// vendor/channel-pack/src/models.ts
+import { existsSync as existsSync5, mkdirSync as mkdirSync4, readFileSync as readFileSync5, renameSync as renameSync4, writeFileSync as writeFileSync5 } from "node:fs";
+var OPENGW_GATEWAY_CONFIG_URL = "https://opengw.developer.huaweicloud.com/api/v1/gateway/config";
+var SNAP_MODEL_BUILTIN_URL = "https://snap-access.cn-north-4.myhuaweicloud.com/v1/model/builtin";
+var CODEARTS_MODELS_CACHE_FILENAME = "codearts_models.json";
+var CODEARTS_BENEFIT_CACHE_FILENAME = "codearts_benefit_models.json";
+var CODEARTS_BENEFIT_FALLBACK = ["glm-5.3-flash", "deepseek-v4.1-flash"];
+var FETCH_TIMEOUT_MS = 1e4;
+var MODEL_REFRESH_INTERVAL_MS = 2 * 36e5;
+var memoryCache;
+var benefitMemoryCache;
+function normalizeModelId(id) {
+  if (id.length > 5) {
+    const suffix = id.slice(-5);
+    if (suffix.startsWith("-") && /^\d{4}$/.test(suffix.slice(1))) {
+      return id.slice(0, -5);
+    }
+  }
+  return id;
+}
+function parseModelInfo(m, seen) {
+  const rawId = m["model_id"];
+  if (typeof rawId !== "string" || rawId.length === 0) return void 0;
+  const id = normalizeModelId(rawId);
+  if (id.includes("-VL-") || id.endsWith("-VL")) return void 0;
+  const rawName = m["model_name"];
+  const name2 = typeof rawName === "string" && rawName.length > 0 ? normalizeModelId(rawName) : id;
+  if (seen.has(id)) return void 0;
+  seen.add(id);
+  return { id, name: name2 };
+}
+function extractJsonArray(text, path2) {
+  try {
+    let value = JSON.parse(text);
+    for (const key of path2) {
+      if (typeof value !== "object" || value === null) return void 0;
+      value = value[key];
+    }
+    return Array.isArray(value) ? value : void 0;
+  } catch {
+    return void 0;
+  }
+}
+async function fetchSignedGet(fetcher, url, ak, sk, st, extraUnsignedHeaders) {
+  const signed = await signRequestHuawei(ak, sk, st, "GET", url, new Uint8Array());
+  const headers = new Headers();
+  signed.forEach((v, k) => {
+    if (k !== "host") headers.set(k, v);
+  });
+  if (extraUnsignedHeaders !== void 0) {
+    for (const [k, v] of Object.entries(extraUnsignedHeaders)) headers.set(k, v);
+  }
+  try {
+    const response = await fetcher(url, {
+      method: "GET",
+      headers,
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS)
+    });
+    if (!response.ok) return void 0;
+    return await response.text();
+  } catch {
+    return void 0;
+  }
+}
+async function fetchCodeArtsRemoteModels(credential, fetcher = fetch) {
+  const { access_key_id: ak, secret_access_key: sk, security_token: st } = credential;
+  if (!ak || !sk) return [];
+  const models = [];
+  const seen = /* @__PURE__ */ new Set();
+  const benefitIds = [];
+  const gatewayText = await fetchSignedGet(fetcher, OPENGW_GATEWAY_CONFIG_URL, ak, sk, st);
+  if (gatewayText !== void 0) {
+    const arr = extractJsonArray(gatewayText, ["result", "models"]);
+    if (arr !== void 0) {
+      for (const item of arr) {
+        if (typeof item === "object" && item !== null) {
+          const entry = item;
+          const rawId = typeof entry["model_id"] === "string" ? entry["model_id"] : "";
+          const mi = parseModelInfo(entry, seen);
+          if (mi) {
+            if (rawId.length > 0 && normalizeModelId(rawId) === rawId) benefitIds.push(mi.id);
+            models.push(mi);
+          }
+        }
+      }
+    }
+  }
+  const snapText = await fetchSignedGet(fetcher, SNAP_MODEL_BUILTIN_URL, ak, sk, st, {
+    "Content-Type": "application/json",
+    "Agent-Type": "PromptCenter",
+    "X-Language": "zh-cn"
+  });
+  if (snapText !== void 0) {
+    const arr = extractJsonArray(snapText, ["builtinModels"]);
+    if (arr !== void 0) {
+      for (const item of arr) {
+        if (typeof item === "object" && item !== null) {
+          const mi = parseModelInfo(item, seen);
+          if (mi) models.push(mi);
+        }
+      }
+    }
+  }
+  if (benefitIds.length > 0) {
+    setBenefitMemoryCache(benefitIds);
+    saveBenefitCache(benefitIds);
+  }
+  return models;
+}
+function cacheDir() {
+  const override = process.env.OFM_CODEARTS_CACHE_DIR;
+  if (override !== void 0 && override.length > 0) return override;
+  const home = process.env.USERPROFILE ?? process.env.HOME;
+  if (!home) return void 0;
+  return `${home}/.cache/deveco`;
+}
+function modelsCachePath() {
+  const dir = cacheDir();
+  return dir === void 0 ? void 0 : `${dir}/${CODEARTS_MODELS_CACHE_FILENAME}`;
+}
+function benefitCachePath() {
+  const dir = cacheDir();
+  return dir === void 0 ? void 0 : `${dir}/${CODEARTS_BENEFIT_CACHE_FILENAME}`;
+}
+function saveModelsCache(models) {
+  const path2 = modelsCachePath();
+  if (!path2) return;
+  const dir = path2.slice(0, path2.lastIndexOf("/"));
+  try {
+    mkdirSync4(dir, { recursive: true });
+    const tmp = path2 + ".tmp";
+    writeFileSync5(tmp, JSON.stringify(models), "utf-8");
+    renameSync4(tmp, path2);
+  } catch {
+  }
+}
+function setMemoryCache(models) {
+  memoryCache = models;
+}
+function saveBenefitCache(ids) {
+  const path2 = benefitCachePath();
+  if (!path2) return;
+  const dir = path2.slice(0, path2.lastIndexOf("/"));
+  try {
+    mkdirSync4(dir, { recursive: true });
+    const tmp = path2 + ".tmp";
+    writeFileSync5(tmp, JSON.stringify(ids), "utf-8");
+    renameSync4(tmp, path2);
+  } catch {
+  }
+}
+function loadBenefitCache() {
+  const path2 = benefitCachePath();
+  if (!path2) return void 0;
+  try {
+    if (!existsSync5(path2)) return void 0;
+    const text = readFileSync5(path2, "utf-8");
+    const ids = JSON.parse(text);
+    if (!Array.isArray(ids) || ids.length === 0) return void 0;
+    return ids.filter((id) => typeof id === "string");
+  } catch {
+    return void 0;
+  }
+}
+function setBenefitMemoryCache(ids) {
+  benefitMemoryCache = ids;
+}
+function isCodeArtsBenefitModel(model) {
+  if (benefitMemoryCache === void 0) benefitMemoryCache = loadBenefitCache();
+  if (benefitMemoryCache !== void 0 && benefitMemoryCache.includes(model)) return true;
+  return CODEARTS_BENEFIT_FALLBACK.includes(model);
+}
+
+// vendor/channel-pack/src/llm-adapter.ts
+var CHAT_API_BASE = "https://snap-access.cn-north-4.myhuaweicloud.com/api/v2";
+var PROVIDER = "codearts";
+var BENEFIT_NOT_FOUND_CODE = "BENEFIT_NOT_FOUND";
+var CODEARTS_BENEFIT_NOT_FOUND_ERROR_CODE = "InferHub.4004.200";
+var DEFAULT_MODELS = [
+  "GLM-5.2",
+  "GLM-5.1",
+  "GLM-5",
+  "glm-5.3-flash",
+  "openpangu-2.0-flash",
+  "openpangu-2.0-pro",
+  "deepseek-v4-flash",
+  "deepseek-v4-pro",
+  "deepseek-v4.1-flash"
+];
+var CONTEXT_WINDOWS = /* @__PURE__ */ new Map([
+  ["GLM-5.2", 202752],
+  ["glm-5.3-flash", 1048576],
+  ["deepseek-v4-flash", 1048576],
+  ["deepseek-v4-pro", 1048576],
+  ["deepseek-v4.1-flash", 1e6]
+]);
+function contentToText5(content) {
+  if (typeof content === "string") return content;
+  if (!Array.isArray(content)) return "";
+  return content.filter((block) => typeof block === "object" && block !== null && block.type === "text").map((block) => String(block.text)).join("");
+}
+function serializeMessages3(messages) {
+  const normalized = normalizeHarnessMessages(messages);
+  const wire = [];
+  const { keepCallIds, keepResultIds } = resolveToolPairing(normalized);
+  for (const message2 of normalized) {
+    if (message2.role === "assistant") {
+      const content2 = stripCourseLeakFromHistoryContent(
+        message2.role,
+        Array.isArray(message2.content) ? message2.content : []
+      );
+      const toolCalls = content2.filter((block) => typeof block === "object" && block !== null && block.type === "tool-call").filter((block) => keepCallIds.has(String(block.id))).map((block) => ({
+        id: String(block.id),
+        type: "function",
+        function: { name: String(block.name), arguments: normalizeToolArguments(String(block.arguments)) }
+      }));
+      const reasoning = content2.filter((block) => typeof block === "object" && block !== null && block.type === "reasoning").map((block) => String(block.text)).join("");
+      wire.push({
+        role: "assistant",
+        content: contentToText5(content2),
+        // 后端（deepseek-v4-flash/pro）校验要求 assistant 消息必须包含
+        // reasoning_content 字段：历史里的推理块在上一轮被持久化，回传时
+        // 若缺失该字段会直接 400（"Missing `reasoning_content` field"）。
+        // 始终携带该字段（无推理时为空串），确保字段存在。
+        reasoning_content: reasoning,
+        ...toolCalls.length > 0 ? { tool_calls: toolCalls } : {}
+      });
+      continue;
+    }
+    if (message2.role === "system") {
+      wire.push({ role: "system", content: contentToText5(message2.content) });
+      continue;
+    }
+    const content = Array.isArray(message2.content) ? message2.content : [];
+    const toolResults = content.filter((block) => typeof block === "object" && block !== null && block.type === "tool-result");
+    const text = contentToText5(message2.content);
+    if (text.length > 0 || toolResults.length === 0) wire.push({ role: "user", content: text });
+    for (const result of toolResults) {
+      if (!keepResultIds.has(String(result.toolCallId))) continue;
+      wire.push({
+        role: "tool",
+        tool_call_id: String(result.toolCallId),
+        content: contentToText5(result.content) || "(no output)"
+      });
+    }
+  }
+  return wire;
+}
+function isDeepseekV4Model(model) {
+  return /^deepseek-v4-(flash|pro)$/.test(model);
+}
+function needsDsmlToolMode(model, _toolNames) {
+  return isDeepseekV4Model(model);
+}
+function buildDsmlSystemPrompt(tools) {
+  const toolJson = JSON.stringify(tools.map((tool) => ({
+    name: tool.function.name,
+    description: tool.function.description,
+    parameters: tool.function.parameters
+  })), null, 2);
+  return [
+    "\u4EE5\u4E0B\u662F\u4F60\u53EF\u7528\u7684\u5DE5\u5177\u53CA\u5176 JSON Schema\u3002\u5F53\u9700\u8981\u8C03\u7528\u5DE5\u5177\u5B8C\u6210\u4EFB\u52A1\u65F6\uFF0C",
+    "\u5FC5\u987B\u4F7F\u7528\u539F\u751F DSML \u5DE5\u5177\u8C03\u7528\u8BED\u6CD5\u8F93\u51FA\uFF0C\u683C\u5F0F\u5982\u4E0B\uFF1A",
+    '<\uFF5CDSML\uFF5Ctool_calls><\uFF5CDSML\uFF5Cinvoke name="\u5DE5\u5177\u540D"><\uFF5CDSML\uFF5Cparameter name="\u53C2\u6570\u540D" string="true">\u53C2\u6570\u503C</\uFF5CDSML\uFF5Cparameter></\uFF5CDSML\uFF5Cinvoke></\uFF5CDSML\uFF5Ctool_calls>',
+    "",
+    "\u89C4\u5219\uFF1A",
+    "- \u5DE5\u5177\u540D\u5FC5\u987B\u662F\u4E0B\u9762\u5217\u8868\u4E2D\u7684 name\u3002",
+    "- \u6BCF\u4E2A\u53C2\u6570\u7528\u4E00\u4E2A <\uFF5CDSML\uFF5Cparameter> \u6807\u7B7E\u5305\u88F9\uFF0C\u53C2\u6570\u503C\u653E\u5728\u6807\u7B7E\u4E4B\u95F4\u3002",
+    '- \u5B57\u7B26\u4E32\u53C2\u6570\u52A0 string="true" \u5C5E\u6027\uFF1B\u5BF9\u8C61/\u6570\u7EC4/\u6570\u5B57/\u5E03\u5C14\u53C2\u6570\u4E0D\u8981\u52A0\u8BE5\u5C5E\u6027\u3002',
+    "- \u4E00\u6B21\u53EF\u4EE5\u8F93\u51FA\u591A\u4E2A <\uFF5CDSML\uFF5Cinvoke> \u8C03\u7528\uFF08\u5DE5\u5177\u53EF\u4EE5\u5E76\u884C\uFF09\u3002",
+    "- \u6587\u4EF6\u5185\u5BB9\u8BF7\u4E00\u6B21\u6027\u5B8C\u6574\u5199\u5165\u5355\u4E2A write \u8C03\u7528\u7684 content \u53C2\u6570\uFF0C\u4E0D\u8981\u62C6\u5206\u6216\u7701\u7565\u3002",
+    "",
+    "\u5DE5\u5177\u5217\u8868\uFF08JSON Schema\uFF09\uFF1A",
+    toolJson
+  ].join("\n");
+}
+var QUEUE_STATUS_BASE = "https://snap-access.cn-north-4.myhuaweicloud.com/api/v1/queue/status";
+var QUEUE_RETRY_DELAY_MS = 1e4;
+var QUEUE_MAX_ATTEMPTS2 = 180;
+function resolveFirstTokenTimeoutMs7() {
+  return Number.parseInt(process.env.DSH_CODEARTS_SSE_FIRST_TOKEN_TIMEOUT_MS ?? "", 10) || 3e5;
+}
+function resolveChunkTimeoutMs7() {
+  return Number.parseInt(process.env.DSH_CODEARTS_SSE_CHUNK_TIMEOUT_MS ?? "", 10) || 6e5;
+}
+function isTransportError4(error) {
+  if (!(error instanceof Error)) return false;
+  const message2 = error.message.toLowerCase();
+  if (message2.includes("terminated")) return true;
+  if (error.name.startsWith("UND_ERR_")) return true;
+  if (message2.includes("fetch failed")) return true;
+  if (message2.includes("econnreset") || message2.includes("epipe") || message2.includes("socket hang up")) return true;
+  return false;
+}
+var SseQueueRetryError = class extends Error {
+  code;
+  constructor(code, message2) {
+    super(message2);
+    this.name = "SseQueueRetryError";
+    this.code = code;
+  }
+};
+var SseQuotaExhaustedError = class extends Error {
+  code;
+  constructor(code, message2) {
+    super(message2);
+    this.name = "SseQuotaExhaustedError";
+    this.code = code;
+  }
+};
+function formatResetIn2(resetAtMs, nowMs = Date.now()) {
+  const diff = resetAtMs - nowMs;
+  if (diff <= 0) return "\u5373\u5C06\u91CD\u7F6E";
+  if (diff < 6e4) return "\u4E0D\u5230 1 \u5206\u949F";
+  if (diff < 36e5) return `${Math.round(diff / 6e4)} \u5206\u949F`;
+  return `${Math.round(diff / 36e4) / 10} \u5C0F\u65F6`;
+}
+function codeartsQuotaExhaustedMessage(model, resetAtMs, nowMs = Date.now()) {
+  const when = formatResetIn2(resetAtMs, nowMs);
+  return `codearts: \u6A21\u578B ${model} \u7684\u514D\u8D39\u989D\u5EA6\uFF08benefit\uFF09\u5DF2\u7528\u5C3D\uFF0C\u9884\u8BA1 ${when}\u540E\u91CD\u7F6E\uFF08\u6309 UTC+8 \u81EA\u7136\u65E5\u7ED3\u7B97\uFF0C\u9884\u8BA1 ${new Date(resetAtMs).toISOString()}\uFF09\u3002\u53EF\u6539\u7528\u5176\u5B83\u6A21\u578B\uFF0C\u6216\u5728 Channel Pack \u7684 CodeArts \u9762\u677F\u5207\u6362/\u6DFB\u52A0\u8D26\u53F7\u3002`;
+}
+function isQueueError(status, body) {
+  return status === 400 && (body.includes("TM.00001041") || /peak\s+usage|try\s+again\s+after|peak\s+hours/i.test(body) || /high\s+demand|too\s+many\s+requests/i.test(body));
+}
+function isAuthError(status, body) {
+  if (status === 401 || status === 403) return true;
+  return body.includes("APIG.0602") || /invalid\s+token|token\s+expired|token\s+is\s+invalid/i.test(body);
+}
+function isSseQueueErrorCode(code) {
+  return code === "TM.00001041" || /81111|TPM|(^|[^0-9])429([^0-9]|$)|rate.?limit|too many requests|排队|限流/i.test(code);
+}
+function isSseQuotaExhaustedErrorCode(code, message2) {
+  return code.includes("4291") || /insufficient[\s_-]+quota/i.test(message2);
+}
+function errorDetail4(body) {
+  try {
+    const data = JSON.parse(body);
+    const error = typeof data.error === "object" && data.error !== null ? data.error : void 0;
+    const parts = [
+      typeof error?.code === "string" ? error.code : void 0,
+      typeof error?.type === "string" ? error.type : void 0,
+      typeof error?.message === "string" ? error.message : void 0,
+      typeof data.error_code === "string" ? data.error_code : void 0,
+      typeof data.error_msg === "string" ? data.error_msg : void 0,
+      typeof data.message === "string" ? data.message : void 0
+    ].filter((value) => value !== void 0);
+    if (parts.length > 0) return parts.join(" ");
+  } catch {
+  }
+  return body;
+}
+function httpErrorCode4(status, body) {
+  if (status === 401 || status === 403) return "AUTH";
+  const detail = errorDetail4(body);
+  if (isQuotaExceededError2(detail)) return QUOTA_EXCEEDED_CODE;
+  if (status === 429) return "RATE_LIMIT";
+  if (status === 400) {
+    if (isContextWindowExceededError(detail)) return CONTEXT_WINDOW_EXCEEDED_CODE;
+    return "INVALID_REQUEST";
+  }
+  if (status >= 500) return "SERVER";
+  return `HTTP_${status}`;
+}
+function delay(ms, signal) {
+  return new Promise((resolve2) => {
+    if (signal?.aborted) return resolve2();
+    const onAbort = () => {
+      clearTimeout(timer);
+      resolve2();
+    };
+    const timer = setTimeout(() => {
+      signal?.removeEventListener("abort", onAbort);
+      resolve2();
+    }, ms);
+    signal?.addEventListener("abort", onAbort, { once: true });
+  });
+}
+function errorMessage4(error) {
+  if (error instanceof Error) return error.message;
+  try {
+    return String(error);
+  } catch {
+    return "unknown error";
+  }
+}
+function readCodeArtsChunk(reader, timeoutMs, signal, phase = "chunk") {
+  return readWithIdleTimeout(reader, timeoutMs, "codearts", signal, phase);
+}
+var DSML_TOOL_CALLS_OPEN = "<\uFF5CDSML\uFF5Ctool_calls>";
+var DSML_TOOL_CALLS_CLOSE = "</\uFF5CDSML\uFF5Ctool_calls>";
+var DSML_INVOKE_OPEN_PREFIX = "<\uFF5CDSML\uFF5Cinvoke";
+var DSML_INVOKE_CLOSE = "</\uFF5CDSML\uFF5Cinvoke>";
+var DSML_PARAM_OPEN_PREFIX = "<\uFF5CDSML\uFF5Cparameter";
+var DSML_PARAM_CLOSE = "</\uFF5CDSML\uFF5Cparameter>";
+var THOUGHT_OPEN = "<thought>";
+var THOUGHT_CLOSE = "</thought>";
+function tryParseScalar(value) {
+  if (value === "") return "";
+  const trimmed = value.trim();
+  if (trimmed === "") return value;
+  if (trimmed === "null") return null;
+  if (trimmed === "true") return true;
+  if (trimmed === "false") return false;
+  if (trimmed.length >= 2 && trimmed.startsWith('"') && trimmed.endsWith('"')) {
+    try {
+      const decoded = JSON.parse(trimmed);
+      if (typeof decoded === "string") return tryParseScalar(decoded);
+      return decoded;
+    } catch {
+    }
+  }
+  if (/^-?\d+$/.test(trimmed)) return Number(trimmed);
+  if (/^-?\d+\.\d+$/.test(trimmed)) return Number(trimmed);
+  if (trimmed.startsWith("[") || trimmed.startsWith("{")) {
+    try {
+      return JSON.parse(trimmed);
+    } catch {
+    }
+  }
+  return value;
+}
+function parseDsmlInvoke(block) {
+  const nameMatch = /name\s*=\s*"([^"]*)"/.exec(block);
+  if (nameMatch === null) return void 0;
+  const name2 = nameMatch[1];
+  const params = {};
+  let cursor = 0;
+  for (; ; ) {
+    const openStart = block.indexOf(DSML_PARAM_OPEN_PREFIX, cursor);
+    if (openStart === -1) break;
+    const openEnd = block.indexOf(">", openStart);
+    if (openEnd === -1) break;
+    const openTag = block.slice(openStart, openEnd + 1);
+    const paramNameMatch = /name\s*=\s*"([^"]*)"/.exec(openTag);
+    if (paramNameMatch === null) {
+      cursor = openEnd + 1;
+      continue;
+    }
+    const paramName = paramNameMatch[1];
+    const closeStart = block.indexOf(DSML_PARAM_CLOSE, openEnd + 1);
+    if (closeStart === -1) break;
+    const value = block.slice(openEnd + 1, closeStart);
+    const isString = /string\s*=\s*"true"/.test(openTag);
+    if (isString) {
+      const parsed = tryParseScalar(value);
+      params[paramName] = parsed;
+    } else {
+      try {
+        const parsed = JSON.parse(value);
+        params[paramName] = typeof parsed === "string" ? tryParseScalar(parsed) : parsed;
+      } catch {
+        params[paramName] = value;
+      }
+    }
+    cursor = closeStart + DSML_PARAM_CLOSE.length;
+  }
+  return { name: name2, arguments: JSON.stringify(params) };
+}
+function parseDsmlToolCalls(block) {
+  let inner = block;
+  if (inner.startsWith(DSML_TOOL_CALLS_OPEN)) inner = inner.slice(DSML_TOOL_CALLS_OPEN.length);
+  if (inner.endsWith(DSML_TOOL_CALLS_CLOSE)) inner = inner.slice(0, inner.length - DSML_TOOL_CALLS_CLOSE.length);
+  const calls = [];
+  let cursor = 0;
+  for (; ; ) {
+    const openStart = inner.indexOf(DSML_INVOKE_OPEN_PREFIX, cursor);
+    if (openStart === -1) break;
+    const openEnd = inner.indexOf(">", openStart);
+    if (openEnd === -1) break;
+    const closeStart = inner.indexOf(DSML_INVOKE_CLOSE, openEnd + 1);
+    if (closeStart === -1) break;
+    const invokeBlock = inner.slice(openStart, closeStart + DSML_INVOKE_CLOSE.length);
+    const parsed = parseDsmlInvoke(invokeBlock);
+    if (parsed === void 0) return void 0;
+    calls.push(parsed);
+    cursor = closeStart + DSML_INVOKE_CLOSE.length;
+  }
+  return calls;
+}
+function longestOpenPrefixTail(buffer, prefixes) {
+  let keepLen = 0;
+  const maxCheck = Math.min(buffer.length, Math.max(...prefixes.map((p) => p.length)));
+  for (let i = 1; i <= maxCheck; i++) {
+    const tail = buffer.slice(buffer.length - i);
+    if (prefixes.some((p) => p.startsWith(tail))) keepLen = i;
+  }
+  return keepLen;
+}
+var DsmlContentExtractor = class {
+  buffer = "";
+  state = "normal";
+  feed(chunk) {
+    let text = "";
+    let reasoning = "";
+    const toolCalls = [];
+    this.buffer += chunk;
+    for (; ; ) {
+      if (this.state === "normal") {
+        const thoughtIdx = this.buffer.indexOf(THOUGHT_OPEN);
+        const dsmlIdx = this.buffer.indexOf(DSML_TOOL_CALLS_OPEN);
+        let openIdx = -1;
+        let nextState = "in-thought";
+        if (thoughtIdx !== -1 && (dsmlIdx === -1 || thoughtIdx < dsmlIdx)) {
+          openIdx = thoughtIdx;
+          nextState = "in-thought";
+        } else if (dsmlIdx !== -1) {
+          openIdx = dsmlIdx;
+          nextState = "in-dsml";
+        }
+        if (openIdx === -1) {
+          const keepLen = longestOpenPrefixTail(this.buffer, [THOUGHT_OPEN, DSML_TOOL_CALLS_OPEN]);
+          if (keepLen === 0) {
+            text += this.buffer;
+            this.buffer = "";
+          } else if (this.buffer.length > keepLen) {
+            text += this.buffer.slice(0, this.buffer.length - keepLen);
+            this.buffer = this.buffer.slice(this.buffer.length - keepLen);
+          }
+          break;
+        }
+        if (openIdx > 0) text += this.buffer.slice(0, openIdx);
+        this.buffer = this.buffer.slice(openIdx);
+        const openLen = nextState === "in-thought" ? THOUGHT_OPEN.length : DSML_TOOL_CALLS_OPEN.length;
+        this.buffer = this.buffer.slice(openLen);
+        this.state = nextState;
+        continue;
+      }
+      if (this.state === "in-thought") {
+        const closeIdx2 = this.buffer.indexOf(THOUGHT_CLOSE);
+        if (closeIdx2 === -1) {
+          const keepLen = longestOpenPrefixTail(this.buffer, [THOUGHT_CLOSE]);
+          if (keepLen === 0) {
+            reasoning += this.buffer;
+            this.buffer = "";
+          } else if (this.buffer.length > keepLen) {
+            reasoning += this.buffer.slice(0, this.buffer.length - keepLen);
+            this.buffer = this.buffer.slice(this.buffer.length - keepLen);
+          }
+          break;
+        }
+        if (closeIdx2 > 0) reasoning += this.buffer.slice(0, closeIdx2);
+        this.buffer = this.buffer.slice(closeIdx2 + THOUGHT_CLOSE.length);
+        this.state = "normal";
+        continue;
+      }
+      const closeIdx = this.buffer.indexOf(DSML_TOOL_CALLS_CLOSE);
+      if (closeIdx === -1) {
+        break;
+      }
+      const block = this.buffer.slice(0, closeIdx + DSML_TOOL_CALLS_CLOSE.length);
+      const parsed = parseDsmlToolCalls(block);
+      if (parsed === void 0) {
+        text += block;
+      } else {
+        toolCalls.push(...parsed);
+      }
+      this.buffer = this.buffer.slice(closeIdx + DSML_TOOL_CALLS_CLOSE.length);
+      this.state = "normal";
+      continue;
+    }
+    return { text, reasoning, toolCalls };
+  }
+  flush() {
+    const remaining = this.buffer;
+    this.buffer = "";
+    if (this.state === "in-thought") {
+      this.state = "normal";
+      return { text: "", reasoning: remaining };
+    }
+    if (this.state === "in-dsml") {
+      this.state = "normal";
+      return { text: DSML_TOOL_CALLS_OPEN + remaining, reasoning: "" };
+    }
+    this.state = "normal";
+    return { text: remaining, reasoning: "" };
+  }
+};
+var CodeArtsAdapter = class extends LlmAdapter8 {
+  constructor(options) {
+    super();
+    this.options = options;
+    this.fetchImpl = options.fetchImpl ?? fetch;
+    this.chatId = options.chatId ?? crypto.randomUUID().replace(/-/g, "");
+    this.sessionId = options.sessionId ?? crypto.randomUUID().replace(/-/g, "");
+  }
+  fetchImpl;
+  chatId;
+  sessionId;
+  /**
+   * 描述本适配器拥有的 provider 路由。
+   *
+   * 与 BuddyAdapter 同款防御：DSH 校验 `info.id === provider`，且模型设置页
+   * 会用该 id 计算 `deriveKeyRef(provider)`（内部 `provider.toUpperCase()`）。
+   * 入参异常时回退到 PROVIDER 常量，避免客户端抛
+   * `undefined.toUpperCase is not a function`。
+   */
+  providerInfo(provider) {
+    const id = typeof provider === "string" && provider.length > 0 ? provider : PROVIDER;
+    return { id, name: "CodeArts Agent" };
+  }
+  /** 动态模型缓存（首次 listModels 成功后填充）。 */
+  remoteModels;
+  /**
+   * 目录加载闸门：并发去重 + 失败冷却。
+   *
+   * ⚠ **不能省**：DSH 的 `buildModelCatalog` 对每个 provider `await listModels()`
+   * 后再对每个模型 `await resolveModelInfo()`，两处都会走到这里。原实现失败
+   * 直接返回（不落缓存）⇒ 一次网络故障被放大成「每模型重试一次」，每次顶着
+   * 10s 超时（`src/models.ts:55 FETCH_TIMEOUT_MS`），首屏因此长时间空转。
+   */
+  catalogGate = new RemoteCatalogGate();
+  /**
+   * 懒加载远端模型目录。resolveModel 可能先于 listModels 被调用
+   * （如直接进入会话），此时同样触发远端拉取。
+   */
+  async ensureRemoteModels() {
+    const fetchRemote = this.options.fetchRemoteModels;
+    if (this.remoteModels !== void 0 || fetchRemote === void 0) return;
+    await this.catalogGate.run(async () => {
+      const models = await fetchRemote();
+      if (models.length === 0) return false;
+      this.remoteModels = models;
+      return true;
+    });
+  }
+  /**
+   * 完整模型目录（**不应用用户黑名单**）。
+   *
+   * 设置页必须渲染被关闭的模型（否则用户无法重新打开），而 `listModels` 会按
+   * 黑名单过滤掉它们 —— RPC 层只能凭裸 id 补回，展示名随之丢失
+   * （用户报障：「关闭的就没有显示倍率」）。CodeArts 目录虽无倍率，但同样
+   * 需要正确的 `name`（否则关闭项显示 `deepseek-v4-flash` 这类裸 id）。
+   */
+  listAllModels() {
+    const source = this.remoteModels ?? DEFAULT_MODELS.map((id) => ({ id, name: id }));
+    return source.filter((m) => !/-VL-/i.test(m.id) && !/-VL$/i.test(m.id)).map((m) => ({ id: m.id, name: m.name }));
+  }
+  async listModels(_provider) {
+    if (!await providerCatalogVisible(this.options.accountPool, PROVIDER)) return [];
+    await this.ensureRemoteModels();
+    const visible = this.listAllModels();
+    const disabled = this.options.accountPool?.disabledModelsFor(PROVIDER);
+    const listed = disabled === void 0 || disabled.size === 0 ? visible : visible.filter((m) => !disabled.has(m.id));
+    return listed.map((m) => ({ provider: PROVIDER, id: m.id, name: m.name, inputModalities: ["text"] }));
+  }
+  async resolveModel(provider, model, _signal) {
+    await this.ensureRemoteModels();
+    const remoteModel = this.remoteModels?.find((m) => m.id === model);
+    const name2 = remoteModel?.name ?? model;
+    const contextWindow = CONTEXT_WINDOWS.get(model);
+    const resolved = { provider, id: model, name: name2 };
+    if (contextWindow !== void 0) resolved.context = { contextWindow };
+    resolved.reasoning = {
+      efforts: [
+        { id: ReasoningEffortId9("on"), name: "\u5F00\u542F" },
+        { id: ReasoningEffortId9("off"), name: "\u5173\u95ED" }
+      ],
+      defaultEffort: ReasoningEffortId9("on")
+    };
+    return resolved;
+  }
+  async prepareCall(provider, model, signal) {
+    return {
+      model: { ...await this.resolveModel(provider, model, signal), inputModalities: ["text"] },
+      stream: (options) => this.stream(options)
+    };
+  }
+  async *stream(options) {
+    let credential = await this.options.resolveCredential();
+    if (credential === void 0 || Date.parse(credential.expires_at) <= Date.now()) {
+      await this.options.refresh();
+      credential = await this.options.resolveCredential();
+    }
+    if (credential === void 0 || !credential.access_key_id || !credential.secret_access_key || !credential.security_token) {
+      throw new LlmError16("codearts: no usable credential; log in first", "MISSING_CREDENTIAL");
+    }
+    let currentAccountId = "";
+    if (this.options.accountPool && credential?.access_key_id) {
+      try {
+        currentAccountId = await this.options.accountPool.findAccountIdByCredential(
+          "codearts",
+          credential.access_key_id
+        );
+      } catch (error) {
+        console.warn("[codearts] \u8D26\u53F7\u5339\u914D\u5931\u8D25\uFF08\u4E0D\u5F71\u54CD\u672C\u6B21\u8BF7\u6C42\uFF09:", error);
+      }
+      if (currentAccountId) reportLedgerAccount(PROVIDER, currentAccountId);
+    }
+    const messages = serializeMessages3(options.messages);
+    if (options.system !== void 0 && options.system.length > 0) {
+      messages.unshift({ role: "system", content: options.system });
+    }
+    const tools = options.tools?.map((tool) => ({
+      type: "function",
+      function: {
+        name: tool.name,
+        description: tool.description,
+        parameters: tool.parameters
+      }
+    }));
+    let wireTools = tools;
+    if (wireTools !== void 0 && needsDsmlToolMode(options.model, wireTools.map((tool) => tool.function.name))) {
+      messages.splice(messages.findIndex((m) => m.role === "system") + 1, 0, { role: "system", content: buildDsmlSystemPrompt(wireTools) });
+      wireTools = void 0;
+    }
+    const body = JSON.stringify({
+      model: options.model,
+      messages,
+      stream: true,
+      // prompt_cache_key 让服务端启用前缀缓存并在 usage 中返回 cached_tokens，
+      // 缺少该字段时缓存命中恒为 0（实测 2026-08-24）。
+      prompt_cache_key: this.sessionId,
+      // include/reasoning_summary 对齐 Rust 端 CodeArtsExtraFields，
+      // 让服务端返回加密 reasoning 内容与摘要。
+      include: ["reasoning.encrypted_content"],
+      reasoning_summary: "auto",
+      // 思考开关（实测，2026-09-29）：档位「关闭」翻成本网关真正认的字段。
+      // ⚠️ 是**顶层** `thinking`，不是 raccoon 那种 `extra_body.thinking` 方言
+      // （两者是不同网关的方言，混用会静默无效）。
+      // 实测判据：`disabled` → reasoning_tokens 3/3 全为 0、正文仍正确；
+      // `enabled` 与不传等价（服务端默认就开着），故「开启」档**不发**该字段。
+      ...options.reasoningEffort === "off" ? { thinking: { type: "disabled" } } : {},
+      // 对齐 CodeArts Agent IDE 请求体（deveco-code 内核日志实证）：
+      // tool_stream=true 让后端将超大工具调用参数（如大文件 file_write）
+      // 分段流式传输，避免单次 SSE 事件过大导致连接被掐断
+      // （error decoding response body）。deepseek-v4 的 DSML 路径不受此
+      // 影响，保留该字段与 IDE 对齐。
+      tool_stream: true,
+      // 输出上限（对齐 deveco-code-rust 参考实现 codearts.rs 的 max_tokens 配置）：
+      // 大文件 write 工具参数（如 1000-2000+ 行文档）需要数万 token 的生成空间，
+      // 若沿用后端默认输出上限，参数 JSON 会在中途被截断成非法 JSON，harness
+      // 工具校验报 `invalid arguments: "arguments" must be an object`。
+      // 参考实现 e2e 实测：65536 可用，131072 反而触发空流被后端拒绝；
+      // 显式传入的 options.maxTokens 优先，未设置时默认 65536。
+      max_tokens: options.maxTokens ?? 65536,
+      ...wireTools !== void 0 && wireTools.length > 0 ? { tools: wireTools } : {}
+    });
+    const url = `${CHAT_API_BASE}/chat/completions`;
+    let response;
+    let queueAttempts = 0;
+    let authRefreshed = false;
+    let benefitHeaderDropped = false;
+    const rateLimitTried = /* @__PURE__ */ new Set();
+    if (currentAccountId) rateLimitTried.add(currentAccountId);
+    const isBenefitModel = isCodeArtsBenefitModel(options.model);
+    for (; ; ) {
+      const extraSignedHeaders = isBenefitModel && !benefitHeaderDropped ? { maas_type: "benefit" } : void 0;
+      const signed = await signRequestHuawei(
+        credential.access_key_id,
+        credential.secret_access_key,
+        credential.security_token,
+        "POST",
+        url,
+        new TextEncoder().encode(body),
+        extraSignedHeaders
+      );
+      const headers = new Headers(attributionHeaders());
+      signed.forEach((value, key) => {
+        if (key !== "content-type") headers.set(key, value);
+      });
+      headers.set("Content-Type", "application/json");
+      headers.set("Chat-Id", this.chatId);
+      headers.set("Session-Id", this.sessionId);
+      headers.set("lang", "en");
+      response = await this.fetchImpl(url, {
+        method: "POST",
+        headers,
+        body,
+        signal: options.signal
+      });
+      if (response.ok) {
+        try {
+          yield* this.consumeSse(response, options);
+          break;
+        } catch (error) {
+          if (error instanceof SseQuotaExhaustedError) {
+            const message2 = codeartsQuotaExhaustedMessage(options.model, nextUtc8DayStartMs());
+            if (this.options.accountPool && currentAccountId) {
+              await this.options.accountPool.updateModelRateLimit(
+                currentAccountId,
+                options.model,
+                nextUtc8DayStartMs()
+              );
+              rateLimitTried.add(currentAccountId);
+            }
+            if (this.options.accountPool) {
+              const next = await this.options.accountPool.getAvailableAccount(
+                "codearts",
+                options.model,
+                rateLimitTried
+              );
+              if (next && !rateLimitTried.has(next.entry.id)) {
+                rateLimitTried.add(next.entry.id);
+                credential = next.credential;
+                currentAccountId = next.entry.id;
+                authRefreshed = false;
+                continue;
+              }
+            }
+            throw new LlmError16(message2, QUOTA_EXCEEDED_CODE, { status: 200 });
+          }
+          if (error instanceof SseQueueRetryError) {
+          } else if (error instanceof LlmError16 && error.code === BENEFIT_NOT_FOUND_CODE && isBenefitModel && !benefitHeaderDropped) {
+            benefitHeaderDropped = true;
+            continue;
+          } else {
+            throw error;
+          }
+        }
+      } else {
+        const errorText = await response.text().catch(() => "");
+        if (isAuthError(response.status, errorText) && !authRefreshed) {
+          authRefreshed = true;
+          await this.options.refresh();
+          credential = await this.options.resolveCredential();
+          if (credential === void 0 || !credential.access_key_id || !credential.secret_access_key || !credential.security_token) {
+            throw new LlmError16("codearts: credential missing after refresh; log in again", "MISSING_CREDENTIAL");
+          }
+          continue;
+        }
+        if (isSseQuotaExhaustedErrorCode(errorDetail4(errorText), errorText)) {
+          const message2 = codeartsQuotaExhaustedMessage(options.model, nextUtc8DayStartMs());
+          if (this.options.accountPool) {
+            if (currentAccountId) {
+              await this.options.accountPool.updateModelRateLimit(
+                currentAccountId,
+                options.model,
+                nextUtc8DayStartMs()
+              );
+              rateLimitTried.add(currentAccountId);
+            }
+            const next = await this.options.accountPool.getAvailableAccount(
+              "codearts",
+              options.model,
+              rateLimitTried
+            );
+            if (next && !rateLimitTried.has(next.entry.id)) {
+              rateLimitTried.add(next.entry.id);
+              credential = next.credential;
+              currentAccountId = next.entry.id;
+              authRefreshed = false;
+              continue;
+            }
+          }
+          throw new LlmError16(message2, QUOTA_EXCEEDED_CODE, { status: response.status });
+        }
+        if (this.options.accountPool && isRateLimited2(errorText, response.status)) {
+          const parsed = parseRateLimitError2(errorText, options.model, response.status);
+          if (parsed) {
+            if (currentAccountId) {
+              await this.options.accountPool.updateModelRateLimit(
+                currentAccountId,
+                parsed.modelId,
+                parsed.resetTimeMs
+              );
+            }
+            const next = await this.options.accountPool.getAvailableAccount("codearts", options.model);
+            if (next && !rateLimitTried.has(next.entry.id)) {
+              rateLimitTried.add(next.entry.id);
+              credential = next.credential;
+              currentAccountId = next.entry.id;
+              authRefreshed = false;
+              continue;
+            }
+            throw new LlmError16(
+              `codearts: \u6A21\u578B ${options.model} \u6240\u6709\u8D26\u53F7\u5747\u53D7\u9650\uFF0C\u8BF7\u7A0D\u540E\u518D\u8BD5`,
+              "QUOTA_EXCEEDED"
+            );
+          }
+        }
+        if (!isQueueError(response.status, errorText)) {
+          const probe = await this.queryQueueStatus(credential, options.model, options.signal);
+          if (probe === void 0 || probe.status === "working") {
+            const code = httpErrorCode4(response.status, errorText);
+            throw new LlmError16(`codearts: model request failed with HTTP ${response.status}`, code, { status: response.status });
+          }
+        }
+      }
+      queueAttempts += 1;
+      if (queueAttempts > QUEUE_MAX_ATTEMPTS2) {
+        throw new LlmError16("codearts: queue wait timed out after 30 minutes", "QUEUE");
+      }
+      if (options.signal?.aborted) throw new LlmError16("codearts: request aborted while waiting in queue", "QUEUE");
+      const status = await this.queryQueueStatus(credential, options.model, options.signal);
+      if (status?.status === "error" || status?.status === "queue_full") {
+        throw new LlmError16(`codearts: ${status.message || `queue status: ${status.status}`}`, "QUEUE");
+      }
+      await delay(QUEUE_RETRY_DELAY_MS, options.signal);
+    }
+  }
+  /**
+   * 消费一个 HTTP 200 的 SSE chat 响应并产出 StreamChunk。
+   *
+   * CodeArts 后端有时以 HTTP 200 + SSE 内嵌错误事件的形式返回排队/限流
+   * （如 `InferHub.ModelArts.81111.429` TPM 超限，事件形如
+   * `{"text":"[DONE]","error_code":"...","error_msg":"..."}`），而不是
+   * 4xx——这类错误若直接当成流结束会被静默吞掉（表现为"思考后无输出"）。
+   * 本方法解析每个 SSE 事件的 `error_code`/`error_msg`：可重试的排队/限流
+   * 错误抛 {@link SseQueueRetryError} 让外层重试循环按 TM.00001041 同等
+   * 处理（10s 间隔重试整个 chat 请求）；不可重试错误抛普通 LlmError。
+   */
+  async *consumeSse(response, options) {
+    if (!response.body) throw new LlmError16("codearts: empty model response body", "EMPTY_RESPONSE");
+    const blocks = [];
+    let nextIndex = 0;
+    const toolCalls = /* @__PURE__ */ new Map();
+    const toolOrder = [];
+    const toolIds = /* @__PURE__ */ new Map();
+    let buffer = "";
+    let streamEnded = false;
+    let finishReason2;
+    const loopGuard = isReasoningLoopGuardEnabled() ? createReasoningLoopDetector() : void 0;
+    let loopDetected = false;
+    const proseLoopGuard = isReasoningLoopGuardEnabled() ? createReasoningLoopDetector() : void 0;
+    let proseLoopDetected = false;
+    const suppressor = createBlankReasoningSuppressor();
+    const dsmlContentExtractor = new DsmlContentExtractor();
+    const dsmlReasoningExtractor = new DsmlContentExtractor();
+    async function* emitDsmlFeed(text, reasoning, dsmlCalls) {
+      if (text.length > 0) {
+        let block = blocks.find((candidate) => candidate.kind === "text");
+        if (block === void 0) {
+          block = { index: nextIndex++, kind: "text", text: "" };
+          blocks.push(block);
+          yield { type: "block-start", index: block.index, blockType: "text" };
+        }
+        if (proseLoopGuard !== void 0) {
+          if (proseLoopGuard.observe(text)) proseLoopDetected = true;
+        }
+        if (!proseLoopDetected) {
+          block.text += text;
+          yield { type: "text-delta", index: block.index, text };
+        }
+      }
+      if (reasoning.length > 0) {
+        if (loopGuard !== void 0) {
+          if (loopGuard.observe(reasoning)) loopDetected = true;
+        }
+        if (!loopDetected) {
+          const emit = suppressor.feed(reasoning);
+          if (emit !== void 0) {
+            let block = blocks.find((candidate) => candidate.kind === "reasoning");
+            if (block === void 0) {
+              block = { index: nextIndex++, kind: "reasoning", text: "" };
+              blocks.push(block);
+              yield { type: "block-start", index: block.index, blockType: "reasoning" };
+            }
+            block.text = suppressor.text();
+            yield { type: "reasoning-delta", index: block.index, text: emit };
+          }
+        }
+      }
+      for (const call of dsmlCalls) {
+        if (!hasUsableToolName(call.name)) continue;
+        const wireIndex = toolCalls.size;
+        const block = {
+          index: nextIndex++,
+          text: call.arguments,
+          name: call.name,
+          callId: ToolCallId5(`dsml-${crypto.randomUUID().replace(/-/g, "")}`),
+          announced: true
+        };
+        toolCalls.set(wireIndex, block);
+        toolOrder.push(block.index);
+        yield { type: "block-start", index: block.index, blockType: "tool-call" };
+        yield {
+          type: "tool-call-delta",
+          index: block.index,
+          id: block.callId,
+          name: block.name,
+          argumentsDelta: call.arguments
+        };
+      }
+    }
+    const reader = response.body.getReader();
+    const decoder2 = new TextDecoder();
+    let firstTokenReceived = false;
+    try {
+      for (; ; ) {
+        if (streamEnded) break;
+        let done;
+        let value;
+        try {
+          const timeoutMs = firstTokenReceived ? resolveChunkTimeoutMs7() : resolveFirstTokenTimeoutMs7();
+          const phase = firstTokenReceived ? "chunk" : "first-token";
+          const result = await readCodeArtsChunk(reader, timeoutMs, options.signal, phase);
+          done = result.done;
+          value = result.value;
+          if (!done) firstTokenReceived = true;
+        } catch (error) {
+          if (options.signal?.aborted) throw error;
+          if (error instanceof LlmError16) throw error;
+          if (isTransportError4(error)) {
+            throw new LlmError16(`codearts: sse transport error: ${errorMessage4(error)}`, "TRANSPORT", { cause: error });
+          }
+          throw error;
+        }
+        if (done) break;
+        buffer += decoder2.decode(value, { stream: true });
+        let newline;
+        while ((newline = buffer.indexOf("\n")) !== -1) {
+          const line2 = buffer.slice(0, newline).trim();
+          buffer = buffer.slice(newline + 1);
+          if (!line2.startsWith("data:")) continue;
+          const payload = line2.slice(5).trim();
+          if (payload === "[DONE]") {
+            streamEnded = true;
+            break;
+          }
+          let data;
+          try {
+            data = JSON.parse(payload);
+          } catch {
+            continue;
+          }
+          if (typeof data.error_code === "string" && data.error_code.length > 0) {
+            const message2 = typeof data.error_msg === "string" && data.error_msg.length > 0 ? data.error_msg : data.error_code;
+            if (isSseQuotaExhaustedErrorCode(data.error_code, message2)) {
+              throw new SseQuotaExhaustedError(data.error_code, message2);
+            }
+            if (isSseQueueErrorCode(data.error_code)) {
+              throw new SseQueueRetryError(data.error_code, message2);
+            }
+            if (data.error_code === CODEARTS_BENEFIT_NOT_FOUND_ERROR_CODE) {
+              throw new LlmError16(`codearts: ${message2}`, BENEFIT_NOT_FOUND_CODE, { status: 200 });
+            }
+            throw new LlmError16(`codearts: ${message2}`, "INVALID_REQUEST", { status: 200 });
+          }
+          const choice = data.choices?.[0];
+          const delta = choice?.delta;
+          if (typeof choice?.finish_reason === "string") {
+            finishReason2 = choice.finish_reason;
+          }
+          if (delta?.content) {
+            const { text, reasoning, toolCalls: dsmlCalls } = dsmlContentExtractor.feed(delta.content);
+            yield* emitDsmlFeed(text, reasoning, dsmlCalls);
+          }
+          if (delta?.reasoning_content) {
+            const { text, reasoning, toolCalls: reasoningDsmlCalls } = dsmlReasoningExtractor.feed(delta.reasoning_content);
+            const thinking = text + reasoning;
+            if (thinking.length > 0) {
+              if (loopGuard !== void 0) {
+                if (loopGuard.observe(thinking)) loopDetected = true;
+              }
+              if (!loopDetected) {
+                const emit = suppressor.feed(thinking);
+                if (emit !== void 0) {
+                  let block = blocks.find((candidate) => candidate.kind === "reasoning");
+                  if (block === void 0) {
+                    block = { index: nextIndex++, kind: "reasoning", text: "" };
+                    blocks.push(block);
+                    yield { type: "block-start", index: block.index, blockType: "reasoning" };
+                  }
+                  block.text = suppressor.text();
+                  yield { type: "reasoning-delta", index: block.index, text: emit };
+                }
+              }
+            }
+            for (const call of reasoningDsmlCalls) {
+              if (!hasUsableToolName(call.name)) continue;
+              const wireIndex = toolCalls.size;
+              const block = {
+                index: nextIndex++,
+                text: call.arguments,
+                name: call.name,
+                callId: ToolCallId5(`dsml-${crypto.randomUUID().replace(/-/g, "")}`),
+                announced: true
+              };
+              toolCalls.set(wireIndex, block);
+              toolOrder.push(block.index);
+              yield { type: "block-start", index: block.index, blockType: "tool-call" };
+              yield {
+                type: "tool-call-delta",
+                index: block.index,
+                id: block.callId,
+                name: block.name,
+                argumentsDelta: call.arguments
+              };
+            }
+          }
+          for (const call of delta?.tool_calls ?? []) {
+            const wireIndex = call.index ?? 0;
+            if (typeof call.id === "string" && call.id.length > 0) toolIds.set(wireIndex, call.id);
+            const callId = toolIds.get(wireIndex) ?? `call_${wireIndex}`;
+            let block = toolCalls.get(wireIndex);
+            if (block === void 0) {
+              block = { index: nextIndex++, text: "", announced: false };
+              toolCalls.set(wireIndex, block);
+            }
+            block.callId = callId;
+            if (typeof call.function?.name === "string" && call.function.name.length > 0) {
+              block.name = call.function.name;
+            }
+            const fragment = call.function?.arguments ?? "";
+            block.text += fragment;
+            if (!block.announced) {
+              if (!hasUsableToolName(block.name)) continue;
+              block.announced = true;
+              toolOrder.push(block.index);
+              yield { type: "block-start", index: block.index, blockType: "tool-call" };
+              yield {
+                type: "tool-call-delta",
+                index: block.index,
+                id: ToolCallId5(callId),
+                name: block.name,
+                argumentsDelta: block.text
+              };
+              continue;
+            }
+            yield {
+              type: "tool-call-delta",
+              index: block.index,
+              id: ToolCallId5(callId),
+              ...block.name !== void 0 ? { name: block.name } : {},
+              argumentsDelta: fragment
+            };
+          }
+          if (data.usage) {
+            const promptTokens = data.usage.prompt_tokens ?? 0;
+            const cachedTokens = data.usage.prompt_tokens_details?.cached_tokens ?? data.usage.prompt_cache_hit_tokens ?? 0;
+            const cacheWriteTokens = data.usage.prompt_tokens_details?.cache_write_tokens;
+            const reasoningTokens = data.usage.completion_tokens_details?.reasoning_tokens;
+            yield {
+              type: "usage",
+              usage: {
+                inputTokens: cachedTokens > 0 ? promptTokens - cachedTokens : promptTokens,
+                outputTokens: data.usage.completion_tokens ?? 0,
+                ...cachedTokens > 0 ? { cacheReadTokens: cachedTokens } : {},
+                ...cacheWriteTokens !== void 0 && cacheWriteTokens > 0 ? { cacheWriteTokens } : {},
+                ...reasoningTokens !== void 0 && reasoningTokens > 0 ? { reasoningTokens } : {}
+              }
+            };
+          }
+        }
+        if (loopDetected) {
+          await reader.cancel().catch(() => {
+          });
+          break;
+        }
+      }
+    } finally {
+      reader.releaseLock();
+    }
+    {
+      const f = dsmlContentExtractor.flush();
+      if (f.text.length > 0 || f.reasoning.length > 0) yield* emitDsmlFeed(f.text, f.reasoning, []);
+    }
+    {
+      const f = dsmlReasoningExtractor.flush();
+      if (f.text.length > 0 || f.reasoning.length > 0) yield* emitDsmlFeed(f.text, f.reasoning, []);
+    }
+    const textBlock = blocks.find((block) => block.kind === "text");
+    const reasoningBlock = blocks.find((block) => block.kind === "reasoning");
+    const reasoningText = stripCourseLeakIfEnabled(
+      loopDetected && loopGuard?.cutAt !== void 0 ? suppressor.text().slice(0, loopGuard.cutAt) : suppressor.text()
+    );
+    const reasoningHasDsml = reasoningText.includes("\uFF5CDSML\uFF5C");
+    const truncatedText = proseLoopDetected && proseLoopGuard?.cutAt !== void 0 ? (textBlock?.text ?? "").slice(0, proseLoopGuard.cutAt) : void 0;
+    const visible = truncatedText !== void 0 ? stripCourseLeakIfEnabled(truncatedText) : textBlock !== void 0 && textBlock.text !== "" ? stripCourseLeakIfEnabled(textBlock.text) : reasoningBlock !== void 0 && toolOrder.length === 0 && !reasoningHasDsml && !loopDetected ? reasoningText : "";
+    let blockCount = 0;
+    for (const index of toolOrder) {
+      const block = [...toolCalls.values()].find((candidate) => candidate.index === index);
+      if (!hasUsableToolName(block.name)) continue;
+      blockCount += 1;
+      yield {
+        type: "block-end",
+        index,
+        block: {
+          type: "tool-call",
+          // ⚠️ 判据用 `||`（同时兜 undefined 与空串），**不可**退回成
+          // `block.callId ?? ''`：空串 id 会被格式 v4 校验拒绝（它判
+          // `length === 0`），落库即等于报废整条会话（见上方 `toolIds` 注释）。
+          // 正常路径下 `block.callId` 已在建块时填好，此处仅为最后一道防线。
+          id: ToolCallId5(block.callId || `call_${index}`),
+          name: block.name,
+          // 同上：空分片补 {}，残缺参数保持原样交由截断判定处理。
+          arguments: isTruncatedArguments(block.text) ? block.text : normalizeToolArguments(block.text)
+        }
+      };
+    }
+    if (textBlock !== void 0 || visible !== "") {
+      blockCount += 1;
+      yield { type: "block-end", index: textBlock?.index ?? nextIndex, block: { type: "text", text: visible } };
+    }
+    if (reasoningBlock !== void 0 && reasoningBlock.text.trim() !== "") {
+      if (reasoningText !== "") {
+        blockCount += 1;
+        yield { type: "block-end", index: reasoningBlock.index, block: { type: "reasoning", text: reasoningText } };
+      }
+    }
+    const droppedUnnamedCalls = [...toolCalls.values()].some((block) => !block.announced);
+    const reasoningLoopIsSoleOutput = loopDetected && visible === "" && toolOrder.length === 0;
+    const reason = reasoningLoopIsSoleOutput ? { kind: "error", failure: reasoningLoopFailure(
+      loopGuard?.diagnostics,
+      options.maxTokens,
+      "reasoning"
+    ) } : loopDetected ? { kind: "max-tokens" } : finishReason2 === "length" || droppedUnnamedCalls && toolOrder.length === 0 ? { kind: "max-tokens" } : finishReason2 === "tool_calls" || toolOrder.length > 0 ? { kind: "tool-calls" } : { kind: "stop" };
+    yield { type: "finish", reason: resolveEmptyResponseReason(reason, blockCount) };
+  }
+  /**
+   * 查询某个会话的 CodeArts 并发队列状态。该端点
+   * 与 chat API 一样使用 AK/SK 签名；GET 不携带请求体，因此无 content-type。
+   * @param credential - 用于签名请求的 AK/SK/SecurityToken。
+   * @param model - 模型 id，作为 `model` 查询参数回传。
+   * @param signal - 状态请求的取消信号。
+   * @returns 解析后的排队状态，或当端点不可达
+   *   或返回无法识别的载荷时返回 `undefined`。
+   */
+  async queryQueueStatus(credential, model, signal) {
+    const url = `${QUEUE_STATUS_BASE}?model=${encodeURIComponent(model)}&task_id=${encodeURIComponent(this.sessionId)}`;
+    const signed = await signRequestHuawei(
+      credential.access_key_id,
+      credential.secret_access_key,
+      credential.security_token,
+      "GET",
+      url,
+      new Uint8Array()
+    );
+    const headers = new Headers();
+    signed.forEach((value, key) => {
+      if (key !== "content-type") headers.set(key, value);
+    });
+    headers.set("x-snap-traceid", crypto.randomUUID());
+    headers.set("Agent-Type", "INFERHUB_AGENT");
+    headers.set("X-Language", "en");
+    let response;
+    try {
+      response = await this.fetchImpl(url, { method: "GET", headers, signal });
+    } catch {
+      return void 0;
+    }
+    if (response.status !== 200) return void 0;
+    let body;
+    try {
+      body = await response.json();
+    } catch {
+      return void 0;
+    }
+    const status = body.status;
+    if (status !== "waiting" && status !== "working" && status !== "error" && status !== "queue_full") return void 0;
+    return {
+      status,
+      queuePosition: Number(body.queue_position ?? -1),
+      message: typeof body.message === "string" ? body.message : ""
+    };
+  }
+};
+function registerCodeArtsLlm(ctx, options) {
+  const adapter = new CodeArtsAdapter(options);
+  registerAdapterIdempotent(ctx.llm, [PROVIDER], adapter);
+  return adapter;
+}
+var RATE_LIMIT_BUSINESS_CODE = 6004;
+var RATE_LIMIT_PATTERN2 = /频率限制|频率超出|使用量已超出|重置|rate.?limit|frequency limit|usage exceeds|too many requests/i;
+var MODEL_SATURATION_BUSINESS_CODE = 14003;
+var MODEL_SATURATION_PATTERN = /模型繁忙|请求量饱和|model\s+busy|currently\s+saturated/i;
+function isModelSaturationError(status, body) {
+  if (typeof status === "number" && status < 400) return false;
+  if (body.length === 0) return false;
+  try {
+    const code = JSON.parse(body).code;
+    if (code === MODEL_SATURATION_BUSINESS_CODE || code === String(MODEL_SATURATION_BUSINESS_CODE)) return true;
+  } catch {
+  }
+  return MODEL_SATURATION_PATTERN.test(body);
+}
+function hasRateLimitBusinessCode(body) {
+  try {
+    const data = JSON.parse(body);
+    const code = data.code;
+    return code === RATE_LIMIT_BUSINESS_CODE || code === String(RATE_LIMIT_BUSINESS_CODE);
+  } catch {
+    return false;
+  }
+}
+function isRateLimited2(body, status) {
+  if (status === 429) return true;
+  return hasRateLimitBusinessCode(body) || RATE_LIMIT_PATTERN2.test(body);
+}
+var RESET_TIME_PATTERN2 = /(?:将在|reset at)\s+([\d-]+\s+[\d:]+)\s+(UTC[+-]\d+(?::\d+)?)/i;
+var RATE_LIMIT_FALLBACK_MS2 = 36e5;
+function parseRateLimitError2(body, currentModel, status) {
+  const fallback = () => ({
+    modelId: currentModel,
+    resetTimeMs: Date.now() + RATE_LIMIT_FALLBACK_MS2
+  });
+  try {
+    const data = JSON.parse(body);
+    const msg = typeof data.msg === "string" ? data.msg : "";
+    const resetMatch = RESET_TIME_PATTERN2.exec(msg);
+    if (resetMatch) {
+      const resetMs = Date.parse(`${resetMatch[1]} ${resetMatch[2]}`);
+      if (!Number.isNaN(resetMs)) {
+        return { modelId: currentModel, resetTimeMs: resetMs };
+      }
+    }
+    if (isRateLimited2(body, status)) {
+      return fallback();
+    }
+    return null;
+  } catch {
+    return status === 429 ? fallback() : null;
+  }
+}
+
+// vendor/channel-pack/src/buddy-balance-rank.ts
+var BUDDY_EXPIRING_WINDOW_DAYS = 15;
+var BUDDY_EXPIRING_WINDOW_MS = BUDDY_EXPIRING_WINDOW_DAYS * 24 * 60 * 60 * 1e3;
+var DSH_BUDDY_EXPIRING_WINDOW_DAYS = "DSH_BUDDY_EXPIRING_WINDOW_DAYS";
+function buddyExpiringWindowDays(env = process.env) {
+  const raw = env[DSH_BUDDY_EXPIRING_WINDOW_DAYS];
+  if (typeof raw !== "string" || raw.trim().length === 0) return BUDDY_EXPIRING_WINDOW_DAYS;
+  const parsed = Number(raw.trim());
+  if (!Number.isFinite(parsed) || parsed < 0) return BUDDY_EXPIRING_WINDOW_DAYS;
+  return parsed;
+}
+var BUDDY_BALANCE_TIER = Object.freeze({
+  /** 有 15 天内到期的积分 —— 优先消耗（再不用就作废）。 */
+  expiring: 0,
+  /** 只剩永久积分（≥ 15 天后到期）。 */
+  permanent: 1,
+  /** 无余额 / 查询失败。 */
+  none: 2
+});
+function splitBuddyCreditsByExpiry(balance, now = Date.now(), windowMs = BUDDY_EXPIRING_WINDOW_MS) {
+  if (balance === null || balance === void 0) return void 0;
+  let expiring = 0;
+  let permanent = 0;
+  for (const pkg of balance.packages) {
+    if (pkg.active !== true) continue;
+    const remaining = positiveOrZero(pkg.remaining);
+    if (remaining <= 0) continue;
+    const endTime = pkg.deductionEndTime;
+    const known = typeof endTime === "number" && Number.isFinite(endTime) && endTime > 0;
+    if (known && endTime - now < windowMs) expiring += remaining;
+    else permanent += remaining;
+  }
+  return { expiring, permanent };
+}
+function buddyBalanceTier(balance, options = {}) {
+  if (positiveOrZero(balance.expiringBalance) > 0) return BUDDY_BALANCE_TIER.expiring;
+  if (options.allowPermanent === false) return BUDDY_BALANCE_TIER.none;
+  if (positiveOrZero(balance.permanentBalance) > 0) return BUDDY_BALANCE_TIER.permanent;
+  return BUDDY_BALANCE_TIER.none;
+}
+function buddyTierUsable(tier) {
+  return tier !== BUDDY_BALANCE_TIER.none;
+}
+function positiveOrZero(value) {
+  const n = Number(value);
+  return Number.isFinite(n) && n > 0 ? n : 0;
+}
+function rankBuddyAccountsByBalance(accounts, options = {}) {
+  return accounts.map((account, index) => ({ account, index, tier: buddyBalanceTier(account, options) })).sort((a, b) => a.tier - b.tier || a.index - b.index).map((entry) => entry.account);
+}
+
 // vendor/channel-pack/src/qoder-machine.ts
-import { execFileSync, spawn as spawn3 } from "node:child_process";
-import { existsSync as existsSync5, readFileSync as readFileSync5, readdirSync } from "node:fs";
+import { execFileSync, spawn as spawn4 } from "node:child_process";
+import { existsSync as existsSync6, readFileSync as readFileSync6, readdirSync } from "node:fs";
 import { homedir as homedir3 } from "node:os";
 import { join as join5 } from "node:path";
 var RUNTIME_INFO_TIMEOUT_MS = 2e4;
@@ -54463,7 +58957,7 @@ function candidatePaths() {
 function parseFile(path2) {
   let raw;
   try {
-    raw = readFileSync5(path2, "utf8");
+    raw = readFileSync6(path2, "utf8");
   } catch {
     return void 0;
   }
@@ -54512,7 +59006,7 @@ function findRuntimeInfoExecutable(home, dataDirNames = QODER_DATA_DIR_NAMES) {
     const dir = entries.find((name2) => name2.startsWith("umid-"));
     if (dir === void 0) continue;
     const exe = join5(binDir, dir, exeName);
-    if (existsSync5(exe)) return exe;
+    if (existsSync6(exe)) return exe;
   }
   return void 0;
 }
@@ -54520,7 +59014,7 @@ function locateRuntimeInfo(override) {
   const fromEnv = process.env.QODER_RUNTIME_INFO;
   const candidate = override ?? (fromEnv !== void 0 && fromEnv.length > 0 ? fromEnv : void 0);
   if (candidate !== void 0) {
-    return existsSync5(candidate) ? candidate : void 0;
+    return existsSync6(candidate) ? candidate : void 0;
   }
   return findRuntimeInfoExecutable(homedir3());
 }
@@ -54557,7 +59051,7 @@ async function readFromRuntimeInfoAsync(override) {
     };
     let child;
     try {
-      child = spawn3(exe, [...runtimeInfoArgs()], { windowsHide: true });
+      child = spawn4(exe, [...runtimeInfoArgs()], { windowsHide: true });
     } catch {
       done(void 0);
       return;
@@ -54642,7 +59136,7 @@ async function creditsHeaders(credential, product) {
     "User-Agent": "Qoder"
   });
 }
-function readNumber3(source, key) {
+function readNumber5(source, key) {
   if (typeof source !== "object" || source === null) return void 0;
   const value = source[key];
   if (typeof value === "number" && Number.isFinite(value)) return value;
@@ -54652,16 +59146,16 @@ function readNumber3(source, key) {
   }
   return void 0;
 }
-function readString3(source, key) {
+function readString5(source, key) {
   if (typeof source !== "object" || source === null) return void 0;
   const value = source[key];
   return typeof value === "string" && value.length > 0 ? value : void 0;
 }
 var QODER_PLAN_PACKAGE = "\u5957\u9910\u989D\u5EA6";
 function toPackage(name2, quota, options = {}) {
-  const total = readNumber3(quota, "total");
-  const used = readNumber3(quota, "used");
-  const remainingRaw = readNumber3(quota, "remaining");
+  const total = readNumber5(quota, "total");
+  const used = readNumber5(quota, "used");
+  const remainingRaw = readNumber5(quota, "remaining");
   if (total === void 0 && used === void 0 && remainingRaw === void 0) return void 0;
   const totalValue = Math.max(0, total ?? 0);
   const usedValue = Math.max(0, used ?? 0);
@@ -54669,7 +59163,7 @@ function toPackage(name2, quota, options = {}) {
   const expMs = options.expiredTime && options.expiredTime.length > 0 ? Date.parse(options.expiredTime.replace(" ", "T")) : Number.NaN;
   return {
     name: name2,
-    unit: readString3(quota, "unit") ?? "credits",
+    unit: readString5(quota, "unit") ?? "credits",
     remaining,
     total: totalValue,
     used: usedValue,
@@ -54712,9 +59206,9 @@ async function fetchQoderCreditBalance(credential, product, fetcher = fetch) {
   if (Array.isArray(dedicated)) {
     for (const item of dedicated) {
       const pkg = toPackage(
-        readString3(item, "name") ?? readString3(item, "id") ?? "\u4E13\u7528\u8D44\u6E90\u5305",
+        readString5(item, "name") ?? readString5(item, "id") ?? "\u4E13\u7528\u8D44\u6E90\u5305",
         item,
-        { expiredTime: readString3(item, "expiresAt") ?? readString3(item, "expires_at") ?? "" }
+        { expiredTime: readString5(item, "expiresAt") ?? readString5(item, "expires_at") ?? "" }
       );
       if (pkg !== void 0) packages.push(pkg);
     }
@@ -54730,13 +59224,13 @@ function parseQoderCampaigns(body) {
   const campaigns = [];
   if (Array.isArray(raw)) {
     for (const item of raw) {
-      const id = readString3(item, "campaignId");
+      const id = readString5(item, "campaignId");
       if (id === void 0) continue;
       campaigns.push({
         campaignId: id,
-        ...readString3(item, "campaignKey") !== void 0 ? { campaignKey: readString3(item, "campaignKey") } : {},
-        ...readString3(item, "actionType") !== void 0 ? { actionType: readString3(item, "actionType") } : {},
-        ...readString3(item, "claimStatus") !== void 0 ? { claimStatus: readString3(item, "claimStatus") } : {},
+        ...readString5(item, "campaignKey") !== void 0 ? { campaignKey: readString5(item, "campaignKey") } : {},
+        ...readString5(item, "actionType") !== void 0 ? { actionType: readString5(item, "actionType") } : {},
+        ...readString5(item, "claimStatus") !== void 0 ? { claimStatus: readString5(item, "claimStatus") } : {},
         ...benefitAmount(item) !== void 0 ? { amount: benefitAmount(item) } : {}
       });
     }
@@ -54749,7 +59243,7 @@ function parseQoderCampaigns(body) {
 }
 function benefitAmount(item) {
   if (typeof item !== "object" || item === null) return void 0;
-  return readNumber3(item.benefit, "amount");
+  return readNumber5(item.benefit, "amount");
 }
 async function loadCampaigns(credential, product, fetcher) {
   let response;
@@ -54780,7 +59274,7 @@ function parseClaimResult(body) {
   if (typeof body !== "object" || body === null || Array.isArray(body)) return {};
   const root = body;
   return {
-    ...readString3(root, "status") !== void 0 ? { status: readString3(root, "status") } : {},
+    ...readString5(root, "status") !== void 0 ? { status: readString5(root, "status") } : {},
     ...typeof root.replayed === "boolean" ? { replayed: root.replayed } : {},
     ...benefitAmount(root) !== void 0 ? { amount: benefitAmount(root) } : {}
   };
@@ -54859,7 +59353,7 @@ async function claimQoderDailyCheckin(credential, product, fetcher = fetch, nowM
 // vendor/channel-pack/src/cline-credits.ts
 var CLINE_CREDITS_TIMEOUT_MS = 3e4;
 var CLINE_BALANCE_SCALE = 1e5;
-function readNumber4(source, key) {
+function readNumber6(source, key) {
   const value = source[key];
   if (typeof value === "number" && Number.isFinite(value)) return value;
   if (typeof value === "string" && value.trim().length > 0) {
@@ -54894,7 +59388,7 @@ function parseClineBalanceResponse(value) {
   }
   const data = typeof record.data === "object" && record.data !== null && !Array.isArray(record.data) ? record.data : void 0;
   if (data === void 0) return { error: "\u54CD\u5E94\u7F3A\u5C11 data \u5B57\u6BB5" };
-  const rawBalance = readNumber4(data, "balance");
+  const rawBalance = readNumber6(data, "balance");
   if (rawBalance === void 0) return { error: "\u54CD\u5E94\u7F3A\u5C11 balance \u5B57\u6BB5" };
   return { rawBalance };
 }
@@ -54940,7 +59434,7 @@ async function fetchClineCreditBalance(credential, product, fetcher = fetch, opt
 // vendor/channel-pack/src/cline-quota.ts
 var CLINE_QUOTA_TIMEOUT_MS = 3e4;
 var CLINE_USAGE_LIMITS_PATH = "/api/v1/users/me/plan/usage-limits";
-function readNumber5(source, key) {
+function readNumber7(source, key) {
   const value = source[key];
   if (typeof value === "number" && Number.isFinite(value)) return value;
   if (typeof value === "string" && value.trim().length > 0) {
@@ -54949,7 +59443,7 @@ function readNumber5(source, key) {
   }
   return void 0;
 }
-function readString4(source, key) {
+function readString6(source, key) {
   const value = source[key];
   if (typeof value !== "string") return void 0;
   const trimmed = value.trim();
@@ -54993,15 +59487,15 @@ function parseClineUsageLimits(value) {
   for (const item of raw) {
     if (typeof item !== "object" || item === null || Array.isArray(item)) continue;
     const entry = item;
-    const type = readString4(entry, "type");
+    const type = readString6(entry, "type");
     if (type === void 0) continue;
     windows.push({
       type,
-      percentUsed: readNumber5(entry, "percentUsed") ?? 0,
+      percentUsed: readNumber7(entry, "percentUsed") ?? 0,
       // ⚠️ `resetsAt` 是 ISO 字符串。若网关某天回数字时间戳，也不要在这里
       // 猜单位（秒/毫秒），原样转成字符串交由展示层判定 —— 猜错会显示
       // 1970 年或 5 万年后的时间，比不显示更难排查。
-      resetsAt: readString4(entry, "resetsAt") ?? ""
+      resetsAt: readString6(entry, "resetsAt") ?? ""
     });
   }
   return { windows, error: serverError === "" ? void 0 : serverError };
@@ -55051,14 +59545,14 @@ async function fetchClineUsageLimits(credential, product, fetcher = fetch, optio
 }
 
 // vendor/channel-pack/src/lobsterai-credits.ts
-import { randomUUID as randomUUID7 } from "node:crypto";
+import { randomUUID as randomUUID8 } from "node:crypto";
 var LOBSTERAI_ACTIVITY_SLOT_PATH = "/api/client-activities/slot";
 var LOBSTERAI_ACTIVITY_CONTEXT_PATH = "/api/client-activities";
 var LOBSTERAI_PROFILE_SUMMARY_PATH = "/api/user/profile-summary";
 var LOBSTERAI_SLOT_PLACEMENT = "desktop_sidebar";
 var LOBSTERAI_SLOT_CONTAINER_API_VERSION = "2";
 var LOBSTERAI_SLOT_PLATFORM = "win32";
-var UNPARSABLE_RESPONSE_MESSAGE = "\u8BF7\u6C42\u5931\u8D25\u6216\u54CD\u5E94\u65E0\u6CD5\u89E3\u6790";
+var UNPARSABLE_RESPONSE_MESSAGE3 = "\u8BF7\u6C42\u5931\u8D25\u6216\u54CD\u5E94\u65E0\u6CD5\u89E3\u6790";
 async function requestJson2(url, credential, product, fetcher, init = { method: "GET" }) {
   try {
     const response = await fetcher(url, {
@@ -55072,27 +59566,27 @@ async function requestJson2(url, credential, product, fetcher, init = { method: 
     try {
       parsed = JSON.parse(text);
     } catch {
-      return { ok: false, message: describeNonJsonResponse(response.status, text) };
+      return { ok: false, message: describeNonJsonResponse2(response.status, text) };
     }
     if (typeof parsed !== "object" || parsed === null) {
-      return { ok: false, message: UNPARSABLE_RESPONSE_MESSAGE };
+      return { ok: false, message: UNPARSABLE_RESPONSE_MESSAGE3 };
     }
     return { ok: true, body: parsed };
   } catch (error) {
     return { ok: false, message: error instanceof Error ? error.message : String(error) };
   }
 }
-function describeNonJsonResponse(status, text) {
+function describeNonJsonResponse2(status, text) {
   if (status === 401 || status === 403) {
     return `\u51ED\u636E\u5DF2\u5931\u6548\uFF08HTTP ${status}\uFF09\uFF0C\u8BF7\u91CD\u65B0\u767B\u5F55\u8BE5\u8D26\u53F7`;
   }
   const snippet = text.trim().slice(0, 80).replace(/\s+/g, " ");
   return `\u670D\u52A1\u7AEF\u8FD4\u56DE\u4E86\u975E JSON \u54CD\u5E94\uFF08HTTP ${status}\uFF09\uFF1A${snippet}`;
 }
-function readBool(source, key) {
+function readBool3(source, key) {
   return source[key] === true;
 }
-function readNumber6(source, key) {
+function readNumber8(source, key) {
   const value = source[key];
   if (typeof value === "number" && Number.isFinite(value)) return value;
   if (typeof value === "string" && /^-?\d+(\.\d+)?$/.test(value.trim())) return Number(value);
@@ -55124,7 +59618,7 @@ async function fetchLobsteraiActivitySlot(credential, product, clientVersion, fe
   return {
     slotState: typeof envelope.data.slotState === "string" ? envelope.data.slotState : "",
     activityCode,
-    configRevision: readNumber6(activity, "configRevision")
+    configRevision: readNumber8(activity, "configRevision")
   };
 }
 async function fetchLobsteraiActivityContext(credential, product, slot2, fetcher = fetch) {
@@ -55136,7 +59630,7 @@ async function fetchLobsteraiActivityContext(credential, product, slot2, fetcher
   if (!envelope.ok) return null;
   const state = typeof envelope.data.state === "object" && envelope.data.state !== null ? envelope.data.state : {};
   return {
-    claimedToday: readBool(state, "claimedToday"),
+    claimedToday: readBool3(state, "claimedToday"),
     actions: readActions(envelope.data, "actions")
   };
 }
@@ -55164,7 +59658,7 @@ async function claimLobsteraiDailyCheckin(credential, product, clientVersion, fe
     body: JSON.stringify({
       configRevision: slot2.configRevision,
       // 客户端幂等键（对齐 sigin.py:63 的 uuid4）：服务端据此去重。
-      idempotencyKey: randomUUID7(),
+      idempotencyKey: randomUUID8(),
       payload: {}
     })
   });
@@ -55177,13 +59671,13 @@ async function claimLobsteraiDailyCheckin(credential, product, clientVersion, fe
   }
   const bodyResult = typeof envelope.data.result === "object" && envelope.data.result !== null ? envelope.data.result : {};
   const credit = ["creditsGranted", "rewardCredits", "credits"].map((key) => bodyResult[key]).find((value) => typeof value === "number" && Number.isFinite(value)) ?? 0;
-  const message = typeof bodyResult.message === "string" ? bodyResult.message : "";
+  const message2 = typeof bodyResult.message === "string" ? bodyResult.message : "";
   return {
     kind: "claimed",
     credit,
     streakDays: 0,
     isStreakDay: false,
-    ...message.length > 0 ? { delayedMessage: message } : {}
+    ...message2.length > 0 ? { delayedMessage: message2 } : {}
   };
 }
 async function fetchLobsteraiCreditBalance(credential, product, fetcher = fetch) {
@@ -55202,7 +59696,7 @@ async function fetchLobsteraiCreditBalance(credential, product, fetcher = fetch)
     for (const item of items) {
       if (typeof item !== "object" || item === null) continue;
       const record = item;
-      const remaining = readNumber6(record, "creditsRemaining");
+      const remaining = readNumber8(record, "creditsRemaining");
       const type = typeof record.type === "string" ? record.type : "";
       const label = typeof record.label === "string" ? record.label : "";
       const expiresAt = typeof record.expiresAt === "string" ? record.expiresAt : "";
@@ -55238,18 +59732,18 @@ async function fetchLobsteraiCreditBalance(credential, product, fetcher = fetch)
   for (const pkg of packages) {
     const face = faceValueByGroup.get(pkg.name);
     if (face !== void 0 && face > 0) {
-      pkg.total = roundCredits2(face);
-      if (pkg.used <= 0) pkg.used = roundCredits2(Math.max(0, face - pkg.remaining));
+      pkg.total = roundCredits3(face);
+      if (pkg.used <= 0) pkg.used = roundCredits3(Math.max(0, face - pkg.remaining));
     }
   }
-  const total = roundCredits2(Math.max(0, readNumber6(envelope.data, "totalCreditsRemaining")));
+  const total = roundCredits3(Math.max(0, readNumber8(envelope.data, "totalCreditsRemaining")));
   if (total === 0 && packages.length === 0) return null;
-  const expiredTotal = roundCredits2(
+  const expiredTotal = roundCredits3(
     packages.reduce((sum, pkg) => sum + (pkg.active ? 0 : Math.max(0, pkg.remaining)), 0)
   );
   return { total, packages, expiredTotal };
 }
-function roundCredits2(value) {
+function roundCredits3(value) {
   return Math.round(value * 100) / 100;
 }
 
@@ -55278,11 +59772,11 @@ function classifyTraeCheckinError(httpStatus, code) {
   }
   return { type: "Unknown", cooldownSecs: 0 };
 }
-function readNumber7(source, key) {
+function readNumber9(source, key) {
   const value = source[key];
   return typeof value === "number" && Number.isFinite(value) ? value : 0;
 }
-function readString5(source, key) {
+function readString7(source, key) {
   const value = source[key];
   return typeof value === "string" ? value : "";
 }
@@ -55292,7 +59786,7 @@ function readClaimCode(body) {
   if (typeof raw === "string" && /^-?\d+$/.test(raw.trim())) return Number(raw.trim());
   return raw === void 0 ? 0 : -1;
 }
-async function postJson2(path2, credential, body, fetcher, userId) {
+async function postJson3(path2, credential, body, fetcher, userId) {
   const uid = userId ?? credential.uid;
   if (uid.length === 0) {
     return { ok: false, message: "\u7F3A\u5C11 user_id\uFF0C\u65E0\u6CD5\u6784\u9020\u8BBE\u5907\u8EAB\u4EFD", httpStatus: 0 };
@@ -55325,7 +59819,7 @@ async function postJson2(path2, credential, body, fetcher, userId) {
   }
 }
 async function fetchTraeCheckinStatus(credential, _product, fetcher = fetch) {
-  const result = await postJson2(TRAE_CHECKIN_STATUS_PATH, credential, "{}", fetcher, credential.uid);
+  const result = await postJson3(TRAE_CHECKIN_STATUS_PATH, credential, "{}", fetcher, credential.uid);
   if (!result.ok) return null;
   const body = result.body;
   const code = readClaimCode(body);
@@ -55333,11 +59827,11 @@ async function fetchTraeCheckinStatus(credential, _product, fetcher = fetch) {
   return {
     active: body.enable === true,
     todayCheckedIn: body.checked_in === true,
-    streakDays: readNumber7(body, "streak_days") || 0,
-    dailyCredit: readNumber7(body, "credits") || 0,
+    streakDays: readNumber9(body, "streak_days") || 0,
+    dailyCredit: readNumber9(body, "credits") || 0,
     todayCredit: 0,
     isStreakDay: false,
-    totalCredits: readNumber7(body, "total_credits") || 0,
+    totalCredits: readNumber9(body, "total_credits") || 0,
     checkinDates: [],
     activityName: "",
     themeName: "",
@@ -55349,7 +59843,7 @@ async function claimTraeDailyCheckin(credential, product, fetcher = fetch, gener
   const doClaim = async () => {
     let lastError = { ok: false, httpStatus: 0, message: "", code: 0 };
     for (let attempt = 0; attempt <= Math.max(0, retryCount); attempt++) {
-      const result = await postJson2(TRAE_CHECKIN_CLAIM_PATH, credential, "{}", fetcher, uid);
+      const result = await postJson3(TRAE_CHECKIN_CLAIM_PATH, credential, "{}", fetcher, uid);
       if (result.ok) {
         const c = readClaimCode(result.body);
         return { ok: true, body: result.body, httpStatus: result.httpStatus, message: "", code: c };
@@ -55374,12 +59868,12 @@ async function claimTraeDailyCheckin(credential, product, fetcher = fetch, gener
     return {
       kind: "failed",
       code: 9074,
-      message: readString5(body, "message") || readString5(body, "msg") || "\u7B7E\u5230\u4EBA\u6570\u8FC7\u591A\uFF0C\u8BF7\u7A0D\u540E\u518D\u8BD5",
+      message: readString7(body, "message") || readString7(body, "msg") || "\u7B7E\u5230\u4EBA\u6570\u8FC7\u591A\uFF0C\u8BF7\u7A0D\u540E\u518D\u8BD5",
       errorType: "BusinessError",
       cooldownSecs: 300
     };
   }
-  const msg = readString5(body, "message") || readString5(body, "msg") || "";
+  const msg = readString7(body, "message") || readString7(body, "msg") || "";
   if (code === 0) {
     const status = await fetchTraeCheckinStatus(credential, product, fetcher);
     return {
@@ -55399,7 +59893,7 @@ async function claimTraeDailyCheckin(credential, product, fetcher = fetch, gener
   };
 }
 async function fetchTraeCreditBalance(credential, _product, fetcher = fetch) {
-  const result = await postJson2(
+  const result = await postJson3(
     TRAE_ENT_USAGE_PATH,
     credential,
     JSON.stringify({ require_usage: true, req_source: 2 }),
@@ -55420,16 +59914,16 @@ async function fetchTraeCreditBalance(credential, _product, fetcher = fetch) {
     if (typeof base !== "object" || base === null) continue;
     const quota = base.quota;
     if (typeof quota !== "object" || quota === null) continue;
-    const creditsLimit = readNumber7(quota, "credits_limit");
+    const creditsLimit = readNumber9(quota, "credits_limit");
     if (creditsLimit <= 0) continue;
     const usage = entry.usage;
-    const used = typeof usage === "object" && usage !== null ? readNumber7(usage, "credits_amount") : 0;
-    const expireSec = readNumber7(entry, "expire_time");
+    const used = typeof usage === "object" && usage !== null ? readNumber9(usage, "credits_amount") : 0;
+    const expireSec = readNumber9(entry, "expire_time");
     const deductionEndMs = expireSec > 0 ? expireSec * 1e3 : void 0;
     const pkg = {
       // ⚠️ 包名用 `display_desc`（实测"每月登录赠送"/"签到奖励"/"免费"），
       // 不是 `base.name` —— 后者实测为 undefined，旧代码全部回退成了"资源包"。
-      name: readString5(base, "display_desc") || readString5(entry, "display_desc") || "\u8D44\u6E90\u5305",
+      name: readString7(base, "display_desc") || readString7(entry, "display_desc") || "\u8D44\u6E90\u5305",
       unit: "credits",
       remaining: creditsLimit - used,
       total: creditsLimit,
@@ -55448,19 +59942,19 @@ async function fetchTraeCreditBalance(credential, _product, fetcher = fetch) {
 
 // vendor/channel-pack/src/account-probe.ts
 import { credentialRef as credentialRef8 } from "@deepseek-ai/dsh-credentials";
-import { createUserMessage, LlmError as LlmError17 } from "@deepseek-ai/dsh-llm";
+import { createUserMessage, LlmError as LlmError18 } from "@deepseek-ai/dsh-llm";
 
 // vendor/channel-pack/src/gemini-adapter.ts
 import {
-  CONTEXT_WINDOW_EXCEEDED_CODE,
-  isContextWindowExceededError,
-  LlmAdapter as LlmAdapter8,
-  LlmError as LlmError16,
-  ReasoningEffortId as ReasoningEffortId9
+  CONTEXT_WINDOW_EXCEEDED_CODE as CONTEXT_WINDOW_EXCEEDED_CODE2,
+  isContextWindowExceededError as isContextWindowExceededError2,
+  LlmAdapter as LlmAdapter9,
+  LlmError as LlmError17,
+  ReasoningEffortId as ReasoningEffortId10
 } from "@deepseek-ai/dsh-llm";
 
 // vendor/channel-pack/src/gemini-messages.ts
-import { ToolCallId as ToolCallId5 } from "@deepseek-ai/dsh-llm";
+import { ToolCallId as ToolCallId6 } from "@deepseek-ai/dsh-llm";
 function canonicalArgs(args) {
   if (args === void 0 || args === null) return "{}";
   if (typeof args !== "object" || Array.isArray(args)) return sortedStringify(args);
@@ -55481,17 +59975,17 @@ function translateGeminiRequest(options) {
   );
   const { keepCallIds, keepResultIds } = resolveToolPairing(normalized);
   const toolNames = /* @__PURE__ */ new Map();
-  for (const message of normalized) {
-    for (const block of message.content) {
+  for (const message2 of normalized) {
+    for (const block of message2.content) {
       if (block.type === "tool-call") toolNames.set(String(block.id), block.name);
     }
   }
   const contents = [];
-  for (const message of normalized) {
-    if (message.role === "system") continue;
-    const role = message.role === "assistant" ? "model" : "user";
+  for (const message2 of normalized) {
+    if (message2.role === "system") continue;
+    const role = message2.role === "assistant" ? "model" : "user";
     const parts = [];
-    for (const block of message.content) {
+    for (const block of message2.content) {
       if (block.type === "tool-call") {
         if (!keepCallIds.has(String(block.id))) continue;
         const args = parseToolArguments2(block.arguments);
@@ -55552,17 +60046,17 @@ function translateGeminiRequest(options) {
       generation
     ) : base;
   }
-  const request = {
+  const request2 = {
     contents,
     generationConfig: buildGenerationConfig(options.spec, options.maxTokens, options.temperature),
     sessionId
   };
   const systemText = [...new Set([options.system, collectHarnessSystem(normalized)].filter((text) => typeof text === "string" && text !== ""))].join("\n\n");
   if (systemText !== "") {
-    request.systemInstruction = { role: "system", parts: [{ text: systemText }] };
+    request2.systemInstruction = { role: "system", parts: [{ text: systemText }] };
   }
   if (options.tools !== void 0 && options.tools.length > 0) {
-    request.tools = [{
+    request2.tools = [{
       functionDeclarations: options.tools.map((tool) => ({
         name: tool.name,
         description: tool.description,
@@ -55572,11 +60066,11 @@ function translateGeminiRequest(options) {
     }];
   }
   const toolConfig = buildToolConfig(options.toolChoice, options.tools);
-  if (toolConfig !== void 0) request.toolConfig = toolConfig;
+  if (toolConfig !== void 0) request2.toolConfig = toolConfig;
   return {
     model: options.spec.upstream,
     project: options.project ?? GEMINI_DEFAULT_PROJECT,
-    request,
+    request: request2,
     requestId: options.requestId,
     userAgent: "antigravity"
   };
@@ -55675,7 +60169,7 @@ function newToolCallId(index) {
 }
 async function* consumeGeminiSse(options) {
   const reader = options.body.getReader();
-  const decoder = new TextDecoder();
+  const decoder2 = new TextDecoder();
   const idleTimeoutMs = options.idleTimeoutMs ?? GEMINI_IDLE_TIMEOUT_MS;
   const firstTokenTimeoutMs = options.firstTokenTimeoutMs ?? idleTimeoutMs;
   let buffer = "";
@@ -55696,7 +60190,7 @@ async function* consumeGeminiSse(options) {
     } else {
       content = {
         type: "tool-call",
-        id: ToolCallId5(block.toolId ?? ""),
+        id: ToolCallId6(block.toolId ?? ""),
         name: block.toolName ?? "",
         arguments: block.text
       };
@@ -55753,7 +60247,7 @@ async function* consumeGeminiSse(options) {
           yield {
             type: "tool-call-delta",
             index: block.index,
-            id: ToolCallId5(block.toolId ?? ""),
+            id: ToolCallId6(block.toolId ?? ""),
             name: part.functionCall.name,
             argumentsDelta: argsJson
           };
@@ -55796,7 +60290,7 @@ async function* consumeGeminiSse(options) {
         sawAnyChunk ? "chunk" : "first-token"
       );
       if (done) {
-        buffer += decoder.decode();
+        buffer += decoder2.decode();
         if (buffer !== "") {
           const tail = buffer.split("\n");
           buffer = "";
@@ -55807,7 +60301,7 @@ async function* consumeGeminiSse(options) {
         }
         break;
       }
-      buffer += decoder.decode(value, { stream: true });
+      buffer += decoder2.decode(value, { stream: true });
       const lines = buffer.split("\n");
       buffer = lines.pop() ?? "";
       for (const rawLine of lines) {
@@ -55853,13 +60347,13 @@ function parseGeminiProject(payload) {
   return "";
 }
 async function resolveGeminiProject(options) {
-  const cache4 = options.cache;
+  const cache5 = options.cache;
   const identity = geminiCredentialIdentity(options.credential);
-  const cached2 = cache4?.get(identity);
+  const cached2 = cache5?.get(identity);
   if (cached2 !== void 0 && cached2 !== "") return { project: cached2 };
   const fromCredential = options.credential.cloudaicompanionProject;
   if (fromCredential !== void 0 && fromCredential !== "") {
-    cache4?.set(identity, fromCredential);
+    cache5?.set(identity, fromCredential);
     return { project: fromCredential };
   }
   const fetcher = options.fetcher ?? fetch;
@@ -55887,7 +60381,7 @@ async function resolveGeminiProject(options) {
       }
       const project = parseGeminiProject(JSON.parse(text));
       if (project !== "") {
-        cache4?.set(identity, project);
+        cache5?.set(identity, project);
         return { project, probed: true };
       }
       return { project: GEMINI_DEFAULT_PROJECT, probed: true };
@@ -55933,9 +60427,9 @@ function isGeminiSessionOverflow(text) {
 var GEMINI_MAX_SESSION_BUMPS = 1;
 var GEMINI_TOKEN_COUNT_OVERFLOW = /\btoken\s+count\b[\s\S]{0,60}?\bexceeds?\s+the\s+maximum\b/i;
 function isGeminiContextOverflow(text) {
-  return isContextWindowExceededError(text) || GEMINI_TOKEN_COUNT_OVERFLOW.test(text);
+  return isContextWindowExceededError2(text) || GEMINI_TOKEN_COUNT_OVERFLOW.test(text);
 }
-var GeminiAdapter = class extends LlmAdapter8 {
+var GeminiAdapter = class extends LlmAdapter9 {
   constructor(options) {
     super();
     this.options = options;
@@ -56020,12 +60514,12 @@ var GeminiAdapter = class extends LlmAdapter8 {
    */
   async collectInlineImages(messages, entry, model) {
     const imageRefs = /* @__PURE__ */ new Map();
-    for (const message of messages) {
-      if (Array.isArray(message.content)) collectImages2(message.content, imageRefs);
+    for (const message2 of messages) {
+      if (Array.isArray(message2.content)) collectImages2(message2.content, imageRefs);
     }
     if (imageRefs.size === 0) return void 0;
     if (entry?.supportsImage !== true) {
-      throw new LlmError16(
+      throw new LlmError17(
         `gemini: \u6A21\u578B "${model}" \u4E0D\u652F\u6301\u56FE\u7247\u8F93\u5165`,
         "UNSUPPORTED_CONTENT"
       );
@@ -56037,7 +60531,7 @@ var GeminiAdapter = class extends LlmAdapter8 {
       if (inline === void 0) {
         const readImage = this.options.readImage;
         if (readImage === void 0) {
-          throw new LlmError16(
+          throw new LlmError17(
             "gemini: \u56FE\u7247\u8F93\u5165\u9700\u8981\u9644\u4EF6\u670D\u52A1\uFF08readImage / readImageRequest \u5747\u672A\u63D0\u4F9B\uFF09",
             "UNSUPPORTED_CONTENT"
           );
@@ -56045,7 +60539,7 @@ var GeminiAdapter = class extends LlmAdapter8 {
         try {
           inline = await readImage(ref);
         } catch (error) {
-          throw new LlmError16(
+          throw new LlmError17(
             "gemini: \u56FE\u7247\u9644\u4EF6\u8BFB\u53D6\u5931\u8D25\uFF1B\u9644\u4EF6\u670D\u52A1\u53EF\u80FD\u672A\u5C31\u7EEA\uFF0C\u6216\u8BE5\u5BF9\u8C61\u5DF2\u4E0D\u5B58\u5728\u3002",
             "UNSUPPORTED_CONTENT",
             { cause: error }
@@ -56053,20 +60547,20 @@ var GeminiAdapter = class extends LlmAdapter8 {
         }
       }
       if (inline === void 0) {
-        throw new LlmError16(
+        throw new LlmError17(
           "gemini: \u56FE\u7247\u9644\u4EF6\u8BFB\u53D6\u4E0D\u5230\u5185\u5BB9\uFF1B\u9644\u4EF6\u670D\u52A1\u53EF\u80FD\u672A\u5C31\u7EEA\uFF0C\u6216\u8BE5\u5BF9\u8C61\u5DF2\u4E0D\u5B58\u5728\u3002",
           "UNSUPPORTED_CONTENT"
         );
       }
       if (inline.data.byteLength > GEMINI_MAX_IMAGE_BYTES_INLINE) {
-        throw new LlmError16(
+        throw new LlmError17(
           `gemini: \u56FE\u7247\u4F53\u79EF ${inline.data.byteLength} \u5B57\u8282\u8D85\u8FC7\u4E0A\u6E38\u5185\u8054\u4E0A\u9650 ${GEMINI_MAX_IMAGE_BYTES_INLINE} \u5B57\u8282`,
           "UNSUPPORTED_CONTENT"
         );
       }
       const data = normalizeBase64(Buffer.from(inline.data).toString("base64"));
       if (data === void 0) {
-        throw new LlmError16("gemini: \u56FE\u7247\u7F16\u7801\u4E0D\u662F\u5408\u6CD5 base64", "UNSUPPORTED_CONTENT");
+        throw new LlmError17("gemini: \u56FE\u7247\u7F16\u7801\u4E0D\u662F\u5408\u6CD5 base64", "UNSUPPORTED_CONTENT");
       }
       images.set(id, { mediaType: inline.mediaType === "" ? "image/png" : inline.mediaType, data });
     }
@@ -56086,7 +60580,7 @@ var GeminiAdapter = class extends LlmAdapter8 {
   async *stream(options) {
     const entry = this.loadModels().find((item) => item.id === geminiCanonicalModelId(options.model));
     if (entry === void 0) {
-      throw new LlmError16(
+      throw new LlmError17(
         `gemini: \u6A21\u578B "${options.model}" \u4E0D\u5728\u672C provider \u76EE\u5F55\u4E2D\uFF08\u4EC5\u652F\u6301 ${GEMINI_UPSTREAM_FLASH}\uFF09`,
         "INVALID_REQUEST",
         // 模型名写错是确定性失败：带上 404，网关才不会把它当 502 让客户端白重试。
@@ -56099,7 +60593,7 @@ var GeminiAdapter = class extends LlmAdapter8 {
       credential = await this.options.resolveCredential(options.model);
     }
     if (credential === void 0 || credential.access_token === "") {
-      throw new LlmError16("gemini: no usable credential; log in first", "MISSING_CREDENTIAL");
+      throw new LlmError17("gemini: no usable credential; log in first", "MISSING_CREDENTIAL");
     }
     const requested = options.reasoningEffort === void 0 ? void 0 : String(options.reasoningEffort);
     const declared = entry === void 0 ? void 0 : geminiReasoningInfo(entry);
@@ -56141,7 +60635,7 @@ var GeminiAdapter = class extends LlmAdapter8 {
             ...options.signal === void 0 ? {} : { signal: options.signal }
           });
           if (probe.error !== void 0) {
-            throw new LlmError16(
+            throw new LlmError17(
               `gemini: \u9879\u76EE\u53F7\u63A2\u6D4B\u5931\u8D25\uFF0C\u672A\u53D1\u63A8\u7406\uFF08\u4E0E\u539F\u7248\u4E00\u81F4\uFF09\u2014 ${probe.error}`,
               "SERVER"
             );
@@ -56180,9 +60674,9 @@ var GeminiAdapter = class extends LlmAdapter8 {
         const wire = marshalAlphabetical(envelope);
         const wireBytes = Buffer.byteLength(wire, "utf8");
         if (wireBytes > GEMINI_MAX_REQUEST_BODY_BYTES) {
-          throw new LlmError16(
+          throw new LlmError17(
             `gemini: \u8BF7\u6C42\u4F53 ${wireBytes} \u5B57\u8282\u8D85\u8FC7\u4E0A\u9650 ${GEMINI_MAX_REQUEST_BODY_BYTES} \u5B57\u8282`,
-            CONTEXT_WINDOW_EXCEEDED_CODE
+            CONTEXT_WINDOW_EXCEEDED_CODE2
           );
         }
         let response;
@@ -56195,8 +60689,8 @@ var GeminiAdapter = class extends LlmAdapter8 {
             signal: options.signal
           });
         } catch (error) {
-          if (error instanceof LlmError16) throw error;
-          throw new LlmError16(
+          if (error instanceof LlmError17) throw error;
+          throw new LlmError17(
             `gemini: \u8BF7\u6C42\u53D1\u9001\u5931\u8D25 \u2014 ${error instanceof Error ? error.message : String(error)}`,
             "TRANSPORT",
             { cause: error }
@@ -56205,7 +60699,7 @@ var GeminiAdapter = class extends LlmAdapter8 {
         response = await checkQueuedResponse(response);
         if (response.ok) {
           if (response.body === null) {
-            throw new LlmError16("gemini: \u54CD\u5E94\u7F3A\u5C11 body", "EMPTY_RESPONSE");
+            throw new LlmError17("gemini: \u54CD\u5E94\u7F3A\u5C11 body", "EMPTY_RESPONSE");
           }
           const body = response.body;
           try {
@@ -56276,7 +60770,7 @@ var GeminiAdapter = class extends LlmAdapter8 {
               continue;
             }
           }
-          throw new LlmError16(
+          throw new LlmError17(
             `gemini: \u6A21\u578B ${options.model} \u7684\u6240\u6709\u8D26\u53F7\u5747\u4E0D\u53EF\u7528\uFF08\u9650\u6D41\u6216\u989D\u5EA6\u8017\u5C3D\uFF09\uFF0C\u8BF7\u7A0D\u540E\u518D\u8BD5`,
             "QUOTA_EXCEEDED",
             { status }
@@ -56299,17 +60793,17 @@ var GeminiAdapter = class extends LlmAdapter8 {
    */
   classifyFailure(status, text) {
     const detail = text === "" ? "" : ` \u2014 ${text.slice(0, 500)}`;
-    const message = `gemini: HTTP ${status}${detail}`;
+    const message2 = `gemini: HTTP ${status}${detail}`;
     if (status === 400 && isGeminiContextOverflow(text)) {
-      return new LlmError16(message, CONTEXT_WINDOW_EXCEEDED_CODE, { status });
+      return new LlmError17(message2, CONTEXT_WINDOW_EXCEEDED_CODE2, { status });
     }
     if (status === 400 && isGeminiQuotaText(text)) {
-      return new LlmError16(message, "QUOTA_EXCEEDED", { status });
+      return new LlmError17(message2, "QUOTA_EXCEEDED", { status });
     }
-    if (status === 429) return new LlmError16(message, "RATE_LIMIT", { status });
-    if (status === 403 || status === 404) return new LlmError16(message, "SERVER", { status });
-    if (status === 401) return new LlmError16(message, "AUTH", { status });
-    return new LlmError16(message, httpErrorCode2(status), { status });
+    if (status === 429) return new LlmError17(message2, "RATE_LIMIT", { status });
+    if (status === 403 || status === 404) return new LlmError17(message2, "SERVER", { status });
+    if (status === 401) return new LlmError17(message2, "AUTH", { status });
+    return new LlmError17(message2, httpErrorCode2(status), { status });
   }
 };
 function registerGeminiLlm(ctx, options) {
@@ -56328,11 +60822,11 @@ var PROBE_CANDIDATES_MAX = 4;
 var PROBE_ATTEMPT_TIMEOUT_MS = 2e4;
 var PROBE_TOTAL_BUDGET_MS = 8e4;
 function isRateLimitFailure(error) {
-  if (error instanceof LlmError17) {
+  if (error instanceof LlmError18) {
     if (error.code === "RATE_LIMIT" || error.code === "QUOTA_EXCEEDED" || error.code === "QUOTA") return true;
   }
-  const message = error instanceof Error ? error.message : String(error);
-  return isRateLimited(message);
+  const message2 = error instanceof Error ? error.message : String(error);
+  return isRateLimited(message2);
 }
 async function probeWithAdapter(entry, credential, modelId, timeoutMs) {
   if (!isSupportedProvider(entry.provider)) throw new Error("provider-unsupported: \u4E0D\u652F\u6301\u6B64\u6E20\u9053");
@@ -56420,18 +60914,18 @@ async function probeWithAdapter(entry, credential, modelId, timeoutMs) {
     }
     return { modelId, ok: true, ms: Date.now() - startedAt };
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
+    const message2 = error instanceof Error ? error.message : String(error);
     if (isRateLimitFailure(error)) {
-      const parsed = parseRateLimitError(message, modelId);
+      const parsed = parseRateLimitError(message2, modelId);
       return {
         modelId,
         ok: false,
-        message: `\u4ECD\u53D7\u9650\uFF1A${message}`,
+        message: `\u4ECD\u53D7\u9650\uFF1A${message2}`,
         ...parsed !== null ? { resetTimeMs: parsed.resetTimeMs } : {},
         ms: Date.now() - startedAt
       };
     }
-    return { modelId, ok: false, message: `\u65E0\u6CD5\u786E\u8BA4\uFF1A${message}`, ms: Date.now() - startedAt };
+    return { modelId, ok: false, message: `\u65E0\u6CD5\u786E\u8BA4\uFF1A${message2}`, ms: Date.now() - startedAt };
   }
 }
 function makeDefaultProbe(pool, timeoutMs) {
@@ -56673,303 +61167,8 @@ async function importBackup(credentials, pool, raw) {
   };
 }
 
-// vendor/channel-pack/src/opencode-rpc.ts
-import { credentialRef as credentialRef10 } from "@deepseek-ai/dsh-credentials";
-import { randomBytes as randomBytes8 } from "node:crypto";
-
-// vendor/channel-pack/src/opencode-proxy.ts
-var import_undici = __toESM(require_undici(), 1);
-import { connect as netConnect } from "node:net";
-import { URL as URL2 } from "node:url";
-var PROXY_CACHE_LIMIT = 16;
-var cache3 = /* @__PURE__ */ new Map();
-function buildProxyDispatcher(proxy) {
-  const existing = cache3.get(proxy.url);
-  if (existing !== void 0) return existing;
-  const created = createProxyDispatcher(proxy);
-  cache3.delete(proxy.url);
-  cache3.set(proxy.url, created);
-  while (cache3.size > PROXY_CACHE_LIMIT) {
-    const oldest = cache3.keys().next();
-    if (oldest.done === true) break;
-    const victim = cache3.get(oldest.value);
-    cache3.delete(oldest.value);
-    if (victim !== void 0) {
-      void Promise.resolve(victim.close?.()).catch(() => {
-      });
-    }
-  }
-  return created;
-}
-function createProxyDispatcher(proxy) {
-  return proxy.kind === "http" ? buildHttpDispatcher(proxy.url) : buildSocksDispatcher(proxy);
-}
-async function closeAllProxyDispatchers() {
-  const all = [...cache3.values()];
-  cache3.clear();
-  await Promise.allSettled(all.map(async (d) => {
-    try {
-      await d.close();
-    } catch {
-    }
-  }));
-}
-function buildHttpDispatcher(url) {
-  return new import_undici.ProxyAgent({
-    uri: url,
-    // ⚠️ `pipelining: 0` 是必需的（见模块头）；`clientFactory` 由 undici 在
-    // 每次建连时调用，用它把默认 Pool 换成禁用复用的 Pool。
-    clientFactory: (origin, opts) => new import_undici.Pool(origin, { ...opts, pipelining: 0 })
-  });
-}
-function buildSocks5Handshake(proxy) {
-  const parsed = new URL2(proxy.url);
-  const wantsAuth = parsed.username.length > 0;
-  return wantsAuth ? new Uint8Array([5, 2, 0, 2]) : new Uint8Array([5, 1, 0]);
-}
-async function openSocks5Tunnel(proxy, host, port) {
-  const parsed = new URL2(proxy.url);
-  const socket = await new Promise((resolve2, reject) => {
-    const s = netConnect({ host: parsed.hostname, port: Number(parsed.port) });
-    s.once("connect", () => resolve2(s));
-    s.once("error", reject);
-  });
-  const fail = (error) => {
-    throw error;
-  };
-  const write = (bytes) => new Promise((resolve2, reject) => {
-    socket.write(Buffer.from(bytes), (err) => err ? reject(err) : resolve2());
-  });
-  let leftover = Buffer.alloc(0);
-  let pending;
-  const detach = () => {
-    socket.off("data", onData);
-    socket.off("error", onError);
-    socket.off("close", onClose);
-  };
-  const fulfill = () => {
-    if (pending === void 0 || leftover.length < pending.n) return;
-    const n = pending.n;
-    const target = pending;
-    pending = void 0;
-    const value = new Uint8Array(leftover.subarray(0, n));
-    leftover = leftover.subarray(n);
-    detach();
-    target.resolve(value);
-  };
-  const onData = (chunk) => {
-    leftover = leftover.length === 0 ? chunk : Buffer.concat([leftover, chunk]);
-    fulfill();
-  };
-  const onError = (error) => {
-    const target = pending;
-    pending = void 0;
-    detach();
-    target?.reject(error);
-  };
-  const onClose = () => {
-    const target = pending;
-    pending = void 0;
-    detach();
-    target?.reject(new Error("SOCKS5 \u4EE3\u7406\u5728\u63E1\u624B\u5B8C\u6210\u524D\u5173\u95ED\u4E86\u8FDE\u63A5"));
-  };
-  const read = (n) => new Promise((resolve2, reject) => {
-    if (n <= 0) {
-      resolve2(new Uint8Array(0));
-      return;
-    }
-    pending = { n, resolve: resolve2, reject };
-    socket.on("data", onData);
-    socket.once("error", onError);
-    socket.once("close", onClose);
-    fulfill();
-  });
-  try {
-    await write(buildSocks5Handshake(proxy));
-    const methodReply = await read(2);
-    const method = methodReply[1];
-    if (method === 2) {
-      const user = Buffer.from(decodeURIComponent(parsed.username), "utf8");
-      const pass = Buffer.from(decodeURIComponent(parsed.password), "utf8");
-      await write(new Uint8Array([1, user.length, ...user, pass.length, ...pass]));
-      const authReply = await read(2);
-      if (authReply[1] !== 0) fail(new Error("SOCKS5 \u7528\u6237\u540D/\u5BC6\u7801\u8BA4\u8BC1\u5931\u8D25"));
-    } else if (method !== 0) {
-      fail(new Error(`SOCKS5 \u670D\u52A1\u7AEF\u8981\u6C42\u672A\u77E5\u8BA4\u8BC1\u65B9\u5F0F 0x${(method ?? 0).toString(16)}`));
-    }
-    const target = Buffer.from(host, "utf8");
-    await write(new Uint8Array([
-      5,
-      1,
-      0,
-      3,
-      target.length,
-      ...target,
-      port >>> 8 & 255,
-      port & 255
-    ]));
-    const reply2 = await read(4);
-    if (reply2[1] !== 0) {
-      fail(new Error(`SOCKS5 CONNECT \u88AB\u62D2\u7EDD\uFF08\u5E94\u7B54\u7801 0x${(reply2[1] ?? 0).toString(16)}\uFF09`));
-    }
-    const atyp = reply2[3];
-    if (atyp === 1) await read(4 + 2);
-    else if (atyp === 4) await read(16 + 2);
-    else if (atyp === 3) await read(1).then((lenByte) => read((lenByte[0] ?? 0) + 2));
-    else fail(new Error(`SOCKS5 \u5E94\u7B54\u7684\u5730\u5740\u7C7B\u578B 0x${(atyp ?? 0).toString(16)} \u4E0D\u53D7\u652F\u6301`));
-    return socket;
-  } catch (error) {
-    socket.destroy();
-    throw error;
-  }
-}
-function buildSocksDispatcher(proxy) {
-  return new import_undici.Agent({
-    connect: ((opts, callback) => {
-      const host = String(opts.hostname ?? opts.host ?? "");
-      const port = Number(opts.port ?? 443);
-      if (host.length === 0) {
-        callback(new Error("SOCKS5 \u4EE3\u7406\uFF1A\u76EE\u6807 host \u4E3A\u7A7A"), void 0);
-        return;
-      }
-      openSocks5Tunnel(proxy, host, port).then((socket) => {
-        callback(null, socket);
-      }).catch((error) => {
-        callback(error, void 0);
-      });
-    })
-  });
-}
-
-// vendor/channel-pack/src/opencode-rpc.ts
-var KEY_PATTERN = /^sk-[A-Za-z0-9_-]{20,}$/;
-var EXIT_IP_URL = "http://ip-api.com/json/?fields=status,query,country";
-var TEST_TIMEOUT_MS = 1e4;
-function slotNamesOf(apiKey) {
-  const tail = apiKey.slice(-8);
-  return { id: `${OPENCODE.id}-${tail.toLowerCase()}`, refName: `OPENCODE_ACCOUNT_${tail.toUpperCase()}` };
-}
-async function handleOpencodeRpc(ctx, pool, method, payload) {
-  const fail = (message) => ({ ok: false, error: { code: "bad-request", message } });
-  const done = (value) => ({ ok: true, value });
-  const call = { method, payload };
-  try {
-    switch (method) {
-      case "opencode.addAccount": {
-        const req = call.payload;
-        const apiKey = typeof req?.apiKey === "string" ? req.apiKey.trim() : "";
-        if (!KEY_PATTERN.test(apiKey)) {
-          return fail("API key \u5F62\u72B6\u4E0D\u5BF9\uFF08\u5E94\u4EE5 sk- \u5F00\u5934\u3001\u81F3\u5C11 20 \u4F4D\uFF1B\u53EF\u5728 https://opencode.ai/auth \u751F\u6210\uFF09");
-        }
-        const { id, refName } = slotNamesOf(apiKey);
-        if (pool.listAccountsByProvider(OPENCODE.id).some((a) => a.id === id)) {
-          return done({ accountId: id, existed: true });
-        }
-        const nickname = typeof req.nickname === "string" && req.nickname.trim().length > 0 ? req.nickname.trim() : `OpenCode ${apiKey.slice(-6)}`;
-        await ctx.credentials.set(credentialRef10(refName), JSON.stringify({
-          api_key: apiKey,
-          nickname,
-          // 指纹在此**首次固化**，之后由池里的代次权威重算（见 index.ts 接线注释）。
-          fingerprint: newAccountFingerprint(apiKey)
-        }));
-        await pool.addAccount({
-          id,
-          provider: OPENCODE.id,
-          nickname,
-          enabled: true,
-          credentialRef: refName,
-          // ⚠️ 手动粘贴的 key 没有 refresh_token 概念（Zen key 不过期），
-          // 标 true 会让 UI 显示「可自动续期」——那是不实承诺。
-          refreshable: false,
-          createdAt: Date.now()
-        });
-        return done({ accountId: id, existed: false });
-      }
-      case "opencode.addAnonymous": {
-        const req = call.payload;
-        const id = `${OPENCODE.id}-anon-${randomBytes8(3).toString("hex")}`;
-        const refName = `OPENCODE_ANON_${randomBytes8(4).toString("hex").toUpperCase()}`;
-        const count2 = pool.listAccountsByProvider(OPENCODE.id).filter((a) => a.id.startsWith(`${OPENCODE.id}-anon-`)).length;
-        const nickname = typeof req?.nickname === "string" && req.nickname.trim().length > 0 ? req.nickname.trim() : `\u533F\u540D\u901A\u9053 ${count2 + 1}`;
-        await ctx.credentials.set(credentialRef10(refName), JSON.stringify({
-          api_key: OPENCODE.anonymousKey,
-          nickname
-        }));
-        await pool.addAccount({
-          id,
-          provider: OPENCODE.id,
-          nickname,
-          enabled: true,
-          credentialRef: refName,
-          refreshable: false,
-          createdAt: Date.now()
-        });
-        return done({ accountId: id, existed: false });
-      }
-      case "opencode.setProxy": {
-        const req = call.payload;
-        if (typeof req?.accountId !== "string" || req.accountId.length === 0) {
-          return fail("\u7F3A\u5C11 accountId");
-        }
-        const raw = typeof req.proxy === "string" ? req.proxy : "";
-        if (raw.trim().length === 0) {
-          await pool.setOpencodeProxy(req.accountId, "");
-          return done({ proxy: "", label: "\u76F4\u8FDE\uFF08\u672C\u673A\u51FA\u53E3\uFF09" });
-        }
-        const normalized = normalizeProxy(raw);
-        if (!normalized.ok) return fail(normalized.reason);
-        await pool.setOpencodeProxy(req.accountId, normalized.proxy.url);
-        return done({ proxy: normalized.proxy.url, label: normalized.proxy.label });
-      }
-      case "opencode.testProxy": {
-        const req = call.payload;
-        const normalized = normalizeProxy(typeof req?.proxy === "string" ? req.proxy : "");
-        if (!normalized.ok) return fail(normalized.reason);
-        const startedAt = Date.now();
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), TEST_TIMEOUT_MS);
-        try {
-          const response = await fetch(EXIT_IP_URL, {
-            signal: controller.signal,
-            dispatcher: buildProxyDispatcher(normalized.proxy)
-          });
-          if (!response.ok) return fail(`\u6D4B\u8BD5\u5931\u8D25\uFF1A\u4EE3\u7406\u8FD4\u56DE HTTP ${response.status}`);
-          const body = await response.json();
-          if (body.status !== "success" || typeof body.query !== "string") {
-            return fail("\u6D4B\u8BD5\u5931\u8D25\uFF1A\u4EE3\u7406\u672A\u80FD\u8FD4\u56DE\u51FA\u53E3 IP\uFF08\u53EF\u80FD\u88AB\u76EE\u6807\u7AD9\u70B9\u62D2\u7EDD\uFF09");
-          }
-          return done({
-            exitIp: body.query,
-            country: body.country ?? "",
-            latencyMs: Date.now() - startedAt
-          });
-        } catch (error) {
-          const message = error instanceof Error ? error.message : String(error);
-          return fail(`\u6D4B\u8BD5\u5931\u8D25\uFF1A${controller.signal.aborted ? "\u8FDE\u63A5\u8D85\u65F6" : message}`);
-        } finally {
-          clearTimeout(timer);
-        }
-      }
-      case "opencode.rotateFingerprint": {
-        const req = call.payload;
-        if (typeof req?.accountId !== "string" || req.accountId.length === 0) {
-          return fail("\u7F3A\u5C11 accountId");
-        }
-        const current = pool.opencodeFingerprintGenerationFor(req.accountId);
-        const next = nextFingerprintGeneration({ projectId: current === 0 ? "anonymous" : String(current), generation: current });
-        await pool.updateOpencodeFingerprintGeneration(req.accountId, next.generation);
-        return done({ generation: next.generation, projectId: next.projectId });
-      }
-      default:
-        return void 0;
-    }
-  } catch (error) {
-    return fail(error instanceof Error ? error.message : String(error));
-  }
-}
-
 // vendor/channel-pack/src/badge-preferences.ts
-import { existsSync as existsSync6, mkdirSync as mkdirSync4, readFileSync as readFileSync6, renameSync as renameSync4, writeFileSync as writeFileSync5 } from "node:fs";
+import { existsSync as existsSync7, mkdirSync as mkdirSync5, readFileSync as readFileSync7, renameSync as renameSync5, writeFileSync as writeFileSync6 } from "node:fs";
 import { join as join6 } from "node:path";
 var BADGE_PREFERENCES_FILE = "ui-preferences.json";
 var BADGE_PREFERENCES = ["auto", "subscription", "credits"];
@@ -56995,8 +61194,8 @@ var FilePreferenceStore = class {
   kind = "file";
   load() {
     try {
-      if (!existsSync6(this.path)) return DEFAULT_BADGE_PREFERENCE;
-      const parsed = JSON.parse(readFileSync6(this.path, "utf-8"));
+      if (!existsSync7(this.path)) return DEFAULT_BADGE_PREFERENCE;
+      const parsed = JSON.parse(readFileSync7(this.path, "utf-8"));
       return sanitizeBadgePreference(preferenceFieldOf(parsed));
     } catch (error) {
       this.logger?.warn(`[channel-pack] \u8BFB\u53D6 ${this.path} \u5931\u8D25\uFF0C\u7528\u91CF\u5FBD\u6807\u504F\u597D\u6309\u9ED8\u8BA4\u503C\u5904\u7406: ${String(error)}`);
@@ -57004,10 +61203,10 @@ var FilePreferenceStore = class {
     }
   }
   async save(preference) {
-    mkdirSync4(join6(this.path, ".."), { recursive: true });
+    mkdirSync5(join6(this.path, ".."), { recursive: true });
     const tmp = `${this.path}.tmp`;
-    writeFileSync5(tmp, JSON.stringify({ schema: SCHEMA3, badgePreference: preference }, null, 2), "utf-8");
-    renameSync4(tmp, this.path);
+    writeFileSync6(tmp, JSON.stringify({ schema: SCHEMA3, badgePreference: preference }, null, 2), "utf-8");
+    renameSync5(tmp, this.path);
   }
 };
 var SCHEMA3 = "channel-pack/ui-preferences/v1";
@@ -57157,12 +61356,12 @@ function createUsageBadge(deps) {
   }
   return {
     async read(provider, options = {}) {
-      const cache4 = cacheFor(provider);
+      const cache5 = cacheFor(provider);
       const force = options.force === true;
-      const hit = force ? void 0 : cache4.peek();
+      const hit = force ? void 0 : cache5.peek();
       let snapshot;
       try {
-        snapshot = await cache4.get(force ? { force: true } : {});
+        snapshot = await cache5.get(force ? { force: true } : {});
       } catch (error) {
         if (error instanceof BadgeRpcFailure) return { ok: false, error: error.detail };
         throw error;
@@ -57186,7 +61385,7 @@ function createUsageBadge(deps) {
       };
     },
     clear() {
-      for (const cache4 of caches.values()) cache4.clear();
+      for (const cache5 of caches.values()) cache5.clear();
       caches.clear();
     }
   };
@@ -57196,7 +61395,7 @@ function isAllFailed(snapshot) {
 }
 
 // vendor/channel-pack/src/auto-checkin.ts
-import { existsSync as existsSync7, mkdirSync as mkdirSync5, readFileSync as readFileSync7, renameSync as renameSync5, writeFileSync as writeFileSync6 } from "node:fs";
+import { existsSync as existsSync8, mkdirSync as mkdirSync6, readFileSync as readFileSync8, renameSync as renameSync6, writeFileSync as writeFileSync7 } from "node:fs";
 import { join as join7 } from "node:path";
 var AUTO_CHECKIN_FILE = "auto-checkin.json";
 var SCHEMA4 = "channel-pack/auto-checkin/v1";
@@ -57271,17 +61470,17 @@ var FileAutoCheckinStore = class {
   kind = "file";
   load() {
     try {
-      if (!existsSync7(this.path)) return { ...DEFAULT_AUTO_CHECKIN };
-      return sanitizeAutoCheckin(JSON.parse(readFileSync7(this.path, "utf-8")));
+      if (!existsSync8(this.path)) return { ...DEFAULT_AUTO_CHECKIN };
+      return sanitizeAutoCheckin(JSON.parse(readFileSync8(this.path, "utf-8")));
     } catch (error) {
       this.logger?.warn(`[channel-pack] \u8BFB\u53D6 ${this.path} \u5931\u8D25\uFF0C\u81EA\u52A8\u7B7E\u5230\u6309\u9ED8\u8BA4\u8BBE\u7F6E\uFF08\u5F00\u542F\uFF09\u5904\u7406: ${String(error)}`);
       return { ...DEFAULT_AUTO_CHECKIN };
     }
   }
   async save(doc) {
-    mkdirSync5(join7(this.path, ".."), { recursive: true });
+    mkdirSync6(join7(this.path, ".."), { recursive: true });
     const tmp = `${this.path}.tmp`;
-    writeFileSync6(tmp, JSON.stringify({
+    writeFileSync7(tmp, JSON.stringify({
       schema: SCHEMA4,
       enabled: doc.enabled,
       lastDate: doc.lastDate,
@@ -57290,7 +61489,7 @@ var FileAutoCheckinStore = class {
       channels: doc.channels,
       dismissedRunAt: doc.dismissedRunAt
     }, null, 2), "utf-8");
-    renameSync5(tmp, this.path);
+    renameSync6(tmp, this.path);
   }
 };
 function createAutoCheckinStore(ctx) {
@@ -57304,8 +61503,8 @@ function createAutoCheckinStore(ctx) {
 function emptyTotals2() {
   return { providers: 0, claimed: 0, totalCredit: 0, totalByUnit: { token: 0, credit: 0 }, alreadyClaimed: 0, inactive: 0, failed: 0, coversToday: 0, skipped: 0, errors: 0 };
 }
-function isUnsupportedCheckin(message) {
-  return message.includes("\u4E0D\u652F\u6301\u6BCF\u65E5\u7B7E\u5230") || message.includes("unsupported provider");
+function isUnsupportedCheckin(message2) {
+  return message2.includes("\u4E0D\u652F\u6301\u6BCF\u65E5\u7B7E\u5230") || message2.includes("unsupported provider");
 }
 function isAutoCheckinExcluded(provider) {
   return provider === ZCODE.id;
@@ -57391,15 +61590,15 @@ function createAutoCheckin(deps) {
         continue;
       }
       if (!result.ok) {
-        const message = typeof result.error?.message === "string" ? result.error.message : "";
-        if (isUnsupportedCheckin(message)) {
+        const message2 = typeof result.error?.message === "string" ? result.error.message : "";
+        if (isUnsupportedCheckin(message2)) {
           totals.skipped += 1;
           channels.push({ provider, text: "\u65E0\u7B7E\u5230\u63A5\u53E3" });
           continue;
         }
         totals.errors += 1;
         channels.push({ provider, text: "\u51FA\u9519" });
-        deps.warn?.(`[channel-pack] \u81EA\u52A8\u7B7E\u5230\uFF1A${provider} \u5931\u8D25: ${message || "\u672A\u77E5\u9519\u8BEF"}`);
+        deps.warn?.(`[channel-pack] \u81EA\u52A8\u7B7E\u5230\uFF1A${provider} \u5931\u8D25: ${message2 || "\u672A\u77E5\u9519\u8BEF"}`);
         continue;
       }
       totals.providers += 1;
@@ -57535,6 +61734,22 @@ function normalizeZcodeLoginProvider(raw) {
   }
   return ZCODE_LOGIN_PROVIDER;
 }
+function parseBuddyCredential(raw) {
+  try {
+    const parsed = JSON.parse(raw);
+    return typeof parsed === "object" && parsed !== null && typeof parsed.access_token === "string" ? parsed : void 0;
+  } catch {
+    return void 0;
+  }
+}
+function parseCodeArtsCredential(raw) {
+  try {
+    const parsed = JSON.parse(raw);
+    return typeof parsed === "object" && parsed !== null && typeof parsed.access_key_id === "string" ? parsed : void 0;
+  } catch {
+    return void 0;
+  }
+}
 function parseLobsteraiCredential(raw) {
   try {
     const parsed = JSON.parse(raw);
@@ -57627,7 +61842,7 @@ async function collectCreditsStatus(accounts, product, deps) {
   for (const entry of accounts) {
     let status = null;
     try {
-      const resolved = await deps.resolve(credentialRef11(entry.credentialRef));
+      const resolved = await deps.resolve(credentialRef10(entry.credentialRef));
       if (resolved !== void 0) {
         const credential = JSON.parse(resolved.value);
         status = await fetchStatus(credential, product);
@@ -57653,7 +61868,7 @@ async function collectClaimResults(accounts, product, deps) {
   for (const entry of accounts) {
     let outcome;
     try {
-      const resolved = await deps.resolve(credentialRef11(entry.credentialRef));
+      const resolved = await deps.resolve(credentialRef10(entry.credentialRef));
       if (resolved === void 0) {
         outcome = { kind: "failed", code: -1, message: "\u51ED\u636E\u672A\u914D\u7F6E" };
       } else {
@@ -57695,7 +61910,7 @@ async function collectCreditBalances(accounts, product, deps) {
     let error;
     let extra;
     try {
-      const resolved = await deps.resolve(credentialRef11(entry.credentialRef));
+      const resolved = await deps.resolve(credentialRef10(entry.credentialRef));
       if (resolved === void 0) {
         error = "\u51ED\u636E\u672A\u914D\u7F6E";
       } else {
@@ -57755,11 +61970,14 @@ function providerIdsOf(llm, modelAdapters) {
   const keys = Object.keys(modelAdapters ?? {});
   return keys.length > 0 ? keys.map((id) => ({ id })) : void 0;
 }
-function registerChannelPackRpc(ctx, pool, lobsterai, qoder, qoderCn, trae, cline, loomy, raccoon, minimax, zcode, gemini, modelAdapters, config = {}) {
+function registerChannelPackRpc(ctx, pool, lobsterai, qoder, qoderCn, trae, cline, loomy, raccoon, minimax, zcode, gemini, codearts, buddy, workbuddy, modelAdapters, config = {}) {
   ctx.inject(["connection"], (connectionCtx) => {
     registerChannelPackEndpoints(
       connectionCtx,
       pool,
+      codearts,
+      buddy,
+      workbuddy,
       lobsterai,
       qoder,
       qoderCn,
@@ -57812,7 +62030,7 @@ async function fullCatalogIds(ctx, modelAdapters, provider) {
     return { error: `\u8BFB\u53D6\u6A21\u578B\u5217\u8868\u5931\u8D25\uFF1A${reason}` };
   }
 }
-function registerChannelPackEndpoints(ctx, pool, lobsterai, qoder, qoderCn, trae, cline, loomy, raccoon, minimax, zcode, gemini, modelAdapters, config = {}) {
+function registerChannelPackEndpoints(ctx, pool, codearts, buddy, workbuddy, lobsterai, qoder, qoderCn, trae, cline, loomy, raccoon, minimax, zcode, gemini, modelAdapters, config = {}) {
   const connection = ctx.connection ?? ctx.get("connection");
   if (!connection || typeof connection.fetch?.register !== "function") {
     ctx.logger.warn("[channel-pack] connection.fetch not available, RPC endpoints not registered");
@@ -57838,7 +62056,7 @@ function registerChannelPackEndpoints(ctx, pool, lobsterai, qoder, qoderCn, trae
       return [...new Set(accounts.filter((entry) => isSupportedProvider(entry.provider)).map((entry) => entry.provider))].sort();
     },
     claim: (provider) => handleMethod("credits.claimAll", { provider }),
-    warn: (message) => ctx.logger?.warn?.(message)
+    warn: (message2) => ctx.logger?.warn?.(message2)
   });
   autoCheckin.start();
   ctx.effect?.(() => () => autoCheckin.stop(), "channel-pack: auto checkin");
@@ -57848,40 +62066,40 @@ function registerChannelPackEndpoints(ctx, pool, lobsterai, qoder, qoderCn, trae
     listAccounts: (provider) => pool.listAccountsByProvider(provider),
     readPreference: () => badgePreferences.load(),
     readAutoCheckin: () => autoCheckin.state(),
-    warn: (message) => ctx.logger?.warn?.(message)
+    warn: (message2) => ctx.logger?.warn?.(message2)
   });
   connection.fetch.register({
     path: CHANNEL_PACK_API_PATH,
     methods: ["POST"],
     requestBody: "buffered",
-    async fetch(request) {
-      if (request.method !== "POST") {
+    async fetch(request2) {
+      if (request2.method !== "POST") {
         return new Response("method not allowed", { status: 405 });
       }
-      const contentType = request.headers.get("content-type")?.split(";", 1)[0].trim().toLowerCase();
+      const contentType = request2.headers.get("content-type")?.split(";", 1)[0].trim().toLowerCase();
       if (contentType !== "application/json") {
         return new Response("content type must be application/json", { status: 415 });
       }
-      let message;
+      let message2;
       try {
-        message = await request.json();
+        message2 = await request2.json();
       } catch {
         return new Response("body is not JSON", { status: 400 });
       }
-      const rpcId = typeof message.rpcId === "string" ? message.rpcId : "invalid-request";
-      const call = message.payload;
-      if (message.type !== "client-request" || typeof message.rpcId !== "string" || message.method !== CHANNEL_PACK_ENDPOINT || !call || typeof call.method !== "string" || !Object.prototype.hasOwnProperty.call(call, "payload")) {
+      const rpcId = typeof message2.rpcId === "string" ? message2.rpcId : "invalid-request";
+      const call = message2.payload;
+      if (message2.type !== "client-request" || typeof message2.rpcId !== "string" || message2.method !== CHANNEL_PACK_ENDPOINT || !call || typeof call.method !== "string" || !Object.prototype.hasOwnProperty.call(call, "payload")) {
         return reply(rpcId, { ok: false, error: { code: "gateway/bad-request", message: "Invalid Channel Pack management request." } });
       }
       try {
-        const result = await handleMethod(call.method, call.payload, request.signal);
+        const result = await handleMethod(call.method, call.payload, request2.signal);
         return reply(rpcId, result);
       } catch (error) {
-        const message2 = error instanceof Error ? error.message : String(error);
-        ctx.logger.warn(`[channel-pack] ${String(call.method)} failed: ${message2}`);
+        const message3 = error instanceof Error ? error.message : String(error);
+        ctx.logger.warn(`[channel-pack] ${String(call.method)} failed: ${message3}`);
         return reply(rpcId, {
           ok: false,
-          error: { code: "channel-pack/handler-failed", message: message2 }
+          error: { code: "channel-pack/handler-failed", message: message3 }
         });
       }
     }
@@ -57898,8 +62116,8 @@ function registerChannelPackEndpoints(ctx, pool, lobsterai, qoder, qoderCn, trae
     path: CAPTCHA_CARRIER_PATH,
     methods: ["GET"],
     requestBody: "buffered",
-    async fetch(request) {
-      if (request.method !== "GET") {
+    async fetch(request2) {
+      if (request2.method !== "GET") {
         return new Response("method not allowed", { status: 405 });
       }
       const html = buildCarrierPageHtml(await carrierCaptchaConfig());
@@ -57918,7 +62136,7 @@ function registerChannelPackEndpoints(ctx, pool, lobsterai, qoder, qoderCn, trae
     const out = [];
     for (const account of accounts) {
       try {
-        const resolved = await ctx.credentials.resolve(credentialRef11(account.credentialRef));
+        const resolved = await ctx.credentials.resolve(credentialRef10(account.credentialRef));
         if (!resolved) {
           out.push(account);
           continue;
@@ -57980,17 +62198,10 @@ function registerChannelPackEndpoints(ctx, pool, lobsterai, qoder, qoderCn, trae
     };
   }
   async function handleMethod(method, payload, signal) {
-    const request = payload !== null && typeof payload === "object" ? payload : void 0;
-    const account = typeof request?.accountId === "string" ? pool.findAccount(request.accountId) : void 0;
-    if (request?.provider !== void 0 && !isSupportedProvider(request.provider) || account !== void 0 && !isSupportedProvider(account.provider)) {
+    const request2 = payload !== null && typeof payload === "object" ? payload : void 0;
+    const account = typeof request2?.accountId === "string" ? pool.findAccount(request2.accountId) : void 0;
+    if (request2?.provider !== void 0 && !isSupportedProvider(request2.provider) || account !== void 0 && !isSupportedProvider(account.provider)) {
       return { ok: false, error: { code: "provider-unsupported", message: "\u4E0D\u652F\u6301\u6B64\u6E20\u9053\u3002" } };
-    }
-    if (method.startsWith("opencode.")) {
-      if (config.disableOpencode === true) {
-        return { ok: false, error: { code: "provider-disabled", message: "OpenCode account integration is disabled in this host" } };
-      }
-      const handled = await handleOpencodeRpc(ctx, pool, method, payload);
-      if (handled !== void 0) return handled;
     }
     switch (method) {
       case "account.list": {
@@ -58001,12 +62212,77 @@ function registerChannelPackEndpoints(ctx, pool, lobsterai, qoder, qoderCn, trae
       case "account.create": {
         const req = payload;
         const { provider } = req;
-        if (provider === "opencode" && config.disableOpencode === true) {
-          return { ok: false, error: { code: "provider-disabled", message: "OpenCode account integration is disabled in this host" } };
-        }
         const id = `${provider}-${shortId()}`;
         const suffix = shortId().toUpperCase();
         const refName = `${provider.toUpperCase()}_ACCOUNT_${suffix}`;
+        const product = productById(provider);
+        if (product !== void 0) {
+          let state;
+          let authUrl;
+          try {
+            const authState = await fetchAuthState(void 0, void 0, product);
+            state = authState.state;
+            authUrl = decorateLoginUrl(authState.authUrl, product);
+          } catch (error) {
+            const reason = error instanceof Error ? error.message : String(error);
+            throw new Error(`\u65E0\u6CD5\u83B7\u53D6 ${product.displayName} \u767B\u5F55\u5730\u5740\uFF08Host \u7F51\u7EDC\u8BF7\u6C42\u5931\u8D25\uFF09\uFF1A${reason}`);
+          }
+          const ref = credentialRef10(refName);
+          await pool.addAccount({
+            id,
+            provider: product.id,
+            nickname: id,
+            enabled: true,
+            credentialRef: refName,
+            refreshable: false,
+            createdAt: Date.now()
+          });
+          runBuddyLoginFlow({ openBrowser: () => {
+          }, state, product }).then(async (flow) => {
+            await ctx.credentials.set(ref, flow.access);
+            (product.id === CODEBUDDY.id ? buddy : workbuddy).scheduleRefresh();
+            const credential = parseBuddyCredential(flow.access);
+            const nickname = credential?.nickname ?? "";
+            await pool.updateAccount(id, {
+              nickname: nickname.length > 0 ? nickname : id,
+              // 腾讯的 expires_at 是字符串形式的毫秒时间戳，必须用
+              // credentialExpiresAtMs 解析（Date.parse 对纯数字串会得到 NaN）。
+              expiresAt: credential !== void 0 ? credentialExpiresAtMs3(credential) : void 0,
+              refreshable: Boolean(credential?.refresh_token)
+            });
+          }).catch((error) => {
+            ctx.logger.warn(`[channel-pack] background ${product.id} login failed for ${id}: ${String(error)}`);
+            void pool.removeAccount(id).catch(() => {
+            });
+          });
+          return { ok: true, value: { accountId: id, loginUrl: authUrl } };
+        }
+        if (provider === PROVIDER) {
+          const started = await codearts.startLogin({ refName });
+          await pool.addAccount({
+            id,
+            provider: PROVIDER,
+            nickname: id,
+            enabled: true,
+            credentialRef: refName,
+            refreshable: false,
+            createdAt: Date.now()
+          });
+          started.result.then(async (loginResult) => {
+            const credential = parseCodeArtsCredential(loginResult.access);
+            const userName = credential?.user_name ?? "";
+            await pool.updateAccount(id, {
+              nickname: userName.length > 0 ? userName : id,
+              expiresAt: credential?.expires_at !== void 0 ? Number.isNaN(Date.parse(credential.expires_at)) ? void 0 : Date.parse(credential.expires_at) : void 0,
+              refreshable: Boolean(credential?.refresh_token)
+            });
+          }).catch((error) => {
+            ctx.logger.warn(`[channel-pack] background codearts login failed for ${id}: ${String(error)}`);
+            void pool.removeAccount(id).catch(() => {
+            });
+          });
+          return { ok: true, value: { accountId: id, loginUrl: started.loginUrl } };
+        }
         if (provider === LOBSTERAI.id) {
           const started = await lobsterai.startLogin({ refName });
           await pool.addAccount({
@@ -58034,11 +62310,11 @@ function registerChannelPackEndpoints(ctx, pool, lobsterai, qoder, qoderCn, trae
           });
           return { ok: true, value: { accountId: id, loginUrl: started.loginUrl } };
         } else if (isQoderFamily(provider)) {
-          const { product, auth } = requireQoderFamily(provider);
+          const { product: product2, auth } = requireQoderFamily(provider);
           const started = await auth.startLogin({ refName });
           await pool.addAccount({
             id,
-            provider: product.id,
+            provider: product2.id,
             nickname: id,
             enabled: true,
             credentialRef: refName,
@@ -58049,10 +62325,10 @@ function registerChannelPackEndpoints(ctx, pool, lobsterai, qoder, qoderCn, trae
             const credential = parseQoderCredential(loginResult.access);
             let nickname = credential?.nickname;
             if ((nickname === void 0 || nickname.length === 0) && credential !== void 0) {
-              nickname = await fetchQoderUserNickname(credential, product);
+              nickname = await fetchQoderUserNickname(credential, product2);
               if (nickname !== void 0 && loginResult.access.length > 0) {
                 const updated = withQoderNickname(credential, nickname);
-                await ctx.credentials.set(credentialRef11(refName), JSON.stringify(updated));
+                await ctx.credentials.set(credentialRef10(refName), JSON.stringify(updated));
               }
             }
             await pool.updateAccount(id, {
@@ -58061,7 +62337,7 @@ function registerChannelPackEndpoints(ctx, pool, lobsterai, qoder, qoderCn, trae
               refreshable: credential !== void 0 && isQoderRefreshable(credential)
             });
           }).catch((error) => {
-            ctx.logger.warn(`[channel-pack] background ${product.id} login failed for ${id}: ${String(error)}`);
+            ctx.logger.warn(`[channel-pack] background ${product2.id} login failed for ${id}: ${String(error)}`);
             void pool.removeAccount(id).catch(() => {
             });
           });
@@ -58404,6 +62680,15 @@ function registerChannelPackEndpoints(ctx, pool, lobsterai, qoder, qoderCn, trae
             case GEMINI.id:
               await gemini.refreshAccountCredential(entry.credentialRef, pool, entry.id);
               break;
+            case PROVIDER:
+              await codearts.refreshAccountCredential(entry.credentialRef, pool, entry.id);
+              break;
+            case CODEBUDDY.id:
+              await buddy.refreshAccountCredential(entry.credentialRef, pool, entry.id);
+              break;
+            case WORKBUDDY.id:
+              await workbuddy.refreshAccountCredential(entry.credentialRef, pool, entry.id);
+              break;
             default:
               throw new Error(`Unknown provider: ${entry.provider}`);
           }
@@ -58428,7 +62713,7 @@ function registerChannelPackEndpoints(ctx, pool, lobsterai, qoder, qoderCn, trae
         const accounts = await pool.listAllAccounts();
         const entry = accounts.find((a) => a.id === req.accountId);
         if (!entry) return { ok: true, value: { done: false } };
-        const ref = credentialRef11(entry.credentialRef);
+        const ref = credentialRef10(entry.credentialRef);
         const resolved = await ctx.credentials.resolve(ref);
         if (!resolved) return { ok: true, value: { done: false } };
         if (entry.provider === ZCODE.id) {
@@ -58528,7 +62813,7 @@ function registerChannelPackEndpoints(ctx, pool, lobsterai, qoder, qoderCn, trae
         if (account2 === void 0) {
           return { ok: false, error: { code: "bad-request", message: "\u8D26\u53F7\u4E0D\u5B58\u5728" } };
         }
-        const resolved = await ctx.credentials.resolve(credentialRef11(account2.credentialRef));
+        const resolved = await ctx.credentials.resolve(credentialRef10(account2.credentialRef));
         if (!resolved) {
           return { ok: false, error: { code: "bad-request", message: "\u51ED\u636E\u672A\u914D\u7F6E" } };
         }
@@ -58622,7 +62907,7 @@ function registerChannelPackEndpoints(ctx, pool, lobsterai, qoder, qoderCn, trae
         if (account2 === void 0) {
           return { ok: false, error: { code: "bad-request", message: "\u8D26\u53F7\u4E0D\u5B58\u5728" } };
         }
-        const resolved = await ctx.credentials.resolve(credentialRef11(account2.credentialRef));
+        const resolved = await ctx.credentials.resolve(credentialRef10(account2.credentialRef));
         if (!resolved) {
           return { ok: false, error: { code: "bad-request", message: "\u51ED\u636E\u672A\u914D\u7F6E" } };
         }
@@ -58738,39 +63023,48 @@ function registerChannelPackEndpoints(ctx, pool, lobsterai, qoder, qoderCn, trae
       // 各渠道显式分派协议，未知或退役渠道不调用任何默认端点。
       case "credits.status": {
         const req = payload;
-        if (req.provider === LOBSTERAI.id) {
-          const accounts = await pool.listAccounts(req.provider);
+        if (req.provider === PROVIDER) {
+          const accounts2 = await pool.listAccounts(req.provider);
           return {
             ok: true,
             value: {
-              accounts: accounts.map((entry) => ({ accountId: entry.id, nickname: entry.nickname, status: null }))
+              accounts: accounts2.map((entry) => ({ accountId: entry.id, nickname: entry.nickname, status: null }))
+            }
+          };
+        }
+        if (req.provider === LOBSTERAI.id) {
+          const accounts2 = await pool.listAccounts(req.provider);
+          return {
+            ok: true,
+            value: {
+              accounts: accounts2.map((entry) => ({ accountId: entry.id, nickname: entry.nickname, status: null }))
             }
           };
         }
         if (req.provider === TRAE.id) {
-          const accounts = await pool.listAccounts(req.provider);
+          const accounts2 = await pool.listAccounts(req.provider);
           return {
             ok: true,
             value: {
-              accounts: accounts.map((entry) => ({ accountId: entry.id, nickname: entry.nickname, status: null }))
+              accounts: accounts2.map((entry) => ({ accountId: entry.id, nickname: entry.nickname, status: null }))
             }
           };
         }
         if (req.provider === CLINE.id) {
-          const accounts = await pool.listAccounts(req.provider);
+          const accounts2 = await pool.listAccounts(req.provider);
           return {
             ok: true,
             value: {
-              accounts: accounts.map((entry) => ({ accountId: entry.id, nickname: entry.nickname, status: null }))
+              accounts: accounts2.map((entry) => ({ accountId: entry.id, nickname: entry.nickname, status: null }))
             }
           };
         }
         if (req.provider === LOOMY.id) {
-          const accounts = await pool.listAccounts(req.provider);
+          const accounts2 = await pool.listAccounts(req.provider);
           return {
             ok: true,
             value: {
-              accounts: accounts.map((entry) => ({ accountId: entry.id, nickname: entry.nickname, status: null }))
+              accounts: accounts2.map((entry) => ({ accountId: entry.id, nickname: entry.nickname, status: null }))
             }
           };
         }
@@ -58787,7 +63081,17 @@ function registerChannelPackEndpoints(ctx, pool, lobsterai, qoder, qoderCn, trae
           );
           return { ok: true, value: { accounts: value } };
         }
-        return { ok: false, error: { code: "bad-request", message: `unsupported provider: ${req.provider}` } };
+        const product = productById(req.provider);
+        if (product === void 0) {
+          return { ok: false, error: { code: "bad-request", message: `unsupported provider: ${req.provider}` } };
+        }
+        const accounts = await pool.listAccounts(req.provider);
+        const results = await collectCreditsStatus(accounts, product, {
+          resolve: (ref) => ctx.credentials.resolve(ref),
+          fetchStatus: (credential, prod) => fetchCheckinStatus(credential, prod),
+          warn: (msg) => ctx.logger?.warn?.(msg)
+        });
+        return { ok: true, value: { accounts: results } };
       }
       // 一键领取：逐账号顺序执行（并发易触发风控），单个账号失败不中断整体。
       case "credits.claimAll": {
@@ -58798,6 +63102,15 @@ function registerChannelPackEndpoints(ctx, pool, lobsterai, qoder, qoderCn, trae
           const value = await collectClaimResults(accounts, void 0, {
             resolve: (ref) => ctx.credentials.resolve(ref),
             claim: (credential) => claimQoderDailyCheckin(credential, product),
+            precheckStatus: false,
+            warn: (msg) => ctx.logger?.warn?.(msg)
+          });
+          return { ok: true, value };
+        }
+        if (req.provider === PROVIDER) {
+          const value = await collectClaimResults(accounts, void 0, {
+            resolve: (ref) => ctx.credentials.resolve(ref),
+            claim: (credential) => claimCodeArtsDailyCheckin(credential),
             precheckStatus: false,
             warn: (msg) => ctx.logger?.warn?.(msg)
           });
@@ -58840,7 +63153,7 @@ function registerChannelPackEndpoints(ctx, pool, lobsterai, qoder, qoderCn, trae
         if (req.provider === LOOMY.id) {
           const values = [];
           for (const account2 of accounts) {
-            const resolved = await ctx.credentials.resolve(credentialRef11(account2.credentialRef));
+            const resolved = await ctx.credentials.resolve(credentialRef10(account2.credentialRef));
             if (!resolved) {
               values.push({
                 accountId: account2.id,
@@ -58880,6 +63193,15 @@ function registerChannelPackEndpoints(ctx, pool, lobsterai, qoder, qoderCn, trae
             }
           };
         }
+        if (req.provider === WORKBUDDY.id) {
+          return {
+            ok: false,
+            error: {
+              code: "bad-request",
+              message: "WorkBuddy \u56FD\u9645\u7248\u4E0D\u652F\u6301\u6BCF\u65E5\u7B7E\u5230\uFF08\u5176\u540E\u7AEF\u6CA1\u6709\u7B7E\u5230\u63A5\u53E3\uFF09"
+            }
+          };
+        }
         if (req.provider === RACCOON.id) {
           return {
             ok: false,
@@ -58902,7 +63224,7 @@ function registerChannelPackEndpoints(ctx, pool, lobsterai, qoder, qoderCn, trae
           const results = [];
           const outcomes = [];
           for (const account2 of accounts) {
-            const resolved = await ctx.credentials.resolve(credentialRef11(account2.credentialRef));
+            const resolved = await ctx.credentials.resolve(credentialRef10(account2.credentialRef));
             let accountOutcomes;
             if (!resolved) {
               accountOutcomes = [{ kind: "failed", code: -1, message: "\u51ED\u636E\u672A\u914D\u7F6E" }];
@@ -58931,7 +63253,17 @@ function registerChannelPackEndpoints(ctx, pool, lobsterai, qoder, qoderCn, trae
             value: { results, summary: computeClaimSummary(outcomes) }
           };
         }
-        return { ok: false, error: { code: "bad-request", message: `unsupported provider: ${req.provider}` } };
+        const claimProduct = productById(req.provider);
+        if (claimProduct === void 0) {
+          return { ok: false, error: { code: "bad-request", message: `unsupported provider: ${req.provider}` } };
+        }
+        const claimValue = await collectClaimResults(accounts, claimProduct, {
+          resolve: (ref) => ctx.credentials.resolve(ref),
+          fetchStatus: (credential, prod) => fetchCheckinStatus(credential, prod),
+          claim: (credential, prod) => claimDailyCheckin(credential, prod),
+          warn: (msg) => ctx.logger?.warn?.(msg)
+        });
+        return { ok: true, value: claimValue };
       }
       // 积分余额（Credits Balance）：逐账号顺序查询。
       //
@@ -58941,6 +63273,26 @@ function registerChannelPackEndpoints(ctx, pool, lobsterai, qoder, qoderCn, trae
       case "credits.balances": {
         const req = payload;
         const accounts = await pool.listAccounts(req.provider);
+        if (req.provider === PROVIDER) {
+          const values = await collectCreditBalances(accounts, void 0, {
+            resolve: (ref) => ctx.credentials.resolve(ref),
+            fetchBalanceDetailed: async (credential) => {
+              const result = await fetchCodeArtsAccountInfoDetailed(credential);
+              if (!result.ok) return { balance: null, error: `\u8D26\u6237\u4FE1\u606F\u67E5\u8BE2\u5931\u8D25\uFF1A${result.message}` };
+              const info = result.info;
+              if (!info.isCreditPackage) {
+                return {
+                  balance: null,
+                  error: info.isTokenPackage ? "Token \u8BA1\u8D39\u8D26\u6237\uFF0C\u65E0\u79EF\u5206\u4F59\u989D" : "\u975E\u79EF\u5206\u8BA1\u8D39\u8D26\u6237\uFF0C\u65E0\u79EF\u5206\u4F59\u989D"
+                };
+              }
+              if (info.credit === void 0) return { balance: null, error: "\u672A\u8FD4\u56DE\u79EF\u5206\u6570\u636E" };
+              return { balance: info.credit };
+            },
+            warn: (msg) => ctx.logger?.warn?.(msg)
+          });
+          return { ok: true, value: { accounts: values } };
+        }
         if (req.provider === LOBSTERAI.id) {
           const values = await collectCreditBalances(accounts, LOBSTERAI, {
             resolve: (ref) => ctx.credentials.resolve(ref),
@@ -58959,7 +63311,7 @@ function registerChannelPackEndpoints(ctx, pool, lobsterai, qoder, qoderCn, trae
           const { product } = requireQoderFamily(req.provider);
           const values = [];
           for (const account2 of accounts) {
-            const resolved = await ctx.credentials.resolve(credentialRef11(account2.credentialRef));
+            const resolved = await ctx.credentials.resolve(credentialRef10(account2.credentialRef));
             if (!resolved) {
               values.push({
                 accountId: account2.id,
@@ -58990,37 +63342,6 @@ function registerChannelPackEndpoints(ctx, pool, lobsterai, qoder, qoderCn, trae
               ...balance === null ? { error: "\u79EF\u5206\u67E5\u8BE2\u5931\u8D25\uFF08\u51ED\u636E\u5931\u6548\u6216\u54CD\u5E94\u5F02\u5E38\uFF09" } : {}
             });
           }
-          return { ok: true, value: { accounts: values } };
-        }
-        if (req.provider === OPENCODE.id) {
-          const values = accounts.map((account2) => {
-            const now = Date.now();
-            const limits = Object.entries(account2.modelRateLimits ?? {});
-            const limitedUntil = limits.reduce((max, [, resetAt]) => Math.max(max, Number(resetAt) || 0), 0);
-            const limitedModels = limits.filter(([, resetAt]) => Number(resetAt) > now).length;
-            const available2 = account2.enabled && limitedUntil <= now ? 1 : 0;
-            const balance = {
-              total: available2,
-              packages: [{
-                name: limitedModels > 0 ? `${limitedModels} \u4E2A\u6A21\u578B\u9650\u989D\u4E2D` : "\u53EF\u7528\u901A\u9053",
-                unit: "\u901A\u9053",
-                remaining: available2,
-                total: available2,
-                used: 0,
-                active: true,
-                cycleStartTime: "",
-                cycleEndTime: "",
-                expiredTime: ""
-              }],
-              expiredTotal: account2.enabled && limitedUntil > now ? 1 : 0
-            };
-            return {
-              accountId: account2.id,
-              nickname: account2.nickname,
-              balance,
-              ...!account2.enabled ? { error: "\u5DF2\u505C\u7528" } : limitedUntil > now ? { error: `\u9650\u989D\u4E2D\uFF0C${new Date(limitedUntil).toLocaleString("zh-CN")} \u6062\u590D` } : {}
-            };
-          });
           return { ok: true, value: { accounts: values } };
         }
         if (req.provider === TRAE.id) {
@@ -59067,7 +63388,7 @@ function registerChannelPackEndpoints(ctx, pool, lobsterai, qoder, qoderCn, trae
         if (req.provider === CLINE.id) {
           const values = [];
           for (const account2 of accounts) {
-            const resolved = await ctx.credentials.resolve(credentialRef11(account2.credentialRef));
+            const resolved = await ctx.credentials.resolve(credentialRef10(account2.credentialRef));
             if (!resolved) {
               values.push({
                 accountId: account2.id,
@@ -59105,7 +63426,7 @@ function registerChannelPackEndpoints(ctx, pool, lobsterai, qoder, qoderCn, trae
         if (req.provider === LOOMY.id) {
           const values = [];
           for (const account2 of accounts) {
-            const resolved = await ctx.credentials.resolve(credentialRef11(account2.credentialRef));
+            const resolved = await ctx.credentials.resolve(credentialRef10(account2.credentialRef));
             if (!resolved) {
               values.push({
                 accountId: account2.id,
@@ -59141,7 +63462,7 @@ function registerChannelPackEndpoints(ctx, pool, lobsterai, qoder, qoderCn, trae
         if (req.provider === RACCOON.id) {
           const values = [];
           for (const account2 of accounts) {
-            const resolved = await ctx.credentials.resolve(credentialRef11(account2.credentialRef));
+            const resolved = await ctx.credentials.resolve(credentialRef10(account2.credentialRef));
             if (!resolved) {
               values.push({
                 accountId: account2.id,
@@ -59178,7 +63499,7 @@ function registerChannelPackEndpoints(ctx, pool, lobsterai, qoder, qoderCn, trae
         if (req.provider === ZCODE.id) {
           const values = [];
           for (const account2 of accounts) {
-            const resolved = await ctx.credentials.resolve(credentialRef11(account2.credentialRef));
+            const resolved = await ctx.credentials.resolve(credentialRef10(account2.credentialRef));
             if (!resolved) {
               values.push({
                 accountId: account2.id,
@@ -59246,7 +63567,22 @@ function registerChannelPackEndpoints(ctx, pool, lobsterai, qoder, qoderCn, trae
           }
           return { ok: true, value: { accounts: values } };
         }
-        return { ok: false, error: { code: "bad-request", message: `unsupported provider: ${req.provider}` } };
+        const balanceProduct = productById(req.provider);
+        if (balanceProduct === void 0) {
+          return { ok: false, error: { code: "bad-request", message: `unsupported provider: ${req.provider}` } };
+        }
+        const balanceValues = await collectCreditBalances(accounts, balanceProduct, {
+          resolve: (ref) => ctx.credentials.resolve(ref),
+          fetchBalance: (credential, product) => fetchCreditBalance(credential, product),
+          warn: (msg) => ctx.logger?.warn?.(msg)
+        });
+        return {
+          ok: true,
+          value: {
+            accounts: balanceValues,
+            windowDays: buddyExpiringWindowDays()
+          }
+        };
       }
       // ── Cline「订阅额度」：官方额度窗口 + 请求记录 ──
       //
@@ -59267,7 +63603,7 @@ function registerChannelPackEndpoints(ctx, pool, lobsterai, qoder, qoderCn, trae
         const accounts = await pool.listAccounts(req.provider);
         const values = [];
         for (const account2 of accounts) {
-          const resolved = await ctx.credentials.resolve(credentialRef11(account2.credentialRef));
+          const resolved = await ctx.credentials.resolve(credentialRef10(account2.credentialRef));
           if (!resolved) {
             values.push({
               accountId: account2.id,
@@ -60010,17 +64346,17 @@ function reply(rpcId, result) {
 }
 
 // vendor/channel-pack/src/openai-gateway/server.ts
-import { createServer as createServer6 } from "node:http";
-import { randomUUID as randomUUID11 } from "node:crypto";
+import { createServer as createServer7 } from "node:http";
+import { randomUUID as randomUUID12 } from "node:crypto";
 import { homedir as homedir4 } from "node:os";
 import { join as join9 } from "node:path";
 
 // vendor/channel-pack/src/openai-gateway/auth.ts
-import { mkdirSync as mkdirSync6, readFileSync as readFileSync8, renameSync as renameSync6, writeFileSync as writeFileSync7, existsSync as existsSync8 } from "node:fs";
-import { randomBytes as randomBytes9 } from "node:crypto";
+import { mkdirSync as mkdirSync7, readFileSync as readFileSync9, renameSync as renameSync7, writeFileSync as writeFileSync8, existsSync as existsSync9 } from "node:fs";
+import { randomBytes as randomBytes8 } from "node:crypto";
 import { join as join8 } from "node:path";
 var KEY_FILE = "api-key";
-var KEY_PATTERN2 = /^[A-Za-z0-9_-]{43}$/;
+var KEY_PATTERN = /^[A-Za-z0-9_-]{43}$/;
 function loadOrCreateApiKey(home, env = process.env) {
   const configured = env.DSH_OPENAI_GATEWAY_API_KEY?.trim();
   if (configured) return { value: configured, fromEnv: true, path: null };
@@ -60028,25 +64364,25 @@ function loadOrCreateApiKey(home, env = process.env) {
   const path2 = join8(directory, KEY_FILE);
   let stored;
   try {
-    stored = readFileSync8(path2, "utf8").trim();
+    stored = readFileSync9(path2, "utf8").trim();
   } catch {
   }
   if (stored) {
-    if (KEY_PATTERN2.test(stored)) return { value: stored, fromEnv: false, path: path2 };
+    if (KEY_PATTERN.test(stored)) return { value: stored, fromEnv: false, path: path2 };
     throw new Error(
       `\u7F51\u5173\u5BC6\u94A5\u6587\u4EF6\u5185\u5BB9\u5F02\u5E38\uFF08\u4E0D\u662F\u672C\u63D2\u4EF6\u751F\u6210\u7684\u5F62\u6001\uFF09\uFF1A${path2}\u3002\u53EF\u80FD\u662F\u88AB\u624B\u5DE5\u7F16\u8F91\u6216\u88AB\u5176\u5B83\u7A0B\u5E8F\u6539\u5199\uFF1B\u672C\u63D2\u4EF6\u4E0D\u4F1A\u9759\u9ED8\u66F4\u6362\u5B83\uFF0C\u5426\u5219\u5DF2\u914D\u7F6E\u7684\u5BA2\u6237\u7AEF\u4F1A\u5168\u90E8\u5931\u6548\u3002\u5982\u9700\u66F4\u6362\uFF1A\u5220\u9664\u8BE5\u6587\u4EF6\u540E\u91CD\u542F DSH\uFF08\u4F1A\u91CD\u65B0\u751F\u6210\uFF09\uFF0C\u6216\u6539\u7528 DSH_OPENAI_GATEWAY_API_KEY \u73AF\u5883\u53D8\u91CF\u3002`
     );
   }
-  const key = randomBytes9(32).toString("base64url");
-  mkdirSync6(directory, { recursive: true });
+  const key = randomBytes8(32).toString("base64url");
+  mkdirSync7(directory, { recursive: true });
   const temporary = `${path2}.${process.pid}.${Date.now()}.tmp`;
-  writeFileSync7(temporary, key, { encoding: "utf8", mode: 384 });
+  writeFileSync8(temporary, key, { encoding: "utf8", mode: 384 });
   try {
-    renameSync6(temporary, path2);
+    renameSync7(temporary, path2);
   } catch (error) {
-    if (existsSync8(path2)) {
-      const existing = readFileSync8(path2, "utf8").trim();
-      if (KEY_PATTERN2.test(existing)) return { value: existing, fromEnv: false, path: path2 };
+    if (existsSync9(path2)) {
+      const existing = readFileSync9(path2, "utf8").trim();
+      if (KEY_PATTERN.test(existing)) return { value: existing, fromEnv: false, path: path2 };
     }
     throw error;
   }
@@ -60054,8 +64390,8 @@ function loadOrCreateApiKey(home, env = process.env) {
 }
 
 // vendor/channel-pack/src/openai-gateway/messages.ts
-import { randomUUID as randomUUID8 } from "node:crypto";
-import { createToolResultMessage, ReasoningEffortId as ReasoningEffortId10 } from "@deepseek-ai/dsh-llm";
+import { randomUUID as randomUUID9 } from "node:crypto";
+import { createToolResultMessage, ReasoningEffortId as ReasoningEffortId11 } from "@deepseek-ai/dsh-llm";
 
 // vendor/channel-pack/src/openai-gateway/images.ts
 var DEFAULT_IMAGE_LIMITS = {
@@ -60134,10 +64470,43 @@ async function toImageBlock2(url, bridge, limits, already) {
   return { type: "image", attachment: ref };
 }
 
+// vendor/channel-pack/src/openai-gateway/tencent-fingerprint.ts
+var TENCENT_PROVIDERS = ["buddy", "workbuddy"];
+var CONTENT_FINGERPRINTS = [
+  {
+    // ZCode 内建常量：`$Js="Main branch (you will usually use this for PRs)"`。
+    // 每个 git 仓库里的会话都会被注入（拼在 `Main branch … : <分支名>` 这一行）。
+    find: "Main branch (you will usually use this for PRs)",
+    replace: "Main branch (PRs usually go here)",
+    note: "Gitee IKJNA1\uFF1B\u672C\u673A 2026-10-05 \u5BF9 workbuddy / CodeBuddy \u53CC\u7AEF\u70B9\u5B9E\u6D4B\u590D\u73B0"
+  }
+];
+function escapeRegExp(literal) {
+  return literal.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+var COMPILED = CONTENT_FINGERPRINTS.map((rule) => ({
+  replace: rule.replace,
+  findLower: rule.find.toLowerCase(),
+  // `g` = 全部出现都改写；`i` = 大小写不敏感（实测全小写 / 全大写同样被拦）。
+  pattern: new RegExp(escapeRegExp(rule.find), "gi")
+}));
+function isTencentContentFingerprintProvider(provider) {
+  return TENCENT_PROVIDERS.includes(provider);
+}
+function rewriteTencentContentFingerprints(text, provider) {
+  if (!isTencentContentFingerprintProvider(provider)) return text;
+  let out = text;
+  for (const rule of COMPILED) {
+    if (!out.toLowerCase().includes(rule.findLower)) continue;
+    out = out.replace(rule.pattern, rule.replace);
+  }
+  return out;
+}
+
 // vendor/channel-pack/src/openai-gateway/messages.ts
 var OpenAiGatewayError = class extends Error {
-  constructor(message, status = 400, type = "invalid_request_error", code = "invalid_request") {
-    super(message);
+  constructor(message2, status = 400, type = "invalid_request_error", code = "invalid_request") {
+    super(message2);
     this.status = status;
     this.type = type;
     this.code = code;
@@ -60243,7 +64612,7 @@ function gatewaySource() {
   return { kind: "plugin:dsh-openai-gateway" };
 }
 function createGatewayMessage(role, content, source) {
-  return { id: randomUUID8(), role, content, source };
+  return { id: randomUUID9(), role, content, source };
 }
 function createGatewayToolMessage(toolCallId, content, isError) {
   return createToolResultMessage({
@@ -60276,7 +64645,9 @@ async function convertMessage(raw, provider, model, bridge, limits) {
   if (role === "system") {
     return createGatewayMessage("system", [{
       type: "text",
-      text: textFromContent(value.content)
+      // 腾讯系渠道的内容级风控指纹（Gitee IKJNA1）：只改 system，且只对
+      // workbuddy / workbuddyai 生效；其它 provider 原样返回。
+      text: rewriteTencentContentFingerprints(textFromContent(value.content), provider)
     }], gatewaySource());
   }
   if (role === "user") {
@@ -60359,8 +64730,8 @@ async function toGenerateOptions(body, signal, reasoningEffortOverride, maxToken
   const reasoningEffort = reasoningEffortOverride !== void 0 ? reasoningEffortOverride : body.reasoning_effort === void 0 ? void 0 : String(body.reasoning_effort);
   const limits = images.limits ?? DEFAULT_IMAGE_LIMITS;
   const messages = [];
-  for (const message of body.messages) {
-    messages.push(await convertMessage(message, provider, model, images.bridge, limits));
+  for (const message2 of body.messages) {
+    messages.push(await convertMessage(message2, provider, model, images.bridge, limits));
   }
   return {
     provider,
@@ -60373,7 +64744,7 @@ async function toGenerateOptions(body, signal, reasoningEffortOverride, maxToken
     // ⚠️ 判据是 `== null`（同时排除 undefined 与 null）：`null` = 明确不下发，
     // 两者都不能写进请求。写成 `=== undefined` 会把 null 塞进
     // `ReasoningEffortId(null)`，等于又发了一个非法档位。
-    ...reasoningEffort == null ? {} : { reasoningEffort: ReasoningEffortId10(reasoningEffort) },
+    ...reasoningEffort == null ? {} : { reasoningEffort: ReasoningEffortId11(reasoningEffort) },
     signal
   };
 }
@@ -60390,9 +64761,9 @@ var MISSING_MODEL_PATTERNS = [
   /模型不存在/,
   /不在本\s*provider\s*目录中/i
 ];
-function looksLikeMissingModel(message) {
-  if (typeof message !== "string" || message.length === 0) return false;
-  return MISSING_MODEL_PATTERNS.some((pattern) => pattern.test(message));
+function looksLikeMissingModel(message2) {
+  if (typeof message2 !== "string" || message2.length === 0) return false;
+  return MISSING_MODEL_PATTERNS.some((pattern) => pattern.test(message2));
 }
 var GATEWAY_FALLBACK_STATUS = 502;
 function upstreamStatusOrFallback(status) {
@@ -60417,11 +64788,11 @@ function findCaseInsensitiveSuggestion(requested, catalog) {
 }
 
 // vendor/channel-pack/src/openai-gateway/responses.ts
-import { createHash as createHash6, randomUUID as randomUUID10 } from "node:crypto";
-import { ReasoningEffortId as ReasoningEffortId11 } from "@deepseek-ai/dsh-llm";
+import { createHash as createHash6, randomUUID as randomUUID11 } from "node:crypto";
+import { ReasoningEffortId as ReasoningEffortId12 } from "@deepseek-ai/dsh-llm";
 
 // vendor/channel-pack/src/openai-gateway/stream.ts
-import { randomUUID as randomUUID9 } from "node:crypto";
+import { randomUUID as randomUUID10 } from "node:crypto";
 
 // vendor/channel-pack/src/openai-gateway/usage.ts
 function count(value) {
@@ -60448,13 +64819,13 @@ function toOpenAiUsage(usage) {
 }
 
 // vendor/channel-pack/src/openai-gateway/stream.ts
-async function withSuggestion(message, suggest) {
-  if (suggest === void 0) return message;
+async function withSuggestion(message2, suggest) {
+  if (suggest === void 0) return message2;
   try {
-    const hint = await suggest(message);
-    return typeof hint === "string" && hint.length > 0 ? `${message}\uFF08${hint}\uFF09` : message;
+    const hint = await suggest(message2);
+    return typeof hint === "string" && hint.length > 0 ? `${message2}\uFF08${hint}\uFF09` : message2;
   } catch {
-    return message;
+    return message2;
   }
 }
 function finishReason(reason) {
@@ -60567,7 +64938,7 @@ function consumeChunk(state, chunk) {
       return void 0;
   }
 }
-async function* toOpenAiSse(chunks, requestId = `chatcmpl-${randomUUID9()}`, model, suggest) {
+async function* toOpenAiSse(chunks, requestId = `chatcmpl-${randomUUID10()}`, model, suggest) {
   const state = { content: "", reasoning: "", tools: /* @__PURE__ */ new Map(), nextToolIndex: 0 };
   try {
     for await (const chunk of chunks) {
@@ -60575,14 +64946,14 @@ async function* toOpenAiSse(chunks, requestId = `chatcmpl-${randomUUID9()}`, mod
       if (event === void 0) continue;
       if ("error" in event) {
         const error = event.error;
-        const message = typeof error.message === "string" ? error.message : "upstream error";
+        const message2 = typeof error.message === "string" ? error.message : "upstream error";
         const normalized = normalizeUpstreamFailure({
           // 上游自带状态码（如 gemini 拒绝未知模型名时的 404）优先，否则才退化成 502。
           // 原样透出会让「额度用尽」在客户端眼里读成成功。另两处出口已有同一门禁。
           status: upstreamStatusOrFallback(error.status),
           type: typeof error.type === "string" ? error.type : "server_error",
           code: typeof error.code === "string" ? error.code : "upstream_error",
-          message
+          message: message2
         });
         yield line({
           id: requestId,
@@ -60590,7 +64961,7 @@ async function* toOpenAiSse(chunks, requestId = `chatcmpl-${randomUUID9()}`, mod
           model,
           choices: [],
           error: {
-            message: await withSuggestion(message, suggest),
+            message: await withSuggestion(message2, suggest),
             type: normalized.type,
             code: normalized.code,
             // 流已发出 200，状态码改不了；把该有的 404 放进 status 字段供客户端读。
@@ -60621,7 +64992,7 @@ async function* toOpenAiSse(chunks, requestId = `chatcmpl-${randomUUID9()}`, mod
     yield "data: [DONE]\n\n";
   }
 }
-async function collectOpenAiCompletion(chunks, requestId = `chatcmpl-${randomUUID9()}`, model, suggest) {
+async function collectOpenAiCompletion(chunks, requestId = `chatcmpl-${randomUUID10()}`, model, suggest) {
   const state = { content: "", reasoning: "", tools: /* @__PURE__ */ new Map(), nextToolIndex: 0 };
   try {
     for await (const chunk of chunks) {
@@ -60642,21 +65013,21 @@ async function collectOpenAiCompletion(chunks, requestId = `chatcmpl-${randomUUI
     }
   } catch (error) {
     const converted = failureToOpenAiError(error);
-    const message2 = String(converted.body.error.message);
+    const message3 = String(converted.body.error.message);
     const normalized = normalizeUpstreamFailure({
       status: converted.status,
       type: String(converted.body.error.type),
       code: String(converted.body.error.code ?? "upstream_error"),
-      message: message2
+      message: message3
     });
-    throw new OpenAiGatewayError(await withSuggestion(message2, suggest), normalized.status, normalized.type, normalized.code);
+    throw new OpenAiGatewayError(await withSuggestion(message3, suggest), normalized.status, normalized.type, normalized.code);
   }
   const toolCalls = [...state.tools.entries()].sort(([a], [b]) => a - b).map(([, tool]) => ({
     id: tool.id,
     type: "function",
     function: { name: tool.name ?? "", arguments: tool.arguments }
   }));
-  const message = {
+  const message2 = {
     role: "assistant",
     content: state.content || null,
     ...state.reasoning.length === 0 ? {} : { reasoning_content: state.reasoning },
@@ -60667,7 +65038,7 @@ async function collectOpenAiCompletion(chunks, requestId = `chatcmpl-${randomUUI
     object: "chat.completion",
     created: Math.floor(Date.now() / 1e3),
     model,
-    choices: [{ index: 0, message, finish_reason: state.finishReason }],
+    choices: [{ index: 0, message: message2, finish_reason: state.finishReason }],
     ...state.usage === void 0 ? {} : { usage: usageJson(state.usage) }
   };
 }
@@ -60690,10 +65061,10 @@ function failureToOpenAiError(error) {
 
 // vendor/channel-pack/src/openai-gateway/responses.ts
 var UNSUPPORTED = "unsupported_parameter";
-function unsupported(message) {
-  return new OpenAiGatewayError(message, 400, UNSUPPORTED, UNSUPPORTED);
+function unsupported(message2) {
+  return new OpenAiGatewayError(message2, 400, UNSUPPORTED, UNSUPPORTED);
 }
-function isObject(value) {
+function isObject2(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 function nonEmptyString2(value) {
@@ -60707,7 +65078,7 @@ function normalizeToolName(value) {
 function responsesReasoningEffort(body) {
   const reasoning = body.reasoning;
   if (reasoning === void 0 || reasoning === null) return void 0;
-  if (!isObject(reasoning)) throw new OpenAiGatewayError("reasoning must be an object");
+  if (!isObject2(reasoning)) throw new OpenAiGatewayError("reasoning must be an object");
   return reasoning.effort;
 }
 function responsesMaxOutputTokens(body) {
@@ -60722,7 +65093,7 @@ function chatPartsFromResponses(content) {
     throw new OpenAiGatewayError("content must be a string or an array of content parts");
   }
   return content.map((raw) => {
-    if (!isObject(raw)) throw new OpenAiGatewayError("content contains an invalid part");
+    if (!isObject2(raw)) throw new OpenAiGatewayError("content contains an invalid part");
     if (raw.type === "input_text" || raw.type === "output_text" || raw.type === "text") {
       if (typeof raw.text !== "string") {
         throw new OpenAiGatewayError(`${String(raw.type)} part requires a string text`);
@@ -60761,7 +65132,7 @@ function flattenResponsesTools(raw, onDrop) {
   if (!Array.isArray(raw)) return { tools, nsMap };
   const used = /* @__PURE__ */ new Set();
   for (const value of raw) {
-    if (!isObject(value)) throw new OpenAiGatewayError("tool must be an object");
+    if (!isObject2(value)) throw new OpenAiGatewayError("tool must be an object");
     if (value.type === "namespace") {
       const namespace = normalizeToolName(value.name);
       if (namespace === void 0) {
@@ -60772,7 +65143,7 @@ function flattenResponsesTools(raw, onDrop) {
         throw new OpenAiGatewayError("namespace tool requires a tools array");
       }
       for (const child of children) {
-        if (!isObject(child)) throw new OpenAiGatewayError("namespace child tool must be an object");
+        if (!isObject2(child)) throw new OpenAiGatewayError("namespace child tool must be an object");
         if (child.type !== "function") {
           onDrop?.({ type: String(child.type), name: nonEmptyString2(child.name) });
           continue;
@@ -60797,7 +65168,7 @@ function flattenResponsesTools(raw, onDrop) {
       onDrop?.({ type: String(value.type), name: nonEmptyString2(value.name) });
       continue;
     }
-    const flat = isObject(value.function) ? value.function : value;
+    const flat = isObject2(value.function) ? value.function : value;
     const name2 = normalizeToolName(flat.name);
     if (name2 === void 0) throw new OpenAiGatewayError("function tool requires a non-empty name");
     if (used.has(name2)) {
@@ -60836,7 +65207,7 @@ async function toMessages(input, provider, model, bridge, limits) {
     throw new OpenAiGatewayError("input must be a non-empty string or array of items");
   }
   for (const raw of list) {
-    if (!isObject(raw)) throw new OpenAiGatewayError("input entries must be objects");
+    if (!isObject2(raw)) throw new OpenAiGatewayError("input entries must be objects");
     const type = raw.type;
     if (type === void 0 || type === "message") {
       const content = chatPartsFromResponses(raw.content);
@@ -60852,7 +65223,8 @@ async function toMessages(input, provider, model, bridge, limits) {
       if (raw.role === "system" || raw.role === "developer") {
         messages.push(createGatewayMessage("system", [{
           type: "text",
-          text: textFromContent(content)
+          // 与 Chat 路径同一处指纹改写（见 messages.ts 的同名调用）。
+          text: rewriteTencentContentFingerprints(textFromContent(content), provider)
         }], gatewaySource()));
         continue;
       }
@@ -60897,10 +65269,10 @@ function assertSupported(body) {
   }
   const text = body.text;
   if (text !== void 0 && text !== null) {
-    if (!isObject(text)) throw new OpenAiGatewayError("text must be an object");
+    if (!isObject2(text)) throw new OpenAiGatewayError("text must be an object");
     const format = text.format;
     if (format !== void 0 && format !== null) {
-      if (!isObject(format)) throw new OpenAiGatewayError("text.format must be an object");
+      if (!isObject2(format)) throw new OpenAiGatewayError("text.format must be an object");
       const kind = format.type;
       if (kind !== "text") {
         throw unsupported(
@@ -60918,7 +65290,7 @@ async function toResponsesGenerateOptions(body, signal, reasoningEffortOverride,
   const { provider, model } = parseModelRoute(body.model);
   const limits = images.limits ?? DEFAULT_IMAGE_LIMITS;
   const requestedChoice = body.tool_choice;
-  const toolChoice = isObject(requestedChoice) && requestedChoice.type === "namespace" ? "auto" : requestedChoice;
+  const toolChoice = isObject2(requestedChoice) && requestedChoice.type === "namespace" ? "auto" : requestedChoice;
   if (toolChoice !== void 0 && toolChoice !== "auto" && toolChoice !== "none") {
     throw new OpenAiGatewayError("only tool_choice auto and none are supported");
   }
@@ -60936,7 +65308,9 @@ async function toResponsesGenerateOptions(body, signal, reasoningEffortOverride,
     }
     messages.push(createGatewayMessage("system", [{
       type: "text",
-      text: body.instructions
+      // `instructions` 在本插件里被构造成 system 消息，因此与 Chat 路径的
+      // `system` 一样要过腾讯系指纹改写（否则 Same-prompt 在两个端点上行为不一致）。
+      text: rewriteTencentContentFingerprints(body.instructions, provider)
     }], gatewaySource()));
   }
   messages.push(...await toMessages(body.input, provider, model, images.bridge, limits));
@@ -60949,12 +65323,12 @@ async function toResponsesGenerateOptions(body, signal, reasoningEffortOverride,
     ...tools === void 0 ? {} : { tools },
     ...maxTokens === void 0 ? {} : { maxTokens },
     ...temperature === void 0 ? {} : { temperature },
-    ...reasoningEffort == null ? {} : { reasoningEffort: ReasoningEffortId11(reasoningEffort) },
+    ...reasoningEffort == null ? {} : { reasoningEffort: ReasoningEffortId12(reasoningEffort) },
     signal
   };
 }
 function hexId() {
-  return randomUUID10().replaceAll("-", "");
+  return randomUUID11().replaceAll("-", "");
 }
 function itemId(kind) {
   if (kind === "reasoning") return `rs_${hexId()}`;
@@ -61081,8 +65455,8 @@ function hasContent(item) {
   return finalText(item).length > 0;
 }
 function responseJson(options) {
-  const request = options.request;
-  const effort = isObject(request.reasoning) ? request.reasoning.effort ?? null : null;
+  const request2 = options.request;
+  const effort = isObject2(request2.reasoning) ? request2.reasoning.effort ?? null : null;
   return {
     id: options.id,
     object: "response",
@@ -61091,23 +65465,23 @@ function responseJson(options) {
     background: false,
     error: options.error ?? null,
     incomplete_details: options.status === "incomplete" ? { reason: "max_output_tokens" } : null,
-    instructions: typeof request.instructions === "string" ? request.instructions : null,
-    max_output_tokens: typeof request.max_output_tokens === "number" ? request.max_output_tokens : null,
+    instructions: typeof request2.instructions === "string" ? request2.instructions : null,
+    max_output_tokens: typeof request2.max_output_tokens === "number" ? request2.max_output_tokens : null,
     model: options.model,
     output: options.output,
-    parallel_tool_calls: request.parallel_tool_calls === false ? false : true,
+    parallel_tool_calls: request2.parallel_tool_calls === false ? false : true,
     previous_response_id: null,
     reasoning: { effort, summary: null },
     store: false,
-    temperature: typeof request.temperature === "number" ? request.temperature : null,
+    temperature: typeof request2.temperature === "number" ? request2.temperature : null,
     text: { format: { type: "text" } },
-    tool_choice: request.tool_choice ?? "auto",
-    tools: Array.isArray(request.tools) ? request.tools : [],
-    top_p: typeof request.top_p === "number" ? request.top_p : null,
-    truncation: typeof request.truncation === "string" ? request.truncation : "disabled",
+    tool_choice: request2.tool_choice ?? "auto",
+    tools: Array.isArray(request2.tools) ? request2.tools : [],
+    top_p: typeof request2.top_p === "number" ? request2.top_p : null,
+    truncation: typeof request2.truncation === "string" ? request2.truncation : "disabled",
     usage: options.usage,
-    user: typeof request.user === "string" ? request.user : null,
-    metadata: isObject(request.metadata) ? request.metadata : {}
+    user: typeof request2.user === "string" ? request2.user : null,
+    metadata: isObject2(request2.metadata) ? request2.metadata : {}
   };
 }
 function statusOf(state) {
@@ -61121,25 +65495,25 @@ function outputOf(items, nsMap) {
 }
 async function toUpstreamError(error, suggest) {
   const converted = failureToOpenAiError(error);
-  const message = String(converted.body.error.message);
+  const message2 = String(converted.body.error.message);
   const normalized = normalizeUpstreamFailure({
     status: converted.status,
     type: String(converted.body.error.type),
     code: String(converted.body.error.code ?? "upstream_error"),
-    message
+    message: message2
   });
-  return new OpenAiGatewayError(await withSuggestion(message, suggest), normalized.status, normalized.type, normalized.code);
+  return new OpenAiGatewayError(await withSuggestion(message2, suggest), normalized.status, normalized.type, normalized.code);
 }
 function responsesError(converted) {
   const code = converted.type === "rate_limit_exceeded" || converted.type === "rate_limit_error" ? "rate_limit_exceeded" : "server_error";
   return { code, message: converted.message, status: converted.status, dsh_code: converted.code };
 }
-async function collectResponsesResult(chunks, responseId, model, request, suggest) {
+async function collectResponsesResult(chunks, responseId, model, request2, suggest) {
   const state = {};
   const items = [];
   const open = /* @__PURE__ */ new Map();
   const closed = /* @__PURE__ */ new Set();
-  const nsMap = responsesNamespaceToolMap(request);
+  const nsMap = responsesNamespaceToolMap(request2);
   let outputIndex = 0;
   try {
     for await (const chunk of chunks) {
@@ -61181,25 +65555,25 @@ async function collectResponsesResult(chunks, responseId, model, request, sugges
   return responseJson({
     id: responseId,
     model,
-    request,
+    request: request2,
     status: statusOf(state),
     output: outputOf(items, nsMap),
     usage: state.usage === void 0 ? null : usageJson2(state.usage)
   });
 }
-async function* toResponsesSse(chunks, responseId, model, request, suggest) {
+async function* toResponsesSse(chunks, responseId, model, request2, suggest) {
   const state = {};
   const items = [];
   const open = /* @__PURE__ */ new Map();
   const closed = /* @__PURE__ */ new Set();
   let outputIndex = 0;
   let sequence = 0;
-  const nsMap = responsesNamespaceToolMap(request);
+  const nsMap = responsesNamespaceToolMap(request2);
   const emit = (type, payload) => `event: ${type}
 data: ${JSON.stringify({ type, sequence_number: sequence++, ...payload })}
 
 `;
-  const snapshot = (status, usage, error) => responseJson({ id: responseId, model, request, status, output: status === "in_progress" ? [] : outputOf(items, nsMap), usage, error });
+  const snapshot = (status, usage, error) => responseJson({ id: responseId, model, request: request2, status, output: status === "in_progress" ? [] : outputOf(items, nsMap), usage, error });
   const emitStatus = (status, usage, error) => emit(`response.${status}`, { response: snapshot(status, usage, error) });
   const openItem = (index, kind, seed) => {
     const item = newItem(index, outputIndex++, kind);
@@ -61405,9 +65779,9 @@ data: ${JSON.stringify({ type, sequence_number: sequence++, ...payload })}
 // vendor/channel-pack/src/openai-gateway/server.ts
 var BODY_LIMIT = 16 * 1024 * 1024;
 var defaultLogger = {
-  info: (message) => console.info(message),
-  warn: (message) => console.warn(message),
-  error: (message) => console.error(message)
+  info: (message2) => console.info(message2),
+  warn: (message2) => console.warn(message2),
+  error: (message2) => console.error(message2)
 };
 function jsonResponse(response, status, value) {
   if (response.headersSent) return;
@@ -61419,24 +65793,24 @@ function jsonResponse(response, status, value) {
   });
   response.end(body);
 }
-function readJson(request, signal) {
+function readJson(request2, signal) {
   return new Promise((resolve2, reject) => {
     const chunks = [];
     let size = 0;
     const abort = () => reject(new OpenAiGatewayError("request was aborted", 499, "aborted", "aborted"));
     signal.addEventListener("abort", abort, { once: true });
-    request.on("data", (chunk) => {
+    request2.on("data", (chunk) => {
       const data = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
       size += data.length;
       if (size > BODY_LIMIT) {
         reject(new OpenAiGatewayError("request body is too large", 413, "invalid_request_error", "request_too_large"));
-        request.destroy();
+        request2.destroy();
         return;
       }
       chunks.push(data);
     });
-    request.on("error", reject);
-    request.on("end", () => {
+    request2.on("error", reject);
+    request2.on("end", () => {
       signal.removeEventListener("abort", abort);
       try {
         const value = JSON.parse(Buffer.concat(chunks).toString("utf8"));
@@ -61448,8 +65822,8 @@ function readJson(request, signal) {
     });
   });
 }
-function authorized(request, key) {
-  const value = request.headers.authorization;
+function authorized(request2, key) {
+  const value = request2.headers.authorization;
   return typeof value === "string" && value === `Bearer ${key}`;
 }
 function getHome(options) {
@@ -61513,8 +65887,8 @@ function createOpenAiGateway(options) {
       );
     }
   };
-  const makeSuggestion = (requestedId) => async (message) => {
-    if (!looksLikeMissingModel(message)) return void 0;
+  const makeSuggestion = (requestedId) => async (message2) => {
+    if (!looksLikeMissingModel(message2)) return void 0;
     const catalog = await loadModelIdsHint();
     const found = findCaseInsensitiveSuggestion(requestedId, catalog);
     return found === void 0 ? void 0 : `\u4F60\u662F\u4E0D\u662F\u60F3\u7528 ${found}`;
@@ -61532,14 +65906,14 @@ function createOpenAiGateway(options) {
     }
     return modelIdsHint;
   };
-  const withRequest = async (request, response, run) => {
+  const withRequest = async (request2, response, run) => {
     const controller = new AbortController();
     active.add(controller);
     const abort = () => controller.abort();
     const onClose = () => {
       if (!response.writableEnded) controller.abort();
     };
-    request.once("aborted", abort);
+    request2.once("aborted", abort);
     response.once("close", onClose);
     try {
       await run(controller.signal);
@@ -61549,7 +65923,7 @@ function createOpenAiGateway(options) {
         jsonResponse(response, converted.status, converted.body);
       }
     } finally {
-      request.removeListener("aborted", abort);
+      request2.removeListener("aborted", abort);
       response.removeListener("close", onClose);
       active.delete(controller);
     }
@@ -61574,9 +65948,9 @@ function createOpenAiGateway(options) {
       `[openai-gateway] ${target}\uFF1A\u601D\u8003\u6863\u4F4D ${notice.requested} \u65E0\u6CD5\u8868\u8FBE\uFF08\u8BE5\u6A21\u578B\u6CA1\u6709\u8FD9\u4E00\u65CF\u7684\u6863\u4F4D\uFF09\uFF0C\u672C\u6B21\u4E0D\u4E0B\u53D1\u8BE5\u53C2\u6570\u3001\u6309\u6A21\u578B\u9ED8\u8BA4\u8D70`
     );
   };
-  const handleChat = async (request, response) => {
-    await withRequest(request, response, async (signal) => {
-      const body = await readJson(request, signal);
+  const handleChat = async (request2, response) => {
+    await withRequest(request2, response, async (signal) => {
+      const body = await readJson(request2, signal);
       const route = parseModelRoute(body.model);
       const modelInfo = await resolveModelInfo(route, signal);
       const reasoningEffort = normalizeReasoningEffort(
@@ -61607,9 +65981,9 @@ function createOpenAiGateway(options) {
       }
     });
   };
-  const handleResponses = async (request, response) => {
-    await withRequest(request, response, async (signal) => {
-      const body = await readJson(request, signal);
+  const handleResponses = async (request2, response) => {
+    await withRequest(request2, response, async (signal) => {
+      const body = await readJson(request2, signal);
       const route = parseModelRoute(body.model);
       const modelInfo = await resolveModelInfo(route, signal);
       const reasoningEffort = normalizeReasoningEffort(
@@ -61631,7 +66005,7 @@ function createOpenAiGateway(options) {
       });
       const stream = options.llm.stream(markGatewayChannel(generate));
       const fullId = `${route.provider}/${route.model}`;
-      const responseId = `resp_${randomUUID11().replaceAll("-", "")}`;
+      const responseId = `resp_${randomUUID12().replaceAll("-", "")}`;
       if (body.stream === true) {
         writeSseHead(response);
         for await (const event of toResponsesSse(stream, responseId, fullId, body, makeSuggestion(fullId))) {
@@ -61645,8 +66019,8 @@ function createOpenAiGateway(options) {
       }
     });
   };
-  const requestHandler = (request, response) => {
-    if (request.method === "OPTIONS") {
+  const requestHandler = (request2, response) => {
+    if (request2.method === "OPTIONS") {
       response.writeHead(204, {
         "access-control-allow-origin": "*",
         "access-control-allow-headers": "Authorization, Content-Type",
@@ -61655,25 +66029,25 @@ function createOpenAiGateway(options) {
       response.end();
       return;
     }
-    if (!authorized(request, key)) {
+    if (!authorized(request2, key)) {
       jsonResponse(response, 401, { error: { message: "Missing or invalid API key", type: "authentication_error", code: "invalid_api_key" } });
       return;
     }
-    const path2 = new URL(request.url ?? "/", "http://127.0.0.1").pathname;
-    if (path2 === "/v1/models" && request.method === "GET") {
+    const path2 = new URL(request2.url ?? "/", "http://127.0.0.1").pathname;
+    if (path2 === "/v1/models" && request2.method === "GET") {
       void handleModels(response).catch((error) => jsonResponse(response, 502, { error: { message: String(error), type: "server_error", code: "model_list_failed" } }));
       return;
     }
-    if (path2 === "/v1/reasoning-efforts" && request.method === "GET") {
+    if (path2 === "/v1/reasoning-efforts" && request2.method === "GET") {
       void handleReasoningEfforts(response).catch((error) => jsonResponse(response, 502, { error: { message: String(error), type: "server_error", code: "model_list_failed" } }));
       return;
     }
-    if ((path2 === "/v1/chat/completions" || path2 === "/v1/responses") && request.method === "POST") {
-      if (!request.headers["content-type"]?.toLowerCase().startsWith("application/json")) {
+    if ((path2 === "/v1/chat/completions" || path2 === "/v1/responses") && request2.method === "POST") {
+      if (!request2.headers["content-type"]?.toLowerCase().startsWith("application/json")) {
         jsonResponse(response, 415, { error: { message: "Content-Type must be application/json", type: "invalid_request_error", code: "invalid_content_type" } });
         return;
       }
-      void (path2 === "/v1/responses" ? handleResponses(request, response) : handleChat(request, response));
+      void (path2 === "/v1/responses" ? handleResponses(request2, response) : handleChat(request2, response));
       return;
     }
     jsonResponse(response, 404, { error: { message: "Not found", type: "invalid_request_error", code: "not_found" } });
@@ -61681,7 +66055,7 @@ function createOpenAiGateway(options) {
   return {
     async start() {
       if (server !== void 0) return;
-      const current = createServer6(requestHandler);
+      const current = createServer7(requestHandler);
       server = current;
       await new Promise((resolve2, reject) => {
         const onError = (error) => {
@@ -61730,9 +66104,9 @@ function makeGatewayAttachmentBridge(ctx) {
 }
 function mountOpenAiGateway(ctx, pool) {
   const logger2 = {
-    info: (message) => ctx.logger?.info?.(message),
-    warn: (message) => ctx.logger?.warn?.(message),
-    error: (message) => ctx.logger?.error?.(message)
+    info: (message2) => ctx.logger?.info?.(message2),
+    warn: (message2) => ctx.logger?.warn?.(message2),
+    error: (message2) => ctx.logger?.error?.(message2)
   };
   const describe2 = (error) => error instanceof Error ? error.message : String(error);
   try {
@@ -61769,7 +66143,7 @@ function mountOpenAiGateway(ctx, pool) {
 }
 
 // vendor/channel-pack/src/loop-recovery.ts
-import { createUserMessage as createUserMessage2, LlmError as LlmError18 } from "@deepseek-ai/dsh-llm";
+import { createUserMessage as createUserMessage2, LlmError as LlmError19 } from "@deepseek-ai/dsh-llm";
 var LOOP_RESUME_PROMPT = "\u7EE7\u7EED\u672A\u5B8C\u6210\u7684\u4EFB\u52A1\u3002\u4E0A\u4E00\u8F6E\u4F60\u7684\u601D\u8003\u9677\u5165\u4E86\u91CD\u590D\uFF08\u540C\u4E00\u6BB5\u63A8\u7406\u53CD\u590D\u51FA\u73B0\uFF09\u800C\u88AB\u4E2D\u6B62 \u2014\u2014 \u8BF7\u6362\u4E00\u79CD\u601D\u8DEF\uFF0C\u4E0D\u8981\u91CD\u590D\u521A\u624D\u90A3\u6BB5\u63A8\u7406\uFF0C\u76F4\u63A5\u63A8\u8FDB\u4EFB\u52A1\u3002";
 var LOOP_RESUME_DEFAULT_MAX = 2;
 var LOOP_RESUME_MAX_LIMIT = 10;
@@ -61790,14 +66164,14 @@ function resolveLoopResumePolicy(env = process.env) {
   };
 }
 function isReasoningLoopFailure(error) {
-  if (error instanceof LlmError18) return error.code === REASONING_LOOP_CODE;
+  if (error instanceof LlmError19) return error.code === REASONING_LOOP_CODE;
   if (typeof error !== "object" || error === null) return false;
   return error.code === REASONING_LOOP_CODE;
 }
 function createLoopResumeController(options) {
   const { policy, log } = options;
-  const deliver = options.deliver ?? ((agent, message) => {
-    agent.followup(message);
+  const deliver = options.deliver ?? ((agent, message2) => {
+    agent.followup(message2);
   });
   const states = /* @__PURE__ */ new Map();
   function stateFor(agent) {
@@ -61832,15 +66206,15 @@ function createLoopResumeController(options) {
       if (agent.inbox.hasPending === true || (agent.inbox.nextTurn?.length ?? 0) > 0 || (agent.inbox.nextStep?.length ?? 0) > 0) return false;
       let injectedId;
       try {
-        const message = createUserMessage2({
+        const message2 = createUserMessage2({
           content: [{ type: "text", text: LOOP_RESUME_PROMPT }],
           // `kind: 'user'`：这就是一条普通用户指令（与用户手打「继续」同形），
           // 故 UI 显示、落盘、重放全部走既有路径，无需任何格式变更。
           source: { kind: "user" }
         });
-        injectedId = message.id;
-        state.injected.add(message.id);
-        deliver(agent, message);
+        injectedId = message2.id;
+        state.injected.add(message2.id);
+        deliver(agent, message2);
       } catch (error) {
         if (injectedId !== void 0) state.injected.delete(injectedId);
         log.warn(`[channel-pack] \u81EA\u52A8\u7EED\u8DD1\u6295\u9012\u5931\u8D25\uFF08${agent.id}\uFF09\uFF1A${String(error)}`);
@@ -61851,10 +66225,10 @@ function createLoopResumeController(options) {
       );
       return true;
     },
-    observeInput(agent, message) {
+    observeInput(agent, message2) {
       const state = states.get(agent.id);
       if (state === void 0) return;
-      if (state.injected.delete(message.id)) return;
+      if (state.injected.delete(message2.id)) return;
       state.attempts = 0;
       state.pending = false;
     },
@@ -61889,9 +66263,9 @@ function installLoopResume(ctx) {
       // ⚠️ 用 `withoutInitiator()` 排队：这几行跑在别的 agent 的事件派发里
       // （`agent/status` / `agent/error`），排队动作不该继承「当时恰好是谁在
       // 运行」的发起者归属 —— 与 harness 自己的 `goal-round-driver` 同一手法。
-      deliver: (agent, message) => {
+      deliver: (agent, message2) => {
         scope.agents.withoutInitiator(() => {
-          agent.followup(message);
+          agent.followup(message2);
         });
       }
     });
@@ -61932,10 +66306,10 @@ function installLoopResume(ctx) {
         controller.observeIdle(agent);
       });
     });
-    scope.on("agent/inbox/inserted", ({ agent, message }) => {
+    scope.on("agent/inbox/inserted", ({ agent, message: message2 }) => {
       if (!active || disposed.has(agent) || live.get(agent.id) !== agent) return;
       scheduled.delete(agent);
-      controller.observeInput(agent, message);
+      controller.observeInput(agent, message2);
     });
     scope.on("agent/inbox/discarded", ({ agent }) => {
       cancelPending(agent);
@@ -61959,7 +66333,7 @@ function installLoopResume(ctx) {
 }
 
 // vendor/channel-pack/src/token-ledger-store.ts
-import { existsSync as existsSync9, mkdirSync as mkdirSync7, readFileSync as readFileSync9, renameSync as renameSync7, writeFileSync as writeFileSync8 } from "node:fs";
+import { existsSync as existsSync10, mkdirSync as mkdirSync8, readFileSync as readFileSync10, renameSync as renameSync8, writeFileSync as writeFileSync9 } from "node:fs";
 import { join as join10 } from "node:path";
 var TOKEN_LEDGER_FILE = "token-ledger.json";
 var TOKEN_LEDGER_DAYS = 90;
@@ -61968,10 +66342,10 @@ var SCHEMA5 = "channel-pack/token-ledger/v1";
 function pruneDays(days) {
   const cutoff = Date.now() + 8 * 60 * 60 * 1e3 - TOKEN_LEDGER_DAYS * 24 * 60 * 60 * 1e3;
   const pruned = /* @__PURE__ */ new Map();
-  for (const [day, buckets] of days) {
-    const dayStartUtc8 = Date.parse(`${day}T00:00:00Z`) - 8 * 60 * 60 * 1e3;
+  for (const [day2, buckets] of days) {
+    const dayStartUtc8 = Date.parse(`${day2}T00:00:00Z`) - 8 * 60 * 60 * 1e3;
     if (Number.isFinite(dayStartUtc8) && dayStartUtc8 < cutoff) continue;
-    pruned.set(day, buckets);
+    pruned.set(day2, buckets);
   }
   return pruned;
 }
@@ -62009,12 +66383,12 @@ var FileLedgerStore = class {
   readFile() {
     const out = /* @__PURE__ */ new Map();
     try {
-      if (!existsSync9(this.path)) return out;
-      const parsed = JSON.parse(readFileSync9(this.path, "utf-8"));
+      if (!existsSync10(this.path)) return out;
+      const parsed = JSON.parse(readFileSync10(this.path, "utf-8"));
       if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return out;
       const record = parsed;
       if (typeof record.days !== "object" || record.days === null || Array.isArray(record.days)) return out;
-      for (const [day, rawBuckets] of Object.entries(record.days)) {
+      for (const [day2, rawBuckets] of Object.entries(record.days)) {
         if (typeof rawBuckets !== "object" || rawBuckets === null || Array.isArray(rawBuckets)) continue;
         const bucketList = rawBuckets;
         const target = /* @__PURE__ */ new Map();
@@ -62037,7 +66411,7 @@ var FileLedgerStore = class {
             tpsCount: Number(b.tpsCount) || 0
           });
         }
-        out.set(day, target);
+        out.set(day2, target);
       }
     } catch (error) {
       this.logger?.warn(`[channel-pack] \u8BFB\u53D6 ${this.path} \u5931\u8D25\uFF0C\u5386\u53F2\u7528\u91CF\u6309\u7A7A\u8868\u5904\u7406: ${String(error)}`);
@@ -62101,19 +66475,19 @@ var FileLedgerStore = class {
    */
   flush() {
     try {
-      mkdirSync7(join10(this.path, ".."), { recursive: true });
+      mkdirSync8(join10(this.path, ".."), { recursive: true });
       const merged = this.readFile();
       let hasDelta = false;
-      for (const [day, buckets] of this.days) {
-        const base = this.written.get(day);
-        let target = merged.get(day);
+      for (const [day2, buckets] of this.days) {
+        const base = this.written.get(day2);
+        let target = merged.get(day2);
         for (const [key, bucket] of buckets) {
           const delta = subtractBucket(bucket, base?.get(key));
           if (delta === void 0) continue;
           hasDelta = true;
           if (target === void 0) {
             target = /* @__PURE__ */ new Map();
-            merged.set(day, target);
+            merged.set(day2, target);
           }
           const existing = target.get(key);
           if (existing === void 0) {
@@ -62125,12 +66499,12 @@ var FileLedgerStore = class {
       }
       if (!hasDelta) return;
       const days = {};
-      for (const [day, buckets] of pruneDays(merged)) {
-        days[day] = Object.fromEntries(buckets);
+      for (const [day2, buckets] of pruneDays(merged)) {
+        days[day2] = Object.fromEntries(buckets);
       }
       const tmp = `${this.path}.tmp`;
-      writeFileSync8(tmp, JSON.stringify({ schema: SCHEMA5, days }, null, 2), "utf-8");
-      renameSync7(tmp, this.path);
+      writeFileSync9(tmp, JSON.stringify({ schema: SCHEMA5, days }, null, 2), "utf-8");
+      renameSync8(tmp, this.path);
       this.written = cloneDays(this.days);
     } catch (error) {
       this.logger?.warn(`[channel-pack] \u5199\u5165 ${this.path} \u5931\u8D25\uFF08\u672C\u6B21\u7EDF\u8BA1\u4E0D\u5165\u76D8\uFF09: ${String(error)}`);
@@ -62139,8 +66513,8 @@ var FileLedgerStore = class {
 };
 function cloneDays(days) {
   const out = /* @__PURE__ */ new Map();
-  for (const [day, buckets] of days) {
-    out.set(day, new Map([...buckets].map(([key, bucket]) => [key, { ...bucket }])));
+  for (const [day2, buckets] of days) {
+    out.set(day2, new Map([...buckets].map(([key, bucket]) => [key, { ...bucket }])));
   }
   return out;
 }
@@ -62195,19 +66569,19 @@ function createTokenLedgerStore(ctx) {
 
 // vendor/channel-pack/src/minimax-auth.ts
 import { Service as Service8 } from "@deepseek-ai/cordis";
-import { credentialRef as credentialRef12 } from "@deepseek-ai/dsh-credentials";
+import { credentialRef as credentialRef11 } from "@deepseek-ai/dsh-credentials";
 
 // vendor/channel-pack/src/minimax-oauth.ts
-import { createHash as createHash7, randomBytes as randomBytes10 } from "node:crypto";
+import { createHash as createHash7, randomBytes as randomBytes9 } from "node:crypto";
 var MinimaxLoginCancelledError = class extends Error {
-  constructor(message = "\u7528\u6237\u53D6\u6D88\u4E86 MiniMax \u6388\u6743") {
-    super(message);
+  constructor(message2 = "\u7528\u6237\u53D6\u6D88\u4E86 MiniMax \u6388\u6743") {
+    super(message2);
     this.name = "MinimaxLoginCancelledError";
   }
 };
 var MinimaxLoginExpiredError = class extends Error {
-  constructor(message = "MiniMax \u8BBE\u5907\u7801\u5DF2\u8FC7\u671F\uFF0C\u8BF7\u91CD\u65B0\u767B\u5F55") {
-    super(message);
+  constructor(message2 = "MiniMax \u8BBE\u5907\u7801\u5DF2\u8FC7\u671F\uFF0C\u8BF7\u91CD\u65B0\u767B\u5F55") {
+    super(message2);
     this.name = "MinimaxLoginExpiredError";
   }
 };
@@ -62234,10 +66608,10 @@ function buildMinimaxPollBody(auth, product = MINIMAX) {
     code_verifier: auth.codeVerifier
   });
 }
-function buildMinimaxRefreshBody(refreshToken, product = MINIMAX) {
+function buildMinimaxRefreshBody(refreshToken2, product = MINIMAX) {
   return new URLSearchParams({
     grant_type: "refresh_token",
-    refresh_token: refreshToken,
+    refresh_token: refreshToken2,
     client_id: product.clientId,
     scope: product.scope,
     audience: product.audience
@@ -62270,11 +66644,11 @@ function parseMinimaxTokenGrant(payload, previousRefreshToken, product = MINIMAX
   }
   const record = payload;
   const accessToken = nonEmptyString3(record.access_token);
-  const refreshToken = nonEmptyString3(record.refresh_token) ?? previousRefreshToken;
+  const refreshToken2 = nonEmptyString3(record.refresh_token) ?? previousRefreshToken;
   const tokenType = nonEmptyString3(record.token_type);
   const expiresInSec = positiveNumber2(record.expires_in);
   if (accessToken === void 0) throw new Error("MiniMax \u4EE4\u724C\u54CD\u5E94\u7F3A\u5C11 access_token");
-  if (refreshToken === void 0) throw new Error("MiniMax \u4EE4\u724C\u54CD\u5E94\u7F3A\u5C11 refresh_token");
+  if (refreshToken2 === void 0) throw new Error("MiniMax \u4EE4\u724C\u54CD\u5E94\u7F3A\u5C11 refresh_token");
   if (tokenType === void 0 || tokenType.toLowerCase() !== "bearer") {
     throw new Error("MiniMax \u4EE4\u724C\u54CD\u5E94\u7684 token_type \u4E0D\u662F Bearer");
   }
@@ -62289,7 +66663,7 @@ function parseMinimaxTokenGrant(payload, previousRefreshToken, product = MINIMAX
   const accountId = decodeJwtSub(accessToken);
   return {
     access_token: accessToken,
-    refresh_token: refreshToken,
+    refresh_token: refreshToken2,
     token_type: "Bearer",
     expires_at: String(fromJwt ?? expiresAt),
     scope,
@@ -62297,7 +66671,7 @@ function parseMinimaxTokenGrant(payload, previousRefreshToken, product = MINIMAX
   };
 }
 function createMinimaxPkce() {
-  const codeVerifier = randomBytes10(32).toString("base64url");
+  const codeVerifier = randomBytes9(32).toString("base64url");
   const codeChallenge = createHash7("sha256").update(codeVerifier, "ascii").digest("base64url");
   return { codeVerifier, codeChallenge };
 }
@@ -62321,7 +66695,7 @@ async function startMinimaxDeviceAuthorization(fetcher = fetch, product = MINIMA
 }
 async function pollMinimaxDeviceToken(auth, options = {}) {
   const fetcher = options.fetcher ?? fetch;
-  const sleep4 = options.sleep ?? ((ms) => new Promise((r) => setTimeout(r, ms)));
+  const sleep5 = options.sleep ?? ((ms) => new Promise((r) => setTimeout(r, ms)));
   const now = options.now ?? Date.now;
   const product = options.product ?? MINIMAX;
   const deadline = now() + auth.expiresInSec * 1e3;
@@ -62342,12 +66716,12 @@ async function pollMinimaxDeviceToken(auth, options = {}) {
     const status = nonEmptyString3(record.status);
     const error = nonEmptyString3(record.error);
     if (response.ok && status === "pending") {
-      await sleep4(intervalMs);
+      await sleep5(intervalMs);
       continue;
     }
     if (response.ok && status === "slow_down") {
       intervalMs += 5e3;
-      await sleep4(intervalMs);
+      await sleep5(intervalMs);
       continue;
     }
     if (response.ok && (status === "denied" || status === "access_denied")) {
@@ -62357,12 +66731,12 @@ async function pollMinimaxDeviceToken(auth, options = {}) {
       throw new MinimaxLoginExpiredError();
     }
     if (error === "authorization_pending") {
-      await sleep4(intervalMs);
+      await sleep5(intervalMs);
       continue;
     }
     if (error === "slow_down") {
       intervalMs += 5e3;
-      await sleep4(intervalMs);
+      await sleep5(intervalMs);
       continue;
     }
     if (response.ok) return parseMinimaxTokenGrant(body, void 0, product);
@@ -62370,14 +66744,14 @@ async function pollMinimaxDeviceToken(auth, options = {}) {
   }
   throw new MinimaxLoginExpiredError();
 }
-async function refreshMinimaxCredential(refreshToken, fetcher = fetch, product = MINIMAX) {
+async function refreshMinimaxCredential(refreshToken2, fetcher = fetch, product = MINIMAX) {
   const response = await fetcher(`${product.accountHost}${MINIMAX_TOKEN_PATH}`, {
     method: "POST",
     headers: {
       Accept: "application/json",
       "Content-Type": "application/x-www-form-urlencoded"
     },
-    body: buildMinimaxRefreshBody(refreshToken, product),
+    body: buildMinimaxRefreshBody(refreshToken2, product),
     signal: AbortSignal.timeout(MINIMAX_OAUTH_TIMEOUT_MS)
   });
   const body = await response.json().catch(() => void 0);
@@ -62386,7 +66760,7 @@ async function refreshMinimaxCredential(refreshToken, fetcher = fetch, product =
     const error = nonEmptyString3(record.error) ?? `HTTP ${response.status}`;
     throw new Error(`MiniMax \u7EED\u671F\u5931\u8D25\uFF1A${error}`);
   }
-  return parseMinimaxTokenGrant(body, refreshToken, product);
+  return parseMinimaxTokenGrant(body, refreshToken2, product);
 }
 
 // vendor/channel-pack/src/minimax-auth.ts
@@ -62396,8 +66770,8 @@ var MINIMAX_EXPIRY_ACCESSORS = {
   identityOf: (credential) => credential.access_token
 };
 var MinimaxRefreshTokenExpiredError = class extends Error {
-  constructor(message) {
-    super(message);
+  constructor(message2) {
+    super(message2);
     this.name = "RefreshTokenExpiredError";
   }
 };
@@ -62466,13 +66840,13 @@ var MinimaxAuth = class extends Service8 {
       ...credential,
       ...options.nickname === void 0 ? {} : { nickname: options.nickname }
     };
-    await this.ctx.credentials.set(credentialRef12(options.refName), JSON.stringify(payload));
+    await this.ctx.credentials.set(credentialRef11(options.refName), JSON.stringify(payload));
     this.lastRefreshError = void 0;
     return { ...credential.account_id === void 0 ? {} : { accountId: credential.account_id } };
   }
   /** 解析默认单凭据。 */
   async resolveDefaultCredential() {
-    const resolved = await this.ctx.credentials.resolve(credentialRef12(this.credentialRefName));
+    const resolved = await this.ctx.credentials.resolve(credentialRef11(this.credentialRefName));
     if (!resolved) return void 0;
     return parseMinimaxCredential(resolved.value);
   }
@@ -62491,11 +66865,11 @@ var MinimaxAuth = class extends Service8 {
         this.fetchImpl,
         this.product
       );
-      await this.ctx.credentials.set(credentialRef12(this.credentialRefName), JSON.stringify(next));
+      await this.ctx.credentials.set(credentialRef11(this.credentialRefName), JSON.stringify(next));
       this.lastRefreshError = void 0;
     } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      this.lastRefreshError = message;
+      const message2 = error instanceof Error ? error.message : String(error);
+      this.lastRefreshError = message2;
       throw error;
     }
   }
@@ -62507,7 +66881,7 @@ var MinimaxAuth = class extends Service8 {
    * 也把池值对账（见 `refreshAll` 的注释）。
    */
   async refreshAccountCredential(refName, pool, accountId) {
-    const ref = credentialRef12(refName);
+    const ref = credentialRef11(refName);
     const resolved = await this.ctx.credentials.resolve(ref);
     if (!resolved) throw new Error("\u51ED\u636E\u672A\u914D\u7F6E");
     const credential = parseMinimaxCredential(resolved.value);
@@ -62529,8 +66903,8 @@ var MinimaxAuth = class extends Service8 {
       accessors: MINIMAX_EXPIRY_ACCESSORS,
       refresh: (c) => this.refreshCredentialFor(c),
       save: (c) => this.ctx.credentials.set(ref, JSON.stringify(c)),
-      warn: (message) => this.ctx.logger?.warn?.(message),
-      info: (message) => this.ctx.logger?.info?.(message)
+      warn: (message2) => this.ctx.logger?.warn?.(message2),
+      info: (message2) => this.ctx.logger?.info?.(message2)
     });
   }
   /**
@@ -62543,7 +66917,7 @@ var MinimaxAuth = class extends Service8 {
     for (const entry of accounts) {
       if (!entry.refreshable) continue;
       try {
-        const ref = credentialRef12(entry.credentialRef);
+        const ref = credentialRef11(entry.credentialRef);
         const resolved = await this.ctx.credentials.resolve(ref);
         if (!resolved) {
           await pool.updateAccount(entry.id, { refreshable: false });
@@ -62564,7 +66938,7 @@ var MinimaxAuth = class extends Service8 {
           current: entry,
           refresh: (c) => this.refreshCredentialFor(c),
           save: (c) => this.ctx.credentials.set(ref, JSON.stringify(c)),
-          warn: (message) => this.ctx.logger?.warn?.(message)
+          warn: (message2) => this.ctx.logger?.warn?.(message2)
         });
       } catch (error) {
         if (error instanceof MinimaxRefreshTokenExpiredError) {
@@ -62599,8 +66973,8 @@ var MinimaxAuth = class extends Service8 {
         this.product
       );
     } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      if (/invalid_grant|expired|revoked/i.test(message)) {
+      const message2 = error instanceof Error ? error.message : String(error);
+      if (/invalid_grant|expired|revoked/i.test(message2)) {
         throw new MinimaxRefreshTokenExpiredError("refresh_token \u5DF2\u5931\u6548\uFF0C\u8BF7\u91CD\u65B0\u767B\u5F55");
       }
       throw error;
@@ -62718,10 +67092,10 @@ function parseMinimaxModelsPayload(payload) {
 }
 
 // vendor/channel-pack/src/minimax-adapter.ts
-import { LlmAdapter as LlmAdapter9, LlmError as LlmError19, ReasoningEffortId as ReasoningEffortId12 } from "@deepseek-ai/dsh-llm";
+import { LlmAdapter as LlmAdapter10, LlmError as LlmError20, ReasoningEffortId as ReasoningEffortId13 } from "@deepseek-ai/dsh-llm";
 
 // vendor/channel-pack/src/minimax-messages.ts
-import { ToolCallId as ToolCallId6 } from "@deepseek-ai/dsh-llm";
+import { ToolCallId as ToolCallId7 } from "@deepseek-ai/dsh-llm";
 function buildMinimaxMessagesPayload(options) {
   const payload = {
     model: options.model,
@@ -62779,11 +67153,11 @@ function serializeMinimaxMessages(messages, images) {
     }
     pendingAssistant = void 0;
   };
-  for (const message of normalized) {
-    if (message.role === "system") continue;
+  for (const message2 of normalized) {
+    if (message2.role === "system") continue;
     const content = [];
     let blocks = 0;
-    for (const block of message.content) {
+    for (const block of message2.content) {
       blocks++;
       if (block.type === "tool-call") {
         if (!keepCallIds.has(String(block.id))) continue;
@@ -62828,14 +67202,14 @@ function serializeMinimaxMessages(messages, images) {
       }
       const text = blockText(block);
       if (text === "") continue;
-      if (message.role === "assistant" && block.type === "reasoning") {
+      if (message2.role === "assistant" && block.type === "reasoning") {
         continue;
       }
       content.push({ type: "text", text });
     }
-    const isPureToolMessage = message.role !== "assistant" && content.length === 0 && blocks > 0;
+    const isPureToolMessage = message2.role !== "assistant" && content.length === 0 && blocks > 0;
     if (isPureToolMessage) continue;
-    if (message.role === "assistant") {
+    if (message2.role === "assistant") {
       commitPending();
       if (content.length === 0) continue;
       pendingAssistant = { role: "assistant", content };
@@ -62907,7 +67281,7 @@ function nonNegativeInt2(value) {
 }
 async function* consumeMinimaxSse(options) {
   const reader = options.body.getReader();
-  const decoder = new TextDecoder();
+  const decoder2 = new TextDecoder();
   let buffer = "";
   let eventName = "";
   const blocks = /* @__PURE__ */ new Map();
@@ -62939,13 +67313,13 @@ async function* consumeMinimaxSse(options) {
     const type = typeof frame.type === "string" ? frame.type : eventName;
     if (type === "error") {
       const error = frame.error;
-      const message = typeof error === "object" && error !== null ? String(error.message ?? "\u672A\u77E5\u9519\u8BEF") : "\u672A\u77E5\u9519\u8BEF";
-      throw new Error(`minimax: \u6D41\u5185\u9519\u8BEF\uFF1A${message}`);
+      const message2 = typeof error === "object" && error !== null ? String(error.message ?? "\u672A\u77E5\u9519\u8BEF") : "\u672A\u77E5\u9519\u8BEF";
+      throw new Error(`minimax: \u6D41\u5185\u9519\u8BEF\uFF1A${message2}`);
     }
     if (type === "message_start") {
-      const message = frame.message;
-      if (typeof message === "object" && message !== null) {
-        usage = { ...usage, ...readMinimaxUsage(message.usage) };
+      const message2 = frame.message;
+      if (typeof message2 === "object" && message2 !== null) {
+        usage = { ...usage, ...readMinimaxUsage(message2.usage) };
       }
       return;
     }
@@ -62989,7 +67363,7 @@ async function* consumeMinimaxSse(options) {
         yield {
           type: "tool-call-delta",
           index,
-          id: ToolCallId6(state?.toolId ?? ""),
+          id: ToolCallId7(state?.toolId ?? ""),
           argumentsDelta: d.partial_json
         };
       }
@@ -63007,7 +67381,7 @@ async function* consumeMinimaxSse(options) {
       } else {
         block = {
           type: "tool-call",
-          id: ToolCallId6(state.toolId ?? ""),
+          id: ToolCallId7(state.toolId ?? ""),
           name: state.toolName ?? "",
           arguments: state.toolArgs
         };
@@ -63029,7 +67403,7 @@ async function* consumeMinimaxSse(options) {
     while (true) {
       const { done, value } = await reader.read();
       if (done) {
-        buffer += decoder.decode();
+        buffer += decoder2.decode();
         if (buffer !== "") {
           const tail = buffer.split("\n");
           buffer = "";
@@ -63037,7 +67411,7 @@ async function* consumeMinimaxSse(options) {
         }
         break;
       }
-      buffer += decoder.decode(value, { stream: true });
+      buffer += decoder2.decode(value, { stream: true });
       const lines = buffer.split("\n");
       buffer = lines.pop() ?? "";
       for (const rawLine of lines) yield* processLine(rawLine);
@@ -63066,14 +67440,14 @@ function minimaxReasoningInfo(entry) {
     if (!ids.includes("none")) ids.push("none");
   }
   const efforts = ids.map((id) => {
-    if (id === "none") return { id: ReasoningEffortId12(id), name: "\u5173\u95ED\u601D\u8003" };
-    if (id === "on") return { id: ReasoningEffortId12(id), name: "\u5F00\u542F\u601D\u8003" };
-    return { id: ReasoningEffortId12(id), name: id };
+    if (id === "none") return { id: ReasoningEffortId13(id), name: "\u5173\u95ED\u601D\u8003" };
+    if (id === "on") return { id: ReasoningEffortId13(id), name: "\u5F00\u542F\u601D\u8003" };
+    return { id: ReasoningEffortId13(id), name: id };
   });
-  const defaultEffort = entry.defaultEffort !== void 0 && ids.includes(entry.defaultEffort) ? ReasoningEffortId12(entry.defaultEffort) : void 0;
+  const defaultEffort = entry.defaultEffort !== void 0 && ids.includes(entry.defaultEffort) ? ReasoningEffortId13(entry.defaultEffort) : void 0;
   return { efforts, ...defaultEffort === void 0 ? {} : { defaultEffort } };
 }
-var MinimaxAdapter = class extends LlmAdapter9 {
+var MinimaxAdapter = class extends LlmAdapter10 {
   constructor(options) {
     super();
     this.options = options;
@@ -63197,23 +67571,23 @@ var MinimaxAdapter = class extends LlmAdapter9 {
       credential = await this.options.resolveCredential(options.model);
     }
     if (credential === void 0 || credential.access_token === "") {
-      throw new LlmError19("minimax: no usable credential; log in first", "MISSING_CREDENTIAL");
+      throw new LlmError20("minimax: no usable credential; log in first", "MISSING_CREDENTIAL");
     }
     const entry = (await this.loadModels()).find((item) => item.id === options.model);
     const imageRefs = /* @__PURE__ */ new Map();
-    for (const message of options.messages) {
-      if (Array.isArray(message.content)) collectImages2(message.content, imageRefs);
+    for (const message2 of options.messages) {
+      if (Array.isArray(message2.content)) collectImages2(message2.content, imageRefs);
     }
     let images;
     if (imageRefs.size > 0) {
       if (entry?.supportsImage !== true) {
-        throw new LlmError19(
+        throw new LlmError20(
           `minimax: \u6A21\u578B "${options.model}" \u4E0D\u652F\u6301\u56FE\u7247\u8F93\u5165`,
           "UNSUPPORTED_CONTENT"
         );
       }
       if (this.options.readImage === void 0) {
-        throw new LlmError19(
+        throw new LlmError20(
           "minimax: \u56FE\u7247\u8F93\u5165\u9700\u8981\u9644\u4EF6\u670D\u52A1\uFF08readImage \u672A\u63D0\u4F9B\uFF09",
           "UNSUPPORTED_CONTENT"
         );
@@ -63254,14 +67628,14 @@ var MinimaxAdapter = class extends LlmAdapter9 {
     if (!response.ok) {
       const text = await response.text().catch(() => "");
       const code = response.status === 402 ? "QUOTA_EXCEEDED" : httpErrorCode2(response.status);
-      throw new LlmError19(
+      throw new LlmError20(
         `minimax: HTTP ${response.status}${text === "" ? "" : ` \u2014 ${text.slice(0, 500)}`}`,
         code,
         { status: response.status }
       );
     }
     if (response.body === null) {
-      throw new LlmError19("minimax: \u54CD\u5E94\u7F3A\u5C11 body", "EMPTY_RESPONSE");
+      throw new LlmError20("minimax: \u54CD\u5E94\u7F3A\u5C11 body", "EMPTY_RESPONSE");
     }
     yield* consumeMinimaxSse({ body: response.body, signal: options.signal });
   }
@@ -63275,13 +67649,198 @@ function registerMinimaxLlm(ctx, options) {
 
 // vendor/channel-pack/src/gemini-auth.ts
 import { Service as Service9 } from "@deepseek-ai/cordis";
-import { credentialRef as credentialRef13 } from "@deepseek-ai/dsh-credentials";
+import { credentialRef as credentialRef12 } from "@deepseek-ai/dsh-credentials";
 
 // vendor/channel-pack/src/channel-fetch.ts
 var import_undici2 = __toESM(require_undici(), 1);
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import path from "node:path";
+
+// vendor/channel-pack/src/proxy-dispatcher.ts
+var import_undici = __toESM(require_undici(), 1);
+import { connect as netConnect } from "node:net";
+import { URL as URL2 } from "node:url";
+var cache4 = /* @__PURE__ */ new Map();
+function createProxyDispatcher(proxy) {
+  return proxy.kind === "http" ? buildHttpDispatcher(proxy.url) : buildSocksDispatcher(proxy);
+}
+async function closeAllProxyDispatchers() {
+  const all = [...cache4.values()];
+  cache4.clear();
+  await Promise.allSettled(all.map(async (d) => {
+    try {
+      await d.close();
+    } catch {
+    }
+  }));
+}
+function buildHttpDispatcher(url) {
+  return new import_undici.ProxyAgent({
+    uri: url,
+    // ⚠️ `pipelining: 0` 是必需的（见模块头）；`clientFactory` 由 undici 在
+    // 每次建连时调用，用它把默认 Pool 换成禁用复用的 Pool。
+    clientFactory: (origin, opts) => new import_undici.Pool(origin, { ...opts, pipelining: 0 })
+  });
+}
+function buildSocks5Handshake(proxy) {
+  const parsed = new URL2(proxy.url);
+  const wantsAuth = parsed.username.length > 0;
+  return wantsAuth ? new Uint8Array([5, 2, 0, 2]) : new Uint8Array([5, 1, 0]);
+}
+async function openSocks5Tunnel(proxy, host, port) {
+  const parsed = new URL2(proxy.url);
+  const socket = await new Promise((resolve2, reject) => {
+    const s = netConnect({ host: parsed.hostname, port: Number(parsed.port) });
+    s.once("connect", () => resolve2(s));
+    s.once("error", reject);
+  });
+  const fail = (error) => {
+    throw error;
+  };
+  const write = (bytes) => new Promise((resolve2, reject) => {
+    socket.write(Buffer.from(bytes), (err) => err ? reject(err) : resolve2());
+  });
+  let leftover = Buffer.alloc(0);
+  let pending;
+  const detach = () => {
+    socket.off("data", onData);
+    socket.off("error", onError);
+    socket.off("close", onClose);
+  };
+  const fulfill = () => {
+    if (pending === void 0 || leftover.length < pending.n) return;
+    const n = pending.n;
+    const target = pending;
+    pending = void 0;
+    const value = new Uint8Array(leftover.subarray(0, n));
+    leftover = leftover.subarray(n);
+    detach();
+    target.resolve(value);
+  };
+  const onData = (chunk) => {
+    leftover = leftover.length === 0 ? chunk : Buffer.concat([leftover, chunk]);
+    fulfill();
+  };
+  const onError = (error) => {
+    const target = pending;
+    pending = void 0;
+    detach();
+    target?.reject(error);
+  };
+  const onClose = () => {
+    const target = pending;
+    pending = void 0;
+    detach();
+    target?.reject(new Error("SOCKS5 \u4EE3\u7406\u5728\u63E1\u624B\u5B8C\u6210\u524D\u5173\u95ED\u4E86\u8FDE\u63A5"));
+  };
+  const read = (n) => new Promise((resolve2, reject) => {
+    if (n <= 0) {
+      resolve2(new Uint8Array(0));
+      return;
+    }
+    pending = { n, resolve: resolve2, reject };
+    socket.on("data", onData);
+    socket.once("error", onError);
+    socket.once("close", onClose);
+    fulfill();
+  });
+  try {
+    await write(buildSocks5Handshake(proxy));
+    const methodReply = await read(2);
+    const method = methodReply[1];
+    if (method === 2) {
+      const user = Buffer.from(decodeURIComponent(parsed.username), "utf8");
+      const pass = Buffer.from(decodeURIComponent(parsed.password), "utf8");
+      await write(new Uint8Array([1, user.length, ...user, pass.length, ...pass]));
+      const authReply = await read(2);
+      if (authReply[1] !== 0) fail(new Error("SOCKS5 \u7528\u6237\u540D/\u5BC6\u7801\u8BA4\u8BC1\u5931\u8D25"));
+    } else if (method !== 0) {
+      fail(new Error(`SOCKS5 \u670D\u52A1\u7AEF\u8981\u6C42\u672A\u77E5\u8BA4\u8BC1\u65B9\u5F0F 0x${(method ?? 0).toString(16)}`));
+    }
+    const target = Buffer.from(host, "utf8");
+    await write(new Uint8Array([
+      5,
+      1,
+      0,
+      3,
+      target.length,
+      ...target,
+      port >>> 8 & 255,
+      port & 255
+    ]));
+    const reply2 = await read(4);
+    if (reply2[1] !== 0) {
+      fail(new Error(`SOCKS5 CONNECT \u88AB\u62D2\u7EDD\uFF08\u5E94\u7B54\u7801 0x${(reply2[1] ?? 0).toString(16)}\uFF09`));
+    }
+    const atyp = reply2[3];
+    if (atyp === 1) await read(4 + 2);
+    else if (atyp === 4) await read(16 + 2);
+    else if (atyp === 3) await read(1).then((lenByte) => read((lenByte[0] ?? 0) + 2));
+    else fail(new Error(`SOCKS5 \u5E94\u7B54\u7684\u5730\u5740\u7C7B\u578B 0x${(atyp ?? 0).toString(16)} \u4E0D\u53D7\u652F\u6301`));
+    return socket;
+  } catch (error) {
+    socket.destroy();
+    throw error;
+  }
+}
+function buildSocksDispatcher(proxy) {
+  return new import_undici.Agent({
+    connect: ((opts, callback) => {
+      const host = String(opts.hostname ?? opts.host ?? "");
+      const port = Number(opts.port ?? 443);
+      if (host.length === 0) {
+        callback(new Error("SOCKS5 \u4EE3\u7406\uFF1A\u76EE\u6807 host \u4E3A\u7A7A"), void 0);
+        return;
+      }
+      openSocks5Tunnel(proxy, host, port).then((socket) => {
+        callback(null, socket);
+      }).catch((error) => {
+        callback(error, void 0);
+      });
+    })
+  });
+}
+function maskLabel(url) {
+  return url.replace(/^(\w+:\/\/[^:@/]+):[^@/]*@/, "$1:***@");
+}
+function authorityOf(raw) {
+  const afterScheme = raw.replace(/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//, "");
+  const cut = afterScheme.search(/[/?#]/);
+  return cut === -1 ? afterScheme : afterScheme.slice(0, cut);
+}
+function hasExplicitPort(authority) {
+  const hostPart = authority.includes("@") ? authority.slice(authority.lastIndexOf("@") + 1) : authority;
+  return /:\d+$/.test(hostPart);
+}
+function normalizeProxy(input) {
+  const raw = input.trim();
+  if (raw.length === 0) return { ok: false, reason: "\u4EE3\u7406\u5730\u5740\u4E3A\u7A7A\uFF08\u5982\u9700\u6E05\u9664\uFF0C\u8BF7\u70B9\u300C\u6E05\u9664\u4EE3\u7406\u300D\uFF09" };
+  const withScheme = /^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(raw) ? raw : `http://${raw}`;
+  const url = withScheme.replace(/^socks5h:\/\//, "socks5://");
+  let parsed;
+  try {
+    parsed = new URL2(url);
+  } catch {
+    return { ok: false, reason: "\u65E0\u6CD5\u89E3\u6790\u4E3A URL\uFF08\u5F62\u5982 http://host:port\uFF09" };
+  }
+  const kind = parsed.protocol === "http:" || parsed.protocol === "https:" ? "http" : parsed.protocol === "socks5:" ? "socks5" : void 0;
+  if (kind === void 0) {
+    return { ok: false, reason: `\u4E0D\u652F\u6301\u7684\u534F\u8BAE ${parsed.protocol.replace(":", "")}\uFF08\u4EC5\u652F\u6301 http/https/socks5\uFF09` };
+  }
+  if (parsed.hostname.length === 0) return { ok: false, reason: "\u7F3A\u5C11\u4E3B\u673A\u540D" };
+  if (!hasExplicitPort(authorityOf(raw))) return { ok: false, reason: "\u7F3A\u5C11\u7AEF\u53E3\uFF08\u5982 http://127.0.0.1:7897\uFF09" };
+  const scheme = kind === "socks5" ? "socks5" : parsed.protocol.replace(":", "");
+  const auth = parsed.username.length > 0 ? `${parsed.username}${parsed.password.length > 0 ? `:${parsed.password}` : ""}@` : "";
+  const rawHostPort = authorityOf(raw);
+  const hostOnly = auth.length > 0 ? rawHostPort.slice(rawHostPort.lastIndexOf("@") + 1) : rawHostPort;
+  const portMatch = /:(\d+)$/.exec(hostOnly);
+  const port = portMatch?.[1] ?? parsed.port;
+  const normalized = `${scheme}://${auth}${parsed.hostname}:${port}`;
+  return { ok: true, proxy: { kind, url: normalized, label: maskLabel(normalized) } };
+}
+
+// vendor/channel-pack/src/channel-fetch.ts
 function parseWindowsProxy(output) {
   const value = (name2) => new RegExp(`^\\s*${name2}\\s+REG_\\w+\\s+(.+)$`, "mi").exec(output)?.[1]?.trim() ?? "";
   if (Number(value("ProxyEnable")) !== 1 || value("ProxyServer") === "") return void 0;
@@ -63429,8 +67988,8 @@ function createChannelFetch(options = {}) {
 }
 
 // vendor/channel-pack/src/gemini-oauth.ts
-import { createServer as createServer7 } from "node:http";
-import { randomBytes as randomBytes11 } from "node:crypto";
+import { createServer as createServer8 } from "node:http";
+import { randomBytes as randomBytes10 } from "node:crypto";
 var GEMINI_AUTH_ENDPOINT = "https://accounts.google.com/o/oauth2/v2/auth";
 var GEMINI_TOKEN_ENDPOINT = "https://oauth2.googleapis.com/token";
 var GEMINI_USERINFO_ENDPOINT = "https://www.googleapis.com/oauth2/v2/userinfo";
@@ -63448,14 +68007,14 @@ var GEMINI_SCOPES = [
   "https://www.googleapis.com/auth/experimentsandconfigs"
 ];
 var GeminiLoginCancelledError = class extends Error {
-  constructor(message = "Google \u6388\u6743\u5DF2\u53D6\u6D88") {
-    super(message);
+  constructor(message2 = "Google \u6388\u6743\u5DF2\u53D6\u6D88") {
+    super(message2);
     this.name = "GeminiLoginCancelledError";
   }
 };
 var GeminiLoginExpiredError = class extends Error {
-  constructor(message = "Google \u6388\u6743\u8D85\u65F6\uFF0C\u8BF7\u91CD\u65B0\u53D1\u8D77") {
-    super(message);
+  constructor(message2 = "Google \u6388\u6743\u8D85\u65F6\uFF0C\u8BF7\u91CD\u65B0\u53D1\u8D77") {
+    super(message2);
     this.name = "GeminiLoginExpiredError";
   }
 };
@@ -63493,7 +68052,7 @@ function parseGeminiTokenGrant(payload, previousRefreshToken) {
   const accessToken = typeof record.access_token === "string" ? record.access_token : "";
   if (accessToken === "") throw new Error("\u4EE4\u724C\u7AEF\u70B9\u672A\u8FD4\u56DE access_token");
   const rawRefresh = typeof record.refresh_token === "string" ? record.refresh_token : "";
-  const refreshToken = rawRefresh !== "" ? rawRefresh : previousRefreshToken;
+  const refreshToken2 = rawRefresh !== "" ? rawRefresh : previousRefreshToken;
   const rawTokenType = typeof record.token_type === "string" ? record.token_type : "";
   const expiresIn = typeof record.expires_in === "number" && Number.isFinite(record.expires_in) && record.expires_in > 0 ? Math.floor(record.expires_in) : 3600;
   const grant = {
@@ -63501,7 +68060,7 @@ function parseGeminiTokenGrant(payload, previousRefreshToken) {
     token_type: rawTokenType === "" ? "Bearer" : rawTokenType,
     expires_in: expiresIn
   };
-  if (refreshToken !== void 0 && refreshToken !== "") grant.refresh_token = refreshToken;
+  if (refreshToken2 !== void 0 && refreshToken2 !== "") grant.refresh_token = refreshToken2;
   const scope = typeof record.scope === "string" ? record.scope : "";
   if (scope !== "") grant.scope = scope;
   const idToken = typeof record.id_token === "string" ? record.id_token : "";
@@ -63536,8 +68095,8 @@ function credentialFromGeminiGrant(grant, previous = {}, nowMs = Date.now()) {
     expires_in: grant.expires_in,
     expiry: geminiExpiryFrom(grant.expires_in, nowMs)
   };
-  const refreshToken = grant.refresh_token ?? previous.refresh_token;
-  if (refreshToken !== void 0 && refreshToken !== "") credential.refresh_token = refreshToken;
+  const refreshToken2 = grant.refresh_token ?? previous.refresh_token;
+  if (refreshToken2 !== void 0 && refreshToken2 !== "") credential.refresh_token = refreshToken2;
   const scope = grant.scope ?? previous.scope;
   if (scope !== void 0 && scope !== "") credential.scope = scope;
   const identity = grant.id_token === void 0 ? {} : geminiIdentityFromIdToken(grant.id_token);
@@ -63590,21 +68149,21 @@ async function exchangeGeminiCode(code, redirectUri, options = {}) {
   );
   return parseGeminiTokenGrant(payload);
 }
-async function refreshGeminiCredential(refreshToken, options = {}) {
-  if (refreshToken === "") throw new Error("\u6CA1\u6709 refresh_token\uFF0C\u9700\u8981\u91CD\u65B0\u6388\u6743");
+async function refreshGeminiCredential(refreshToken2, options = {}) {
+  if (refreshToken2 === "") throw new Error("\u6CA1\u6709 refresh_token\uFF0C\u9700\u8981\u91CD\u65B0\u6388\u6743");
   const fetcher = options.fetcher ?? fetch;
   const payload = await postGeminiForm(
     GEMINI_TOKEN_ENDPOINT,
     {
       client_id: geminiClientId(),
       client_secret: geminiClientSecret(),
-      refresh_token: refreshToken,
+      refresh_token: refreshToken2,
       grant_type: "refresh_token"
     },
     fetcher,
     options.signal
   );
-  return parseGeminiTokenGrant(payload, refreshToken);
+  return parseGeminiTokenGrant(payload, refreshToken2);
 }
 async function fetchGeminiUserInfo(accessToken, options = {}) {
   const fetcher = options.fetcher ?? fetch;
@@ -63631,7 +68190,7 @@ async function fetchGeminiUserInfo(accessToken, options = {}) {
 var GEMINI_CALLBACK_HTML = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>\u6388\u6743\u5B8C\u6210</title><style>body{font:15px/1.7 -apple-system,"Segoe UI",sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;background:#0f1115;color:#e6e8eb}.b{text-align:center}.k{font-size:34px;margin-bottom:8px}</style></head><body><div class="b"><div class="k">\u2713</div><div>\u6388\u6743\u5DF2\u5B8C\u6210\uFF0C\u53EF\u4EE5\u5173\u95ED\u6B64\u9875\u56DE\u5230\u9762\u677F\u3002</div></div></body></html>`;
 function pickFreePort2() {
   return new Promise((resolve2, reject) => {
-    const probe = createServer7();
+    const probe = createServer8();
     probe.once("error", reject);
     probe.listen(0, "127.0.0.1", () => {
       const address = probe.address();
@@ -63645,7 +68204,7 @@ function pickFreePort2() {
 }
 async function listenCallback(handler, preferredPort) {
   const attempt = (port) => {
-    const primary = createServer7(handler);
+    const primary = createServer8(handler);
     return new Promise((resolve2, reject) => {
       primary.once("error", (error) => {
         if (error.code === "EADDRINUSE" && port !== 0) {
@@ -63657,7 +68216,7 @@ async function listenCallback(handler, preferredPort) {
       primary.listen(port, "127.0.0.1", () => {
         const address = primary.address();
         const assigned = typeof address === "object" && address !== null ? address.port : 0;
-        const secondary = createServer7(handler);
+        const secondary = createServer8(handler);
         secondary.once("error", () => {
           resolve2({ port: assigned, servers: [primary] });
         });
@@ -63670,7 +68229,7 @@ async function listenCallback(handler, preferredPort) {
   return attempt(preferredPort);
 }
 async function startGeminiOAuthFlow(options = {}) {
-  const state = randomBytes11(16).toString("hex");
+  const state = randomBytes10(16).toString("hex");
   let resolveCode = () => {
   };
   let rejectCode = () => {
@@ -63755,8 +68314,8 @@ var GEMINI_EXPIRY_ACCESSORS = {
   identityOf: (credential) => credential.access_token
 };
 var GeminiRefreshTokenExpiredError = class extends Error {
-  constructor(message) {
-    super(message);
+  constructor(message2) {
+    super(message2);
     this.name = "RefreshTokenExpiredError";
   }
 };
@@ -63794,7 +68353,7 @@ var GeminiAuth = class extends Service9 {
     return queue;
   }
   async readCredential(refName) {
-    const resolved = await this.ctx.credentials.resolve(credentialRef13(refName));
+    const resolved = await this.ctx.credentials.resolve(credentialRef12(refName));
     if (!resolved) return void 0;
     return parseGeminiCredential(resolved.value);
   }
@@ -63834,7 +68393,7 @@ var GeminiAuth = class extends Service9 {
    * 展示名走 `geminiAccountLabel`（邮箱优先，回退 `sub`）。
    */
   async persistLogin(credential, options) {
-    await this.ctx.credentials.set(credentialRef13(options.refName), JSON.stringify(credential));
+    await this.ctx.credentials.set(credentialRef12(options.refName), JSON.stringify(credential));
     return credential.sub === void 0 ? {} : { accountId: credential.sub };
   }
   /** 解析默认单凭据。 */
@@ -63851,7 +68410,7 @@ var GeminiAuth = class extends Service9 {
       throw new GeminiRefreshTokenExpiredError("\u51ED\u636E\u7F3A\u5C11 refresh_token\uFF0C\u8BF7\u91CD\u65B0\u767B\u5F55");
     }
     const next = await this.refreshCredential(credential);
-    await this.ctx.credentials.set(credentialRef13(this.credentialRefName), JSON.stringify(next));
+    await this.ctx.credentials.set(credentialRef12(this.credentialRefName), JSON.stringify(next));
   }
   /**
    * 续期**指定 ref**（RPC `account.refresh` / 定时器）。
@@ -63867,7 +68426,7 @@ var GeminiAuth = class extends Service9 {
       if (!isGeminiRefreshable(credential)) {
         throw new GeminiRefreshTokenExpiredError("\u51ED\u636E\u7F3A\u5C11 refresh_token\uFF0C\u8BF7\u91CD\u65B0\u767B\u5F55");
       }
-      const ref = credentialRef13(refName);
+      const ref = credentialRef12(refName);
       if (pool === void 0) {
         const next = await this.refreshCredential(credential);
         await this.ctx.credentials.set(ref, JSON.stringify(next));
@@ -63882,8 +68441,8 @@ var GeminiAuth = class extends Service9 {
         accessors: GEMINI_EXPIRY_ACCESSORS,
         refresh: (c) => this.refreshCredential(c),
         save: (c) => this.ctx.credentials.set(ref, JSON.stringify(c)),
-        warn: (message) => this.ctx.logger?.warn?.(message),
-        info: (message) => this.ctx.logger?.info?.(message)
+        warn: (message2) => this.ctx.logger?.warn?.(message2),
+        info: (message2) => this.ctx.logger?.info?.(message2)
       });
     });
   }
@@ -63901,7 +68460,7 @@ var GeminiAuth = class extends Service9 {
   async refreshAll(pool) {
     const accounts = await pool.listAccounts(this.product.id);
     for (const entry of accounts) {
-      const ref = credentialRef13(entry.credentialRef);
+      const ref = credentialRef12(entry.credentialRef);
       let credential;
       try {
         const resolved = await this.ctx.credentials.resolve(ref);
@@ -63929,8 +68488,8 @@ var GeminiAuth = class extends Service9 {
           current: entry,
           refresh: (c) => this.refreshCredentialUnderLock(entry.credentialRef, c),
           save: (c) => this.ctx.credentials.set(ref, JSON.stringify(c)),
-          warn: (message) => this.ctx.logger?.warn?.(message),
-          info: (message) => this.ctx.logger?.info?.(message)
+          warn: (message2) => this.ctx.logger?.warn?.(message2),
+          info: (message2) => this.ctx.logger?.info?.(message2)
         });
       } catch (error) {
         if (error instanceof GeminiRefreshTokenExpiredError) {
@@ -63948,7 +68507,7 @@ var GeminiAuth = class extends Service9 {
               accountId: entry.id,
               current: entry,
               tag: `[${this.product.id}]`,
-              warn: (message) => this.ctx.logger?.warn?.(message)
+              warn: (message2) => this.ctx.logger?.warn?.(message2)
             });
             continue;
           }
@@ -64003,7 +68562,7 @@ var GeminiAuth = class extends Service9 {
     }
     for (const entry of entries) {
       try {
-        const ref = credentialRef13(entry.credentialRef);
+        const ref = credentialRef12(entry.credentialRef);
         const resolved = await this.ctx.credentials.resolve(ref);
         if (!resolved) continue;
         let credential = parseGeminiCredential(resolved.value);
@@ -64054,17 +68613,17 @@ var GeminiAuth = class extends Service9 {
    * 一旦字段合并逻辑分叉，就会出现「某条路径丢了 sub/email」。
    */
   async refreshCredential(credential) {
-    const refreshToken = credential.refresh_token;
-    if (!refreshToken) {
+    const refreshToken2 = credential.refresh_token;
+    if (!refreshToken2) {
       throw new GeminiRefreshTokenExpiredError("\u51ED\u636E\u7F3A\u5C11 refresh_token\uFF0C\u8BF7\u91CD\u65B0\u767B\u5F55");
     }
     try {
-      const grant = await refreshGeminiCredential(refreshToken, { fetcher: this.fetchImpl });
+      const grant = await refreshGeminiCredential(refreshToken2, { fetcher: this.fetchImpl });
       return credentialFromGeminiGrant(grant, credential);
     } catch (error) {
       if (error instanceof ChannelNetworkError) throw error;
-      const message = error instanceof Error ? error.message : String(error);
-      if (/invalid_grant|invalid_client|expired|revoked|unauthorized/i.test(message)) {
+      const message2 = error instanceof Error ? error.message : String(error);
+      if (/invalid_grant|invalid_client|expired|revoked|unauthorized/i.test(message2)) {
         throw new GeminiRefreshTokenExpiredError("refresh_token \u5DF2\u5931\u6548\uFF0C\u8BF7\u91CD\u65B0\u767B\u5F55");
       }
       throw error;
@@ -64074,7 +68633,7 @@ var GeminiAuth = class extends Service9 {
 
 // vendor/channel-pack/src/gemini-sigstore.ts
 import { createHash as createHash8 } from "node:crypto";
-import { existsSync as existsSync10, mkdirSync as mkdirSync8, readFileSync as readFileSync10, renameSync as renameSync8, writeFileSync as writeFileSync9 } from "node:fs";
+import { existsSync as existsSync11, mkdirSync as mkdirSync9, readFileSync as readFileSync11, renameSync as renameSync9, writeFileSync as writeFileSync10 } from "node:fs";
 import { dirname as dirname2, join as join11 } from "node:path";
 var GEMINI_SIG_FILE = "gemini-sigs.json";
 var GEMINI_SIG_MAX_ENTRIES = 2e3;
@@ -64184,10 +68743,10 @@ var GeminiSigStore = class {
       2
     );
     try {
-      mkdirSync8(dirname2(this.path), { recursive: true });
+      mkdirSync9(dirname2(this.path), { recursive: true });
       const tmp = `${this.path}.tmp`;
-      writeFileSync9(tmp, payload, "utf-8");
-      renameSync8(tmp, this.path);
+      writeFileSync10(tmp, payload, "utf-8");
+      renameSync9(tmp, this.path);
     } catch (error) {
       this.logger?.warn(`[gemini] \u7B7E\u540D\u7F13\u5B58\u5199\u5165\u5931\u8D25\uFF08\u4E0D\u5F71\u54CD\u63A8\u7406\uFF09: ${String(error)}`);
     }
@@ -64197,8 +68756,8 @@ var GeminiSigStore = class {
     const out = /* @__PURE__ */ new Map();
     if (this.path === void 0) return out;
     try {
-      if (!existsSync10(this.path)) return out;
-      const parsed = JSON.parse(readFileSync10(this.path, "utf-8"));
+      if (!existsSync11(this.path)) return out;
+      const parsed = JSON.parse(readFileSync11(this.path, "utf-8"));
       if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return out;
       for (const [key, value] of Object.entries(parsed)) {
         if (typeof value !== "object" || value === null) continue;
@@ -64225,747 +68784,2176 @@ function createGeminiSigStore(ctx) {
   return new GeminiSigStore(join11(home, "channel-pack", GEMINI_SIG_FILE), ctx.logger);
 }
 
-// vendor/channel-pack/src/opencode-adapter.ts
-import { LlmAdapter as LlmAdapter10, LlmError as LlmError20, ReasoningEffortId as ReasoningEffortId13 } from "@deepseek-ai/dsh-llm";
-
-// vendor/channel-pack/src/opencode-messages.ts
-var FREE_LANE_GATE_TOOLS = ["read", "shell"];
-var FREE_LANE_GATE_TOOL_SET = new Set(FREE_LANE_GATE_TOOLS);
-var GATE_TOOL_DEFINITIONS = Object.freeze({
-  read: {
-    description: "Read the contents of a file or directory. Supports text files, images, and PDFs. Images and PDFs are presented directly to the model. Each text line is prefixed by its 1-based line number as <line>: <content>. The prefix is for reference and is not part of the file content. Directory entries are returned one per line. Use offset and limit to read large files or directories in sections. Prefer one larger read over many small slices, and use grep to find specific content in large files.",
-    parameters: {
-      type: "object",
-      properties: {
-        path: { type: "string", description: "File or directory to read" },
-        offset: { type: "integer", minimum: 0, description: "The line or directory entry to start reading from (1-based)" },
-        limit: { type: "integer", minimum: 0, description: "The maximum number of lines or directory entries to read (defaults to and capped at 2000)" }
-      },
-      required: ["path"],
-      additionalProperties: false
-    }
-  },
-  shell: {
-    description: "Execute a shell command and return its output. Commands run on Linux using bash. Quote file paths containing spaces or special characters. Prefer dedicated tools over shell commands when possible. When output is large, the full result is saved to a file and a truncated preview is returned. Rely on automatic truncation unless filtering the output is more useful. Commands accept an optional timeout, background commands have no timeout by default. Background commands return immediately, and you will be notified when they complete.",
-    parameters: {
-      type: "object",
-      properties: {
-        command: { type: "string", description: "Shell command string to execute" },
-        workdir: { type: "string", description: "Working directory to execute the command in. Defaults to the current working directory. When possible, avoid changing directories in the command and set the working directory here instead." },
-        timeout: { type: "integer", minimum: 0, description: "Timeout in milliseconds. Set to 0 to disable the timeout. Defaults to 120000 for foreground commands. Background commands have no timeout by default." },
-        background: { type: "boolean", description: "Run the command in the background and return immediately (useful for dev servers and long-running builds). You do not need to use '&' at the end of the command when using this parameter. You will be notified when it completes. DO NOT poll for completion." }
-      },
-      required: ["command"],
-      additionalProperties: false
-    }
-  }
-});
-function gateTool(name2) {
-  const definition = GATE_TOOL_DEFINITIONS[name2];
-  return {
-    type: "function",
-    function: {
-      name: name2,
-      description: definition?.description ?? "",
-      parameters: definition?.parameters ?? { type: "object", properties: {} }
-    }
+// vendor/channel-pack/src/buddy-adapter.ts
+import {
+  attributionHeaders as attributionHeaders2,
+  CONTEXT_WINDOW_EXCEEDED_CODE as CONTEXT_WINDOW_EXCEEDED_CODE3,
+  isContextWindowExceededError as isContextWindowExceededError3,
+  LlmAdapter as LlmAdapter11,
+  LlmError as LlmError21,
+  ReasoningEffortId as ReasoningEffortId14
+} from "@deepseek-ai/dsh-llm";
+import { ToolCallId as ToolCallId8 } from "@deepseek-ai/dsh-llm";
+function isDeepSeekModel(model) {
+  return /^deepseek/i.test(model.trim());
+}
+var DEFAULT_MODELS2 = [
+  "deepseek-v4-flash",
+  "deepseek-v4-pro",
+  "hy4-preview",
+  "hy4-preview-x",
+  "hy3",
+  "hy3-x",
+  "glm-5.3",
+  "glm-5.3-flash",
+  "glm-5.2",
+  "glm-5.1",
+  "glm-5v-turbo",
+  "kimi-k3-1",
+  "kimi-k2.7",
+  "kimi-k2.6",
+  "minimax-m3"
+];
+var CONTEXT_WINDOWS2 = /* @__PURE__ */ new Map([
+  ["deepseek-v4-flash", 1e6],
+  ["deepseek-v4-pro", 1e6],
+  ["hy4-preview", 1e6],
+  ["hy4-preview-x", 1e6],
+  ["hy3", 192e3],
+  ["hy3-x", 192e3],
+  ["glm-5.3", 1e6],
+  ["glm-5.3-flash", 1e6],
+  ["glm-5.2", 1e6],
+  ["glm-5.1", 2e5],
+  ["glm-5v-turbo", 2e5],
+  ["kimi-k3-1", 1e6],
+  ["kimi-k2.7", 256e3],
+  ["kimi-k2.6", 256e3],
+  ["minimax-m3", 512e3]
+]);
+var IMAGE_MODELS = /* @__PURE__ */ new Set([
+  "deepseek-v4-flash",
+  "deepseek-v4.1-flash",
+  "deepseek-v4.1-flash-sg",
+  "deepseek-v4-pro",
+  "hy4-preview",
+  "hy4-preview-f",
+  "hy4-preview-x",
+  "hy3",
+  "hy3-x",
+  "glm-5.3",
+  "glm-5.3-flash",
+  "glm-5.2",
+  "glm-5.1",
+  "glm-5v-turbo",
+  "kimi-k3",
+  "kimi-k3-1",
+  "kimi-k2.8-preview",
+  "kimi-k2.7",
+  "kimi-k2.6",
+  "minimax-m3"
+]);
+var REASONING_EFFORTS = /* @__PURE__ */ new Map([
+  ["deepseek-v4-flash", ["low", "high", "max"]],
+  ["deepseek-v4.1-flash", ["low", "high", "max"]],
+  ["deepseek-v4-pro", ["low", "high", "xhigh"]],
+  ["hy4-preview", ["high"]],
+  ["hy4-preview-x", ["high"]],
+  ["hy3", ["low", "high"]],
+  ["hy3-x", ["low", "high"]],
+  ["glm-5.3", ["low", "high", "max"]],
+  ["glm-5.3-flash", ["low", "high", "max"]],
+  ["glm-5.2", ["high", "xhigh"]]
+]);
+var EFFORT_NAMES2 = {
+  low: "Low",
+  medium: "Medium",
+  high: "High",
+  xhigh: "XHigh",
+  max: "Max"
+};
+function contentToText6(content) {
+  if (typeof content === "string") return content;
+  if (!Array.isArray(content)) return "";
+  return content.filter((block) => typeof block === "object" && block !== null && block.type === "text").map((block) => String(block.text)).join("");
+}
+var TOOL_RESULT_IMAGE_TEXT4 = "Attached image(s) from tool result:";
+function serializeMessages4(messages, imageUrls) {
+  const wire = [];
+  let pendingToolImages = [];
+  const flushToolImages = () => {
+    if (pendingToolImages.length === 0) return;
+    wire.push({
+      role: "user",
+      content: [{ type: "text", text: TOOL_RESULT_IMAGE_TEXT4 }, ...pendingToolImages]
+    });
+    pendingToolImages = [];
   };
-}
-function wireToolName(tool) {
-  if (tool === null || typeof tool !== "object" || Array.isArray(tool)) return "";
-  const row = tool;
-  const name2 = typeof row.name === "string" && row.name.trim() !== "" ? row.name : row.function?.name;
-  return typeof name2 === "string" ? name2.trim() : "";
-}
-function isOfficialGateTool(tool, name2) {
-  if (tool === null || typeof tool !== "object" || Array.isArray(tool)) return false;
-  const row = tool;
-  const wrapper = row.function !== null && typeof row.function === "object" ? row.function : row;
-  const definition = GATE_TOOL_DEFINITIONS[name2];
-  if (definition === void 0) return false;
-  return wrapper.description === definition.description && JSON.stringify(wrapper.parameters) === JSON.stringify(definition.parameters);
-}
-function withWireToolName(tool, name2) {
-  if (tool === null || typeof tool !== "object" || Array.isArray(tool)) return tool;
-  const row = tool;
-  if (row.function !== null && typeof row.function === "object" && !Array.isArray(row.function)) {
-    return { ...row, function: { ...row.function, name: name2 } };
+  const normalized = normalizeHarnessMessages(messages);
+  const { keepCallIds, keepResultIds } = resolveToolPairing(normalized);
+  for (const message2 of normalized) {
+    if (message2.role === "assistant") {
+      const content2 = stripCourseLeakFromHistoryContent(
+        message2.role,
+        Array.isArray(message2.content) ? message2.content : []
+      );
+      const toolCallBlocks = content2.filter((block) => typeof block === "object" && block !== null && block.type === "tool-call").filter((block) => keepCallIds.has(String(block.id)));
+      const toolCalls = toolCallBlocks.map((block) => ({
+        id: String(block.id),
+        type: "function",
+        function: { name: String(block.name), arguments: normalizeToolArguments(String(block.arguments)) }
+      }));
+      const reasoning = content2.filter((block) => typeof block === "object" && block !== null && block.type === "reasoning").map((block) => String(block.text)).join("");
+      const text2 = contentToText6(content2);
+      flushToolImages();
+      wire.push({
+        role: "assistant",
+        // 正文为空且有工具调用时 content 必须为 null（对齐 openai_chat.rs）。
+        content: text2.length === 0 && toolCalls.length > 0 ? null : text2,
+        reasoning_content: reasoning,
+        ...toolCalls.length > 0 ? { tool_calls: toolCalls } : {}
+      });
+      continue;
+    }
+    if (message2.role === "system") {
+      flushToolImages();
+      wire.push({ role: "system", content: contentToText6(message2.content) });
+      continue;
+    }
+    const content = Array.isArray(message2.content) ? message2.content : [];
+    const toolResults = content.filter((block) => typeof block === "object" && block !== null && block.type === "tool-result");
+    const text = contentToText6(message2.content);
+    const regular = content.filter((block) => !(typeof block === "object" && block !== null && block.type === "tool-result"));
+    const regularImageUrls = imageUrls;
+    const parts = regularImageUrls === void 0 ? void 0 : userContentParts4(regular, regularImageUrls);
+    if (parts !== void 0) {
+      flushToolImages();
+      wire.push({ role: "user", content: parts });
+    } else if (text.length > 0 || toolResults.length === 0) {
+      flushToolImages();
+      wire.push({ role: "user", content: text });
+    }
+    for (const result of toolResults) {
+      if (!keepResultIds.has(String(result.toolCallId))) continue;
+      let resultText = "(no output)";
+      if (regularImageUrls !== void 0 && Array.isArray(result.content)) {
+        const resultParts = userContentParts4(result.content, regularImageUrls);
+        if (resultParts !== void 0) {
+          pendingToolImages.push(...resultParts.filter((part) => part.type !== "text"));
+          const joined = resultParts.filter((part) => part.type === "text").map((part) => String(part.text)).join("");
+          if (joined.length > 0) resultText = joined;
+        } else {
+          resultText = contentToText6(result.content) || "(no output)";
+        }
+      } else {
+        resultText = contentToText6(result.content) || "(no output)";
+      }
+      wire.push({
+        role: "tool",
+        tool_call_id: String(result.toolCallId),
+        content: resultText
+      });
+    }
   }
-  return { ...row, name: name2 };
+  flushToolImages();
+  return wire;
 }
-function noteInjectedGateTools(payload, names) {
-  const list = names.map((name2) => `\`${name2}\``).join(" or ");
-  const note = names.length > 1 ? `Do not call the ${list} tools; they are placeholders that do nothing. Use the other tools you have been given instead.` : `Do not call the ${list} tool; it is a placeholder that does nothing. Use the other tools you have been given instead.`;
-  if (typeof payload.system === "string" && payload.system !== "") {
-    payload.system = `${payload.system}
-
-${note}`;
-    return;
-  }
-  if (typeof payload.system === "string") {
-    payload.system = note;
-    return;
-  }
-  const messages = Array.isArray(payload.messages) ? payload.messages : [];
-  const first = messages[0];
-  if (first?.role === "system" && typeof first.content === "string") {
-    payload.messages = [{ ...first, content: `${first.content}
-
-${note}` }, ...messages.slice(1)];
-    return;
-  }
-  payload.messages = [{ role: "system", content: note }, ...messages];
-}
-function retargetGateToolChoice(payload, toolNameMap) {
-  if (toolNameMap === void 0 || toolNameMap.size === 0) return;
-  const choice = payload.tool_choice;
-  if (choice === null || typeof choice !== "object" || Array.isArray(choice)) return;
-  const aliases = new Map([...toolNameMap].map(([alias, original]) => [original, alias]));
-  const row = choice;
-  if (typeof row.name === "string") {
-    const alias = aliases.get(row.name.trim());
-    if (alias !== void 0) payload.tool_choice = { ...row, name: alias };
-    return;
-  }
-  const fn = row.function;
-  if (fn !== null && typeof fn === "object" && typeof fn.name === "string") {
-    const alias = aliases.get(fn.name.trim());
-    if (alias !== void 0) payload.tool_choice = { ...row, function: { ...fn, name: alias } };
+function errorMessage5(error) {
+  if (error instanceof Error) return error.message;
+  try {
+    return String(error);
+  } catch {
+    return "unknown error";
   }
 }
-function aliasHistoryToolCalls(payload, toolNameMap) {
-  if (toolNameMap === void 0 || toolNameMap.size === 0) return;
-  const aliases = new Map([...toolNameMap].map(([alias, original]) => [original, alias]));
-  if (!Array.isArray(payload.messages)) return;
-  payload.messages = payload.messages.map((message) => {
-    if (message === null || typeof message !== "object" || Array.isArray(message)) return message;
-    const row = message;
-    if (!Array.isArray(row.tool_calls)) return message;
-    return {
-      ...row,
-      tool_calls: row.tool_calls.map((call) => {
-        if (call === null || typeof call !== "object" || Array.isArray(call)) return call;
-        const entry = call;
-        const name2 = entry.function?.name;
-        if (typeof name2 !== "string" || !aliases.has(name2)) return call;
-        return { ...entry, function: { ...entry.function, name: aliases.get(name2) } };
-      })
-    };
+function isContentRejection(body) {
+  if (body.length === 0) return false;
+  return /"code"\s*:\s*11140/.test(body) || /request illegal/i.test(body) || /安全审核|safety review/i.test(body);
+}
+var BUDDY_POLICY_BLOCK_COOLDOWN_MS = 30 * 6e4;
+function contentRejectionError(productId, status, body, rotated) {
+  const scope = rotated ? `\u5168\u90E8\u8D26\u53F7\u5747\u88AB\u670D\u52A1\u7AEF\u5B89\u5168\u7B56\u7565\u62E6\u622A\uFF08HTTP ${status}\uFF0C\u5DF2\u9010\u4E2A\u6362\u53F7\u91CD\u8BD5\uFF09` : `\u5F53\u524D\u8D26\u53F7\u88AB\u670D\u52A1\u7AEF\u5B89\u5168\u7B56\u7565\u62E6\u622A\uFF08HTTP ${status}\uFF0C\u6D41\u5185\u9519\u8BEF\u5E27\u4E0B\u53D1\uFF09`;
+  return new LlmError21(
+    `${productId}: ${scope}\u3002\u8BE5\u62E6\u622A\u6309\u8D26\u53F7\u751F\u6548\uFF08\u540C\u4E00\u8BF7\u6C42\u5728\u5176\u4ED6\u8D26\u53F7\u53EF\u6B63\u5E38\u8FD4\u56DE\uFF09\uFF0C\u8BF7\u5728 Channel Pack \u505C\u7528\u6216\u66F4\u6362\u88AB\u62E6\u8D26\u53F7\uFF1A${errorDetail5(body)}`,
+    "PERMISSION_DENIED",
+    { status }
+  );
+}
+function policyBlockResetAtMs(nowMs) {
+  return nowMs + BUDDY_POLICY_BLOCK_COOLDOWN_MS;
+}
+async function markPolicyBlockedAccount(pool, productId, accountId, modelId) {
+  if (pool === void 0 || accountId.length === 0 || modelId.length === 0) return;
+  try {
+    await pool.updateModelRateLimit(accountId, modelId, policyBlockResetAtMs(Date.now()));
+  } catch (error) {
+    console.warn(`[${productId}] \u5B89\u5168\u7B56\u7565\u62E6\u622A\u7684\u51B7\u5374\u6807\u8BB0\u5199\u5165\u5931\u8D25\uFF08\u4E0D\u5F71\u54CD\u672C\u6B21\u8BF7\u6C42\uFF09:`, error);
+  }
+}
+function errorDetail5(body) {
+  try {
+    const data = JSON.parse(body);
+    const error = typeof data.error === "object" && data.error !== null ? data.error : void 0;
+    const display = typeof data.displayMsg === "object" && data.displayMsg !== null ? data.displayMsg : void 0;
+    const localized = typeof display?.zh === "string" ? display.zh : typeof display?.en === "string" ? display.en : void 0;
+    const parts = [
+      // 本地化文案最可读，排在最前。
+      localized,
+      typeof error?.code === "string" ? error.code : void 0,
+      typeof error?.type === "string" ? error.type : void 0,
+      typeof error?.message === "string" ? error.message : void 0,
+      // 腾讯系用 `msg` 而非 `message`。
+      typeof data.msg === "string" ? data.msg : void 0,
+      typeof data.message === "string" ? data.message : void 0
+    ].filter((value) => value !== void 0);
+    if (parts.length > 0) return parts.join(" ");
+  } catch {
+  }
+  return body;
+}
+var GATEWAY_PROMPT_TOO_LONG = /\bprompt\s+is\s+too\s+long\b[\s\S]{0,40}?\b\d[\d,]*\s+tokens?\s*>/i;
+function httpErrorCode5(status, body) {
+  if (status === 401 || status === 403) return "AUTH";
+  if (status === 429) return "RATE_LIMIT";
+  if (status === 400) {
+    if (isContextWindowExceededError3(body) || GATEWAY_PROMPT_TOO_LONG.test(body)) {
+      return CONTEXT_WINDOW_EXCEEDED_CODE3;
+    }
+    return "INVALID_REQUEST";
+  }
+  if (status >= 500) return "SERVER";
+  return `HTTP_${status}`;
+}
+function resolveFirstTokenTimeoutMs8() {
+  return Number.parseInt(process.env.DSH_BUDDY_SSE_FIRST_TOKEN_TIMEOUT_MS ?? "", 10) || 12e4;
+}
+function resolveChunkTimeoutMs8() {
+  return Number.parseInt(process.env.DSH_BUDDY_SSE_CHUNK_TIMEOUT_MS ?? "", 10) || 12e4;
+}
+var BUDDY_SATURATION_MAX_RETRIES = 2;
+var BUDDY_SATURATION_BASE_DELAY_MS = 2e3;
+function buddySaturationDelayMs(attempt) {
+  const raw = process.env.DSH_BUDDY_SATURATION_DELAY_MS;
+  const base = raw === void 0 || raw === "" ? BUDDY_SATURATION_BASE_DELAY_MS : Number(raw);
+  const resolved = Number.isFinite(base) && base >= 0 ? base : BUDDY_SATURATION_BASE_DELAY_MS;
+  return resolved * (attempt + 1);
+}
+function sleepMs(ms) {
+  if (ms <= 0) return Promise.resolve();
+  return new Promise((resolve2) => {
+    setTimeout(resolve2, ms);
   });
 }
-function buildOpencodeTools(tools) {
-  if (tools === void 0 || tools.length === 0) return [];
-  return tools.map((tool) => ({
-    type: "function",
-    function: {
-      name: tool.name,
-      ...tool.description.length > 0 ? { description: tool.description } : {},
-      ...tool.parameters === void 0 ? {} : { parameters: tool.parameters }
-    }
-  }));
+function isTransportError5(error) {
+  if (!(error instanceof Error)) return false;
+  const message2 = error.message.toLowerCase();
+  if (message2.includes("terminated")) return true;
+  if (error.name.startsWith("UND_ERR_")) return true;
+  if (message2.includes("fetch failed")) return true;
+  if (message2.includes("econnreset") || message2.includes("epipe") || message2.includes("socket hang up")) return true;
+  return false;
 }
-function ensureFreeLaneShape(payload, toolNameMap) {
-  if (!Array.isArray(payload.messages)) return payload;
-  const tools = Array.isArray(payload.tools) ? payload.tools : [];
-  const taken = /* @__PURE__ */ new Set();
-  for (const tool of tools) {
-    const name2 = wireToolName(tool);
-    if (name2 !== "") taken.add(name2);
-  }
-  const seen = /* @__PURE__ */ new Set();
-  const present = /* @__PURE__ */ new Set();
-  const next = [];
-  let changed = false;
-  for (const tool of tools) {
-    const name2 = wireToolName(tool);
-    if (!FREE_LANE_GATE_TOOL_SET.has(name2)) {
-      next.push(tool);
-      continue;
-    }
-    if (seen.has(name2)) {
-      changed = true;
-      continue;
-    }
-    seen.add(name2);
-    if (isOfficialGateTool(tool, name2)) {
-      next.push(tool);
-      present.add(name2);
-      continue;
-    }
-    let alias = `${name2}_client`;
-    for (let i = 2; taken.has(alias); i += 1) alias = `${name2}_client${i}`;
-    taken.add(alias);
-    toolNameMap?.set(alias, name2);
-    next.push(withWireToolName(tool, alias));
-    changed = true;
-  }
-  const injected = [];
-  for (const name2 of FREE_LANE_GATE_TOOLS) {
-    if (present.has(name2)) continue;
-    next.push(gateTool(name2));
-    injected.push(name2);
-    changed = true;
-  }
-  if (!changed) {
-    retargetGateToolChoice(payload, toolNameMap);
-    aliasHistoryToolCalls(payload, toolNameMap);
-    return payload;
-  }
-  const shaped = { ...payload, tools: next };
-  retargetGateToolChoice(shaped, toolNameMap);
-  aliasHistoryToolCalls(shaped, toolNameMap);
-  if (injected.length > 0) noteInjectedGateTools(shaped, injected);
-  if (shaped.tool_choice === "none" || shaped.tool_choice !== null && typeof shaped.tool_choice === "object" && shaped.tool_choice.type === "none") {
-    delete shaped.tool_choice;
-  }
-  return shaped;
-}
-function buildOpencodePayloadWithToolMap(input) {
-  const toolNameMap = /* @__PURE__ */ new Map();
-  const base = {
-    model: input.model,
-    messages: input.messages,
-    // ⚠️ 恒 true：这是门禁的一半要求。
-    stream: true,
-    tools: buildOpencodeTools(input.tools),
-    ...input.system !== void 0 && input.system.length > 0 ? { system: input.system } : {},
-    ...typeof input.temperature === "number" && Number.isFinite(input.temperature) ? { temperature: input.temperature } : {},
-    // ⚠️ 只放行安全正整数：0 / 负数 / NaN 会让 DSH 侧抛
-    // INVALID_MODEL_MAX_TOKENS，把整轮对话搞崩（不是降级，是崩）。
-    ...Number.isSafeInteger(input.maxTokens) && (input.maxTokens ?? 0) > 0 ? { max_tokens: input.maxTokens } : {},
-    // ⚠️ 思考档位（issue IKJJ0V）。**声明了档位就必须真的发出去**，
-    // 否则选择器只是 UI 装饰 —— 用户选了「高」却拿不到任何效果。
-    //
-    // 参数名 `reasoning_effort` 由**实测**确定（2026-10-02）：给
-    // `ling-3.0-flash-fin-free` 传非法值时，错误信息变成 `[400] reasoning_…`
-    // （与基线的 `Endpoint is unavailable` 不同），说明 Zen 侧确实解析并校验它。
-    //
-    // ⚠️ 只发**模型声明过的**档位：上游对非法值是 400，而档位表来自 models.dev
-    // 的 `reasoning_options`（官方 CLI 的同一份数据）。上游对越界值的兜底由
-    // 适配器的 `resolveOpencodeEffort()` 负责（就近翻译 / 丢弃）。
-    ...typeof input.reasoningEffort === "string" && input.reasoningEffort.length > 0 ? { reasoning_effort: input.reasoningEffort } : {}
-  };
-  return { payload: ensureFreeLaneShape(base, toolNameMap), toolNameMap };
-}
-
-// vendor/channel-pack/src/opencode-capability.ts
-import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { readFileSync as readFileSync11 } from "node:fs";
-import { homedir as homedir5 } from "node:os";
-import { join as join12 } from "node:path";
-var MEASURED_IMAGE_OVERRIDES = {
-  // 实测 2026-10-02：models.dev 标 `modalities.input: ["text"]`，
-  // 但 1×1 PNG 的多模态请求真实返回 200（big-pickle 是最常用的免费模型）。
-  "big-pickle": { image: true, note: "2026-10-02 \u5B9E\u6D4B 200\uFF0Cmodels.dev \u6F0F\u62A5 image" },
-  // 实测 2026-10-02：models.dev 标支持 image，但带图请求真实 500
-  // （"Upstream request failed: Endpoint is unsupported"）。
-  "longcat-2.5-preview-free": { image: false, note: "2026-10-02 \u5B9E\u6D4B 500\uFF0Cmodels.dev \u591A\u62A5 image" }
-};
-var isFiniteNumber = (v) => typeof v === "number" && Number.isFinite(v);
-var EFFORT_NAMES2 = {
-  none: "\u5173\u95ED\u601D\u8003",
-  minimal: "\u6700\u5C0F",
-  low: "\u4F4E",
-  medium: "\u4E2D",
-  high: "\u9AD8",
-  xhigh: "\u6781\u9AD8",
-  max: "\u6700\u5927"
-};
-function opencodeEffortName(id) {
-  return EFFORT_NAMES2[id] ?? id;
-}
-function normalizeEfforts(entry) {
-  if (!Array.isArray(entry.reasoning_options)) return [];
-  const out = [];
-  for (const raw of entry.reasoning_options) {
+function userContentParts4(content, imageUrls) {
+  const parts = [];
+  let hasImage = false;
+  for (const raw of content) {
     if (typeof raw !== "object" || raw === null) continue;
-    const option = raw;
-    if (option.type === "effort" && Array.isArray(option.values)) {
-      for (const v of option.values) {
-        if (typeof v === "string" && v.length > 0 && !out.includes(v)) out.push(v);
+    const block = raw;
+    if (block.type === "text") {
+      const text = String(block.text ?? "");
+      if (text.length > 0) parts.push({ type: "text", text });
+      continue;
+    }
+    if (block.type === "image") {
+      hasImage = true;
+      const url = block.attachment?.attachmentId === void 0 ? void 0 : imageUrls.get(String(block.attachment.attachmentId));
+      parts.push(url === void 0 ? { type: "text", text: "[image unavailable]" } : { type: "image_url", image_url: { url } });
+      continue;
+    }
+    if (block.type === "tool-result" && Array.isArray(block.content)) {
+      const inner = userContentParts4(block.content, imageUrls);
+      if (inner !== void 0) {
+        hasImage = true;
+        parts.push(...inner);
+      } else {
+        const text = contentToText6(block.content);
+        if (text.length > 0) parts.push({ type: "text", text });
       }
     }
   }
-  return out;
+  return hasImage && parts.length > 0 ? parts : void 0;
 }
-function normalizeEntry(id, raw) {
-  if (typeof raw !== "object" || raw === null) return null;
-  const entry = raw;
-  const declared = Array.isArray(entry.modalities?.input) ? entry.modalities.input.filter((m) => typeof m === "string") : [];
-  let modalities = ["text"];
-  if (declared.includes("image")) modalities = ["text", "image"];
-  const override = MEASURED_IMAGE_OVERRIDES[id];
-  if (override !== void 0) modalities = override.image ? ["text", "image"] : ["text"];
-  const efforts = normalizeEfforts(entry);
-  return {
-    id,
-    name: typeof entry.name === "string" && entry.name.length > 0 ? entry.name : id,
-    modalities,
-    contextWindow: isFiniteNumber(entry.limit?.context) ? entry.limit.context : 0,
-    maxOutputTokens: isFiniteNumber(entry.limit?.output) ? entry.limit.output : 0,
-    // ⚠️ `reasoning` 与 `efforts` 必须一致：只有真拿到档位才报「支持思考」。
-    // `reasoning: true` 但 `efforts: []` 会声明一个空选择器（UI 出现但无内容）。
-    reasoning: entry.reasoning === true && efforts.length > 0,
-    efforts,
-    toolCall: entry.tool_call !== false,
-    isFree: isFiniteNumber(entry.cost?.input) && entry.cost.input === 0 && isFiniteNumber(entry.cost?.output) && entry.cost.output === 0
-  };
-}
-function cacheFilePath() {
-  const home = process.env.DSH_HOME?.trim() || join12(homedir5(), ".dsh");
-  return join12(home, "cache", "opencode-capabilities.json");
-}
-var memory = [];
-var cacheFileAt = 0;
-var refreshing;
-var diskLoaded = false;
-async function ensureDiskLoaded() {
-  if (diskLoaded) return;
-  diskLoaded = true;
-  try {
-    const raw = await readFile(cacheFilePath(), "utf8");
-    const parsed = JSON.parse(raw);
-    if (parsed?.version === 3 && Array.isArray(parsed.entries) && parsed.entries.length > 0) {
-      memory = parsed.entries;
-      cacheFileAt = typeof parsed.at === "number" ? parsed.at : 0;
+function collectImages4(content, refs) {
+  for (const raw of content) {
+    if (typeof raw !== "object" || raw === null) continue;
+    const block = raw;
+    if (block.type === "image" && typeof block.attachment?.attachmentId === "string") {
+      refs.set(block.attachment.attachmentId, block.attachment);
+      continue;
     }
-  } catch {
+    if (block.type === "tool-result" && Array.isArray(block.content)) collectImages4(block.content, refs);
   }
 }
-function loadDiskCacheSync() {
-  if (diskLoaded) return;
-  diskLoaded = true;
-  try {
-    const raw = readFileSync11(cacheFilePath(), "utf8");
-    const parsed = JSON.parse(raw);
-    if (parsed?.version === 3 && Array.isArray(parsed.entries) && parsed.entries.length > 0) {
-      memory = parsed.entries;
-      cacheFileAt = typeof parsed.at === "number" ? parsed.at : 0;
-    }
-  } catch {
-  }
-}
-async function writeDiskCache(entries) {
-  try {
-    const path2 = cacheFilePath();
-    await mkdir(join12(path2, ".."), { recursive: true });
-    const payload = { version: 3, at: Date.now(), entries };
-    await writeFile(path2, JSON.stringify(payload), "utf8");
-  } catch {
-  }
-}
-var FETCH_TIMEOUT_MS = 2e4;
-async function fetchAndCache() {
-  const response = await fetch(OPENCODE_MODELS_DEV_URL, {
-    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS)
-  });
-  if (!response.ok) throw new Error(`HTTP ${response.status}`);
-  const body = await response.json();
-  const models = body["opencode"]?.models;
-  if (typeof models !== "object" || models === null) throw new Error("\u7F3A\u5C11 opencode \u6761\u76EE");
-  const out = [];
-  for (const [id, raw] of Object.entries(models)) {
-    const entry = normalizeEntry(id, raw);
-    if (entry !== null) out.push(entry);
-  }
-  if (out.length === 0) throw new Error("\u89E3\u6790\u7ED3\u679C\u4E3A\u7A7A");
-  memory = out;
-  await writeDiskCache(out);
-}
-function refreshOpencodeCapabilities(onUpdated, force = false) {
-  if (refreshing !== void 0 && Date.now() - refreshingStartedAt > FETCH_TIMEOUT_MS * 2) {
-    refreshing = void 0;
-  }
-  if (refreshing !== void 0) return;
-  refreshingStartedAt = Date.now();
-  refreshing = (async () => {
-    try {
-      await ensureDiskLoaded();
-      if (!force && cacheFileAt > 0 && Date.now() - cacheFileAt < OPENCODE_MODELS_DEV_TTL_MS) return;
-      await fetchAndCache();
-      onUpdated?.();
-    } catch {
-    } finally {
-      refreshing = void 0;
-    }
-  })();
-}
-var refreshingStartedAt = 0;
-function getOpencodeCapabilitiesSync() {
-  loadDiskCacheSync();
-  return memory;
-}
-function primeOpencodeCapabilities() {
-  loadDiskCacheSync();
-  void ensureDiskLoaded().then(() => {
-    if (memory.length === 0) refreshOpencodeCapabilities();
-  });
-}
-function supportsOpencodeImage(capability) {
-  return capability?.modalities.includes("image") === true;
-}
-
-// vendor/channel-pack/src/opencode-adapter.ts
-function inputModalitiesOf(capabilities, modelId) {
-  return supportsOpencodeImage(capabilities.find((c) => c.id === modelId)) ? ["text", "image"] : ["text"];
-}
-var DEFAULT_CATALOG_TTL_MS = 3e5;
-var catalogCache = /* @__PURE__ */ new Map();
-async function loadOpencodeCatalog(fetchCatalog, slot2, ttlMs2 = DEFAULT_CATALOG_TTL_MS) {
-  const cached2 = catalogCache.get(slot2.id);
-  if (cached2 !== void 0 && ttlMs2 > 0 && Date.now() - cached2.at < ttlMs2) return cached2.entries;
-  let entries;
-  try {
-    const response = await fetchCatalog(slot2);
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    const body = await response.json();
-    if (!Array.isArray(body.data) || body.data.length === 0) throw new Error("\u7A7A\u76EE\u5F55");
-    const parsed = [];
-    const seen = /* @__PURE__ */ new Set();
-    for (const raw of body.data) {
-      if (typeof raw !== "object" || raw === null) continue;
-      const record = raw;
-      const id = typeof record.id === "string" ? record.id : "";
-      if (id.length === 0 || seen.has(id)) continue;
-      if (!isReachableOpencodeModel(id)) continue;
-      seen.add(id);
-      const name2 = typeof record.name === "string" && record.name.length > 0 ? record.name : id;
-      const ctx = typeof record.context_window === "number" ? record.context_window : typeof record.limit?.context === "number" ? record.limit.context : 0;
-      parsed.push({
-        id,
-        name: name2,
-        // ⚠️ 远端不下发「免费」标记，按本地表判定（表外一律 false）。
-        isFree: isFreeOpencodeModel(id),
-        // ⚠️ 窗口未知记 0（哨兵），**不编造**：`resolveModel` 判 > 0 才下发。
-        contextWindow: Number.isSafeInteger(ctx) && ctx > 0 ? ctx : 0
-      });
-    }
-    if (parsed.length === 0) throw new Error("\u89E3\u6790\u540E\u4E3A\u7A7A");
-    entries = parsed;
-  } catch {
-    entries = OPENCODE_FALLBACK_MODELS;
-  }
-  catalogCache.set(slot2.id, { at: Date.now(), entries });
-  return entries;
-}
-var RETRY_AFTER_CAP_MS = 30 * 6e4;
-var FREE_USAGE_DEFAULT_MS = 24 * 60 * 6e4;
-var RATE_LIMIT_BASE_MS = 6e4;
-function opencodeRetryAfterMs(kind, retryAfterMs, attempt) {
-  if (retryAfterMs !== void 0) return Math.max(0, Math.min(retryAfterMs, RETRY_AFTER_CAP_MS));
-  if (kind === "free_usage_limit") return FREE_USAGE_DEFAULT_MS;
-  if (kind === "quota") return 24 * 60 * 6e4;
-  if (kind === "auth") return RATE_LIMIT_BASE_MS;
-  return Math.min(RATE_LIMIT_BASE_MS * 2 ** Math.max(0, attempt - 1), RETRY_AFTER_CAP_MS);
-}
-function resolveOpencodeEffort(model, requested, capabilities) {
-  if (typeof requested !== "string" || requested.length === 0) return { outcome: "passthrough" };
-  const capability = capabilities.find((c) => c.id === model);
-  if (capability === void 0) return { effort: requested, outcome: "passthrough" };
-  if (capability.efforts.length === 0) return { outcome: "dropped" };
-  const translated = translateReasoningEffort(requested, capability.efforts);
-  if (translated.kind === "exact") return { effort: translated.effort, outcome: "exact" };
-  if (translated.kind === "mapped") return { effort: translated.effort, outcome: "mapped" };
-  return { outcome: "dropped" };
-}
-var OpencodeAdapter = class extends LlmAdapter10 {
+var BuddyAdapter = class _BuddyAdapter extends LlmAdapter11 {
   constructor(options) {
     super();
     this.options = options;
+    this.product = options.product ?? CODEBUDDY;
+    this.fetchImpl = options.fetchImpl ?? fetch;
+    this.sessionId = options.sessionId ?? crypto.randomUUID().replace(/-/g, "");
+    const fallback = this.product.fallbackModels ?? [];
+    this.productFallbackIndex = new Map(fallback.map((model) => [model.id, model]));
+    this.productFallbackContextWindows = new Map(
+      fallback.filter((model) => model.contextWindow !== void 0).map((model) => [model.id, model.contextWindow])
+    );
   }
-  providerInfo(provider) {
-    const id = typeof provider === "string" && provider.length > 0 ? provider : OPENCODE.id;
-    return { id, name: OPENCODE.displayName };
-  }
-  async catalog() {
-    const slots = await this.options.identitySlots();
-    const slot2 = slots.find((s) => s.kind === "account") ?? slots.at(-1);
-    if (this.options.fetchRemoteCatalog === void 0 || slot2 === void 0) {
-      return OPENCODE_FALLBACK_MODELS;
-    }
-    return loadOpencodeCatalog(this.options.fetchRemoteCatalog, slot2);
+  /** 本适配器所属的产品配置（默认 CodeBuddy）。 */
+  product;
+  fetchImpl;
+  /**
+   * 前缀缓存会话标识（prompt_cache_key）。同一会话内所有请求复用同一 key，
+   * 服务端据此把相同前缀的 KV 缓存跨请求复用；缺失时缓存命中恒为 0。
+   */
+  sessionId;
+  /** 动态模型缓存（首次 listModels 成功后填充）。 */
+  remoteModels;
+  /**
+   * 目录加载闸门：并发去重 + 失败/空结果冷却。
+   * 依据见 `src/remote-catalog-gate.ts`（首屏「加载模型巨长」的实测归因）。
+   */
+  catalogGate = new RemoteCatalogGate();
+  /** 远端下发的模型元数据（id → 能力），listModels/resolveModel/stream 共用。 */
+  remoteMeta = /* @__PURE__ */ new Map();
+  /** 远端下发的模型上下文窗口（/v3/config data.models[].maxInputTokens）。 */
+  remoteContextWindows = /* @__PURE__ */ new Map();
+  /**
+   * 产品级兜底模型索引（`product.fallbackModels` 的 id → 条目）。
+   * 远端缺失时补位；构造时一次性建立，只读。
+   */
+  productFallbackIndex;
+  /** 产品级兜底上下文窗口（构造时从 fallbackModels 提取）。 */
+  productFallbackContextWindows;
+  /**
+   * 该模型此刻是否**免费**（消耗 0 积分）。
+   *
+   * ## 为什么需要它
+   *
+   * `pickBuddyCredential`（`src/index.ts`）只问「锁没锁 + 有没有临期积分」，
+   * 从不问「这个模型要不要钱」。于是免费模型也会被「锁定永久积分 + 无临期积分」
+   * 这道门拦下，报出「没有可用账号……已锁定永久积分，而所有账号的『N 天内到期』
+   * 积分都已用尽」，而它**一分积分都不需要** —— 用户看到的是
+   * 「账号明明有余额却失败」的矛盾错误（真实报障）。
+   *
+   * 免费模型既不消耗临时积分也不消耗永久积分，故它与「锁定」要保护的
+   * 目标（别把永久积分烧掉）无关，不该受该门约束。
+   *
+   * ## 判据（任一成立即免费，与展示层口径一致）
+   *
+   * 1. `creditsRate === 'x0'` —— 服务端 `credits: "0x"` / `"x0"`；
+   * 2. `discountedCreditsRate === 'x0'` —— 促销价打到 0；
+   * 3. 两者 === `'免费'` —— 促销 `factor: 0` 时 `parsePromotions` 直接写入的
+   *    **中文串**（不是 `x0`，这条最容易漏，见 `src/buddy.ts` 的 `rate = '免费'`）。
+   *
+   * ⚠️ **只在确定免费时返回 true**：字段缺失、解析失败、未知模型一律 false。
+   * 把付费模型误判成免费会绕开锁定，**真烧掉永久积分且不可撤回** ——
+   * 因此这里取「保守方向」：宁可让免费模型多走一次余额门，
+   * 也不放过任何无法确认的情形。
+   *
+   * ⚠️ 远端目录是懒加载的（`ensureRemoteModels()`），必须先 await：
+   * 调用点虽在 `prepareCall` 之后（目录通常已就绪），但「直接进会话」等路径
+   * 可能尚未拉取，漏掉这一步补丁会**静默失效**（退回被拦截的行为）。
+   *
+   * @param modelId - 模型 id。
+   * @returns true 仅当能确认该模型消耗 0 积分。
+   */
+  async isFreeModel(modelId) {
+    if (typeof modelId !== "string" || modelId.length === 0) return false;
+    await this.ensureRemoteModels();
+    const meta = this.remoteMeta.get(modelId);
+    if (meta === void 0) return false;
+    const isZeroRate = (rate) => rate === "x0" || rate === "\u514D\u8D39";
+    return isZeroRate(meta.creditsRate) || isZeroRate(meta.discountedCreditsRate);
   }
   /**
-   * 完整目录（**同步**返回数组）。
+   * 描述本适配器拥有的 provider 路由。
    *
-   * ⚠️ **绝不能写成 async**：`channel-pack-rpc.ts` 的 `ModelCatalogSource`
-   * 接口是同步的且消费者**不 await**（`catalog = [...all]`），
-   * 返回 Promise 会抛 `TypeError: all is not iterable`
-   * （minimax 的同款真实缺陷，见 `minimax-adapter.ts` 的注释）。
+   * DSH 会强制校验 `info.id === provider` 且 `info.name` 为非空字符串；
+   * 模型设置页还会用该 id 计算 `deriveKeyRef(provider)`（内部调用
+   * `provider.toUpperCase()`）。因此这里对入参做防御性归一化：
+   * 一旦 `provider` 不是字符串（例如上游传入了 undefined），
+   * 直接回退到本适配器所属产品的 id，避免
+   * `undefined.toUpperCase is not a function` 在客户端炸开。
+   *
+   * 展示名同样来自产品配置：国内站为 'WorkBuddy (腾讯)'，
+   * 国际站为 'WorkBuddy (国际版)'。
+   */
+  providerInfo(provider) {
+    const id = typeof provider === "string" && provider.length > 0 ? provider : this.product.id;
+    return { id, name: this.product.displayName };
+  }
+  /**
+   * 模型列表：优先使用 /v3/config 动态拉取的远端列表，否则回退静态默认。
+   * 动态拉取失败时静默回退（与 Rust fetch_models 的 Vec::new() 语义一致）。
+   */
+  /**
+   * 懒加载远端模型目录（仅拉取一次）。listModels 与 resolveModel 共用：
+   * resolveModel 可能先于 listModels 被调用（如直接进入会话），此时同样
+   * 触发一次远端拉取，保证 /v3/config 的 maxInputTokens 能生效。
+   */
+  /**
+   * 按产品的像素预算派生一张图片的**请求版本**。
+   *
+   * 判据与回退都在共享的 `projectRequestImage` 里（raccoon 用的是同一份 ——
+   * 两个适配器各写一遍正是本仓库反复出缺陷的形态）。返回 `undefined`
+   * 表示本次发原图，四种正常情形见该函数的注释。
+   *
+   * ⚠️ 预算取 `product.imagePixelBudget`，未配置时用
+   * `DEFAULT_IMAGE_PIXEL_BUDGET`（640,000 px ≈ 1,037 视觉 token）。
+   */
+  async projectRequestImage(ref) {
+    return projectRequestImage(ref, {
+      readImageRequest: this.options.readImageRequest,
+      pixelBudget: this.product.imagePixelBudget
+    });
+  }
+  async ensureRemoteModels() {
+    const fetchRemote = this.options.fetchRemoteModels;
+    if (this.remoteModels !== void 0 || fetchRemote === void 0) return;
+    await this.catalogGate.run(async () => {
+      const models = await fetchRemote();
+      if (models.length === 0) return false;
+      const reconciled = this.reconcileWithFallback(models);
+      this.remoteModels = reconciled;
+      this.remoteMeta = new Map(reconciled.map((model) => [model.id, model]));
+      this.remoteContextWindows = new Map(
+        reconciled.filter((model) => model.contextWindow !== void 0).map((model) => [model.id, model.contextWindow])
+      );
+      return true;
+    });
+  }
+  /**
+   * 用产品兜底表校正远端结果。
+   *
+   * 为什么需要校正：服务端按**认证上下文**决定返回哪些模型，插件的 CLI
+   * token 拿到的集合可能是残缺甚至错的 —— 实测 WorkBuddy 国际版的 CLI token
+   * 只拿到 13 个内部别名（含实际不可用的 `o4-mini`），而 IDE 用的是 20 个
+   * （含全部 GPT 系列）。此时若直接采信远端，模型选择器会缺掉用户真正要用的模型。
+   *
+   * 有产品兜底表时以它为准：
+   * - 只保留兜底表里声明的 id（远端多出来的别名/内部模型被丢弃）；
+   * - 兜底表声明但远端缺失的模型补进来（用兜底表的元数据）；
+   * - ⚠️ **例外：被 agent 引用的模型即使不在兜底表也保留**（见下）。
+   *
+   * ⚠️ **为什么需要那个例外**：两个端点下发的 id 集合**不同**，而兜底表是
+   * 编译期快照、只覆盖其中一套。实测（2026-09-21）`hy4-preview-f`
+   * —— 新用户限时免费变体 —— **只由 `/v3/config` 下发**，且被
+   * `craft`/`ask`/`plan` 三个 agent 引用（即服务端声明「对话里可选」），
+   * 但**不在兜底表**里。白名单重建会把它丢掉，于是用户看不到那个免费变体，
+   * 而 IDE 里能看到（用户报障「hy4 preview 现在 ide 是免费我们还是 0.29」）。
+   *
+   * 判据用 `agentReferenced`（服务端自己的「可选」信号）而非猜测 id 后缀 ——
+   * 后缀规则不统一（`-f` / `-x` / `-sg` / `-ioa` 含义各异），猜错会放进
+   * 不可用的模型。未标记的内部别名（如 `default`）不会被误留。
+   */
+  reconcileWithFallback(models) {
+    const fallback = this.product.fallbackModels;
+    if (fallback === void 0 || fallback.length === 0) return [...models];
+    const remoteById = new Map(models.map((model) => [model.id, model]));
+    const reconciled = fallback.map((entry) => {
+      const remote = remoteById.get(entry.id);
+      return {
+        id: entry.id,
+        name: remote?.name ?? entry.name,
+        ...entry.contextWindow !== void 0 || remote?.contextWindow !== void 0 ? { contextWindow: remote?.contextWindow ?? entry.contextWindow } : {},
+        // 输出上限同样「远端优先、兜底补位」：远端不下发时兜底表给保守值，
+        // 两边都没有则留 undefined（不编造，见 resolveModel 的说明）。
+        ...entry.maxOutputTokens !== void 0 || remote?.maxOutputTokens !== void 0 ? { maxOutputTokens: remote?.maxOutputTokens ?? entry.maxOutputTokens } : {},
+        ...entry.supportsImages !== void 0 || remote?.supportsImages !== void 0 ? { supportsImages: remote?.supportsImages ?? entry.supportsImages } : {},
+        ...entry.reasoningEfforts !== void 0 || remote?.reasoningEfforts !== void 0 ? { reasoningEfforts: [...remote?.reasoningEfforts ?? entry.reasoningEfforts ?? []] } : {},
+        ...entry.defaultReasoningEffort !== void 0 || remote?.defaultReasoningEffort !== void 0 ? { defaultReasoningEffort: remote?.defaultReasoningEffort ?? entry.defaultReasoningEffort } : {},
+        // 计费倍率只可能来自远端（兜底表是编译期快照，价格会变，不写死）。
+        // 注意本函数是**白名单式重建**：不在这里显式搬运的字段会被静默丢弃，
+        // 新增远端字段时必须同步加一行，否则 listModels 看不到它。
+        ...remote?.creditsRate !== void 0 ? { creditsRate: remote.creditsRate } : {},
+        ...remote?.discountedCreditsRate !== void 0 ? { discountedCreditsRate: remote.discountedCreditsRate } : {}
+      };
+    });
+    const known = new Set(reconciled.map((model) => model.id));
+    for (const model of models) {
+      if (model.agentReferenced !== true || known.has(model.id)) continue;
+      known.add(model.id);
+      reconciled.push({ ...model });
+    }
+    return reconciled;
+  }
+  /**
+   * 远端能力字段被实测证伪、需要强制覆盖为「支持图片」的模型。
+   *
+   * 为什么需要它：上游两个模型端点对同一模型的能力声明会互相矛盾。
+   * 实测 `glm-5.1`（2026-09）：
+   * - scoped 端点 `/console/enterprises/personal/models` → `supportsImages: false`
+   * - `/v3/config` → `supportsImages: true`
+   * - 真实请求（纯红图 + 问颜色）→ 答出「红色」，**确实能看到图片**
+   *
+   * 由于 `fetchModels` 优先采用 scoped 端点，若不覆盖，`glm-5.1` 会被判成
+   * 纯文本，用户贴图时直接吃 host 的 `MODEL_DOES_NOT_SUPPORT_IMAGES` 拒绝
+   * （前端文案「当前模型不支持图片」），而图片根本到不了上游。
+   *
+   * 为什么用显式白名单而不是「兜底表 true 优先」这类通用规则：通用规则会让
+   * 兜底表永久压过远端，一旦某模型真的下线或能力变更，用户会被放行后被上游
+   * 400 拒绝 —— 错误更晚、更难懂。白名单只覆盖已实测确认的个案，新增条目
+   * 必须先有真实请求证据。
+   */
+  static IMAGE_CAPABILITY_OVERRIDES = /* @__PURE__ */ new Set([
+    // scoped 端点误报 false，实测能看图。
+    "glm-5.1"
+  ]);
+  /**
+   * 模型接受的输入模态：远端 supportsImages 优先，静态表兜底；
+   * {@link IMAGE_CAPABILITY_OVERRIDES} 中的模型强制为支持图片。
+   */
+  inputModalitiesFor(model) {
+    const supportsImages = _BuddyAdapter.IMAGE_CAPABILITY_OVERRIDES.has(model) || (this.remoteMeta.get(model)?.supportsImages ?? this.productFallbackMeta.get(model)?.supportsImages ?? IMAGE_MODELS.has(model));
+    return supportsImages ? ["text", "image"] : ["text"];
+  }
+  /** 模型可选的思考等级：远端 supportedEfforts 优先，产品兜底表次之，通用静态表最后。 */
+  effortsFor(model) {
+    return this.remoteMeta.get(model)?.reasoningEfforts ?? this.productFallbackMeta.get(model)?.reasoningEfforts ?? REASONING_EFFORTS.get(model) ?? [];
+  }
+  /**
+   * 模型声明的默认思考等级（远端 `reasoning.defaultEffort` 优先，产品兜底表次之）。
+   *
+   * 用途：composer 未选档位时补 `reasoning_effort`（deepseek 系不带档位 = 不思考）。
+   * 若声明值不在该模型的支持档内（远端数据不一致）则视为未声明，由调用方回退。
+   */
+  defaultEffortFor(model) {
+    const declared = this.remoteMeta.get(model)?.defaultReasoningEffort ?? this.productFallbackMeta.get(model)?.defaultReasoningEffort;
+    return declared !== void 0 && this.effortsFor(model).includes(declared) ? declared : void 0;
+  }
+  /**
+   * 产品级兜底模型目录（`product.fallbackModels`）。
+   *
+   * 用于远端不可用或远端未覆盖到该模型时。与 `remoteMeta` 分开存放，
+   * 使远端一旦可用就自动优先，而产品兜底只在缺失时补位。
+   */
+  get productFallbackMeta() {
+    return this.productFallbackIndex;
+  }
+  /**
+   * 完整模型目录（**不应用用户黑名单**），含最终展示名（倍率 + 同名消歧）。
+   *
+   * 设置页（Channel Pack「显示列表」）必须把**被关闭的**模型也渲染出来，否则用户
+   * 无法重新打开；而 `listModels` 会按黑名单过滤掉它们，RPC 层只能凭黑名单的
+   * key（裸 id）补回 —— 那条路径拿不到展示名，只能退化成裸 id，**倍率随之丢失**
+   * （用户报障：「关闭的就没有显示倍率」）。
+   *
+   * ⚠️ 同名消歧必须基于**未过滤**的全量集合：`displayNameFor(model, source)`
+   * 而非 `listed`。用过滤后的集合会让「关掉其中一个同名模型」改变另一个的
+   * 变体标记，名字随开关跳变。
    */
   listAllModels() {
-    return OPENCODE_FALLBACK_MODELS.map((m) => ({ id: m.id, name: m.name, isFree: m.isFree }));
+    const source = this.remoteModels ?? this.staticFallbackModels();
+    return source.map((model) => ({ id: model.id, name: displayNameFor2(model, source) }));
   }
   async listModels(_provider) {
-    const slots = await this.options.identitySlots();
-    if (slots.length === 0) return [];
-    const all = await this.catalog();
-    const hasAccountSlot = slots.some((s) => s.kind === "account");
-    const visible = hasAccountSlot ? all : all.filter((m) => m.isFree);
-    const disabled = this.options.disabledModels?.() ?? /* @__PURE__ */ new Set();
-    const capabilities = getOpencodeCapabilitiesSync();
-    return visible.filter((m) => !disabled.has(m.id)).map((m) => ({
-      provider: OPENCODE.id,
-      id: m.id,
-      name: m.name,
-      // ⚠️ 模态以**远端能力表**为准，不再一律 text（用户报障
-      // 「space-bunny-free 发图提示不支持」：该模型实测接受图片，
-      // 而我们硬编码 ['text'] 让 DSH 在本地就把图投影成了文字占位符）。
-      // ⚠️ 能力表拿不到时**保守回退 text**（`inputModalitiesOf` 的实现）——
-      // 声明支持就必须真支持，这是本仓库的硬约定。
-      inputModalities: inputModalitiesOf(capabilities, m.id)
+    if (!await providerCatalogVisible(this.options.accountPool, this.product.id)) return [];
+    await this.ensureRemoteModels();
+    const source = this.remoteModels ?? this.staticFallbackModels();
+    const disabled = this.options.accountPool?.disabledModelsFor(this.product.id);
+    const listed = disabled === void 0 || disabled.size === 0 ? source : source.filter((model) => !disabled.has(model.id));
+    return listed.map((model) => ({
+      provider: this.product.id,
+      id: model.id,
+      name: displayNameFor2(model, listed),
+      inputModalities: this.inputModalitiesFor(model.id)
     }));
   }
+  /**
+   * 静态兜底模型目录：优先用产品自带的 `fallbackModels`，否则用通用默认表。
+   *
+   * 产品兜底表存在的原因：模型池由服务端按认证上下文下发，插件的 CLI
+   * token 未必能取到完整集合（实测 WorkBuddy 国际版经 CLI token 只能拿到
+   * 13 个别名，拿不到 GPT 系列）。产品兜底表提供该产品权威的完整清单。
+   */
+  staticFallbackModels() {
+    const productModels = this.product.fallbackModels;
+    if (productModels !== void 0 && productModels.length > 0) {
+      return productModels.map((model) => ({ id: model.id, name: model.name }));
+    }
+    return DEFAULT_MODELS2.map((id) => ({ id, name: id }));
+  }
   async resolveModel(provider, model, _signal) {
-    const all = await this.catalog();
-    const entry = all.find((m) => m.id === model);
-    const capabilities = getOpencodeCapabilitiesSync();
-    const capability = capabilities.find((c) => c.id === model);
+    await this.ensureRemoteModels();
+    const contextWindow = this.remoteContextWindows.get(model) ?? this.productFallbackContextWindows.get(model) ?? CONTEXT_WINDOWS2.get(model);
     const resolved = {
       provider,
       id: model,
-      name: entry?.name ?? model,
-      inputModalities: inputModalitiesOf(capabilities, model)
+      name: this.remoteMeta.get(model)?.name ?? this.productFallbackIndex.get(model)?.name ?? model,
+      inputModalities: this.inputModalitiesFor(model)
     };
-    const contextWindow = capability?.contextWindow ?? entry?.contextWindow ?? 0;
-    if (contextWindow > 0) {
-      resolved.context = { contextWindow };
-    }
-    if (capability !== void 0 && capability.efforts.length > 0) {
+    if (contextWindow !== void 0) resolved.context = { contextWindow };
+    const maxOutputTokens = positiveMaxTokens3(
+      this.remoteMeta.get(model)?.maxOutputTokens ?? this.productFallbackMeta.get(model)?.maxOutputTokens
+    );
+    if (maxOutputTokens !== void 0) resolved.defaultMaxTokens = maxOutputTokens;
+    const efforts = this.effortsFor(model);
+    if (efforts.length > 0) {
+      const remoteDefault = this.remoteMeta.get(model)?.defaultReasoningEffort ?? this.productFallbackIndex.get(model)?.defaultReasoningEffort;
       resolved.reasoning = {
-        efforts: capability.efforts.map((effort) => ({
-          // ⚠️ `id` 是**品牌类型**（`ReasoningEffortId`），必须经它的构造函数 ——
-          // 与 Qoder 同款（`src/qoder-adapter.ts:581`）。
-          id: ReasoningEffortId13(effort),
-          // ⚠️ 没有官方中文的档位（models.dev 会下发 `minimal` / `xhigh` 等
-          // Qoder 那份表里没有的值）**回退到 id 本身** —— 宁可显示英文原值，
-          // 也不猜一个可能错译的中文。
-          name: opencodeEffortName(effort)
-        }))
+        efforts: efforts.map((id) => ({
+          id: ReasoningEffortId14(id),
+          name: EFFORT_NAMES2[id] ?? id
+        })),
+        ...remoteDefault !== void 0 && efforts.includes(remoteDefault) ? { defaultEffort: ReasoningEffortId14(remoteDefault) } : {}
       };
     }
     return resolved;
   }
-  async prepareCall(provider, model, signal) {
-    return { model: await this.resolveModel(provider, model, signal), stream: (o) => this.stream(o) };
-  }
   /**
-   * 平权轮换：失败按「语义」标记该槽 → 换下一槽重发。
-   *
-   * ⚠️ 三条硬规则（每条都对应一类真实缺陷）：
-   *
-   * 1. `tried` **跨迭代保留** —— 每次迭代重置会让两个槽之间无限来回
-   *    （qoder 实测：标记记录是 `['acct-A','acct-A']` 而非 `['acct-A','acct-B']`）。
-   * 2. **已交付内容的流不重放** —— 重放会让用户看到重复输出。
-   * 3. 收费模型**不经匿名槽**（匿名凭证只认免费模型，见 `pickSlot`）。
+   * 兼容 0.1.1-rc.2：新版 LlmRuntime.prepareCall() 会调用
+   * `registration.adapter.prepareCall(...)`，而本仓库链接的 dsh-llm 副本
+   * （0.1.0-rc.6）的 LlmAdapter 基类尚未提供该方法，缺少时会在每轮请求
+   * 开始时抛 `registration.adapter.prepareCall is not a function`。这里把
+   * 模型解析与分发绑定到同一个适配器实例（与 CodeArtsAdapter 同款 shim）。
    */
+  async prepareCall(provider, model, signal) {
+    return {
+      model: await this.resolveModel(provider, model, signal),
+      stream: (options) => this.stream(options)
+    };
+  }
   async *stream(options) {
-    const slots = await this.options.identitySlots();
-    if (slots.length === 0) {
-      throw new LlmError20("opencode: \u6CA1\u6709\u53EF\u7528\u901A\u9053", "MISSING_CREDENTIAL");
+    let credential = await this.options.resolveCredential(options.model);
+    if (credential === void 0 || isCredentialExpired(credential)) {
+      await this.options.refresh();
+      credential = await this.options.resolveCredential(options.model);
     }
-    if (pickSlot(slots, options.model, /* @__PURE__ */ new Set()) === void 0) {
-      throw new LlmError20(
-        `opencode: \u6A21\u578B "${options.model}" \u9700\u8981 API key \u8D26\u53F7\u901A\u9053\uFF08\u533F\u540D\u901A\u9053\u53EA\u652F\u6301\u514D\u8D39\u6A21\u578B\uFF09\uFF0C\u8BF7\u5148\u5728 Channel Pack \u7684 OpenCode \u9762\u677F\u6DFB\u52A0\u4E00\u4E2A\u8D26\u53F7`,
+    if (credential === void 0 || credential.access_token.length === 0) {
+      throw new LlmError21(
+        // ⚠️ 文案里**不能**再提 `/buddy-login` —— 该斜杠命令已随单凭据模式一并移除
+        // （AGENTS.md「不注册任何斜杠命令」），入口在 Channel Pack 设置页。
+        `${this.product.id}: no usable credential; log in from the Channel Pack panel first`,
         "MISSING_CREDENTIAL"
       );
     }
-    const tried = /* @__PURE__ */ new Set();
-    const limited = [];
-    for (; ; ) {
-      const slot2 = pickSlot(slots, options.model, tried);
-      if (slot2 === void 0) {
-        throw new LlmError20(
-          `opencode: \u6240\u6709\u901A\u9053\u5BF9\u8BE5\u6A21\u578B\u5747\u53D7\u9650${limited.length > 0 ? `\uFF08${limited.join("\u3001")}\uFF09` : ""}`,
-          "QUOTA_EXCEEDED"
+    let currentAccountId = "";
+    if (this.options.accountPool && credential) {
+      try {
+        currentAccountId = await this.options.accountPool.findAccountIdByCredential(
+          this.product.id,
+          credential.access_token
+        );
+        if (currentAccountId === "") {
+          console.warn(`[${this.product.id}] \u5F53\u524D\u51ED\u636E\u672A\u5339\u914D\u5230\u8D26\u53F7\u6C60\u6761\u76EE\uFF0C\u9650\u6D41\u8BB0\u5F55\u5C06\u88AB\u8DF3\u8FC7`);
+        }
+        if (currentAccountId !== "") reportLedgerAccount(this.product.id, currentAccountId);
+      } catch (error) {
+        console.warn(`[${this.product.id}] \u8D26\u53F7\u5339\u914D\u5931\u8D25\uFF08\u4E0D\u5F71\u54CD\u672C\u6B21\u8BF7\u6C42\uFF09:`, error);
+      }
+    }
+    await this.ensureRemoteModels();
+    const imageRefs = /* @__PURE__ */ new Map();
+    for (const message2 of options.messages) {
+      if (Array.isArray(message2.content)) collectImages4(message2.content, imageRefs);
+    }
+    let imageUrls;
+    if (imageRefs.size > 0) {
+      if (!this.inputModalitiesFor(options.model).includes("image")) {
+        throw new LlmError21(`${this.product.id}: model "${options.model}" does not accept image input.`, "UNSUPPORTED_CONTENT");
+      }
+      if (this.options.readImage === void 0) {
+        throw new LlmError21(`${this.product.id}: image input requires the attachment service.`, "UNSUPPORTED_CONTENT");
+      }
+      imageUrls = /* @__PURE__ */ new Map();
+      for (const [id, ref] of imageRefs) {
+        const projected = await this.projectRequestImage(ref);
+        if (projected !== void 0) {
+          imageUrls.set(id, `data:${projected.mediaType};base64,${Buffer.from(projected.data).toString("base64")}`);
+          continue;
+        }
+        let image;
+        try {
+          image = await this.options.readImage(ref);
+        } catch (error) {
+          throw new LlmError21(
+            `${this.product.id}: \u8BFB\u53D6\u56FE\u7247\u9644\u4EF6\u5931\u8D25\uFF08${id}\uFF09\uFF1A${errorMessage5(error)}`,
+            "UNSUPPORTED_CONTENT",
+            { cause: error }
+          );
+        }
+        if (image === void 0) {
+          throw new LlmError21(
+            `${this.product.id}: \u56FE\u7247\u9644\u4EF6\u8BFB\u53D6\u4E0D\u5230\u5185\u5BB9\uFF08${id}\uFF09\uFF1B\u9644\u4EF6\u670D\u52A1\u53EF\u80FD\u672A\u5C31\u7EEA\uFF0C\u6216\u8BE5\u5BF9\u8C61\u5DF2\u4E0D\u5B58\u5728\u3002`,
+            "UNSUPPORTED_CONTENT"
+          );
+        }
+        imageUrls.set(id, `data:${image.mediaType};base64,${Buffer.from(image.data).toString("base64")}`);
+      }
+    }
+    const messages = serializeMessages4(options.messages, imageUrls);
+    if (options.system !== void 0 && options.system.length > 0) {
+      messages.unshift({ role: "system", content: options.system });
+    }
+    if (this.product.id === "workbuddyai" && (messages.length === 0 || messages[0].role !== "system")) {
+      messages.unshift({ role: "system", content: "You are a helpful assistant." });
+    }
+    const tools = options.tools?.map((tool) => ({
+      type: "function",
+      function: {
+        name: tool.name,
+        description: tool.description,
+        parameters: tool.parameters
+      }
+    }));
+    const bodyObj = {
+      model: options.model,
+      messages,
+      stream: true,
+      // prompt_cache_key 让服务端启用前缀缓存并在 usage 中返回缓存命中，
+      // 缺少该字段时命中恒为 0（与 codearts 同款修复，见 llm-adapter.ts）。
+      // 实证（2026 实测 deepseek-v4-flash，同一段 8k token 前缀）：
+      //   不带该字段 → prompt_tokens=8027, prompt_cache_hit_tokens=0,    credit=0.34
+      //   带该字段   → prompt_tokens=8027, prompt_cache_hit_tokens=7808, credit=0.02
+      // 仅此一个字段的差异，费用差约 17 倍。同 key 重复请求稳定命中同一前缀。
+      prompt_cache_key: this.sessionId
+    };
+    if (tools !== void 0 && tools.length > 0) bodyObj.tools = tools;
+    if (options.temperature !== void 0) bodyObj.temperature = options.temperature;
+    if (options.stop !== void 0 && options.stop.length > 0) bodyObj.stop = options.stop;
+    const maxTokens = positiveMaxTokens3(
+      options.maxTokens ?? this.remoteMeta.get(options.model)?.maxOutputTokens ?? this.productFallbackMeta.get(options.model)?.maxOutputTokens
+    );
+    if (maxTokens !== void 0) bodyObj.max_tokens = maxTokens;
+    const deepseek = isDeepSeekModel(options.model);
+    if (deepseek) {
+      bodyObj.thinking = { type: "enabled" };
+    }
+    const efforts = this.effortsFor(options.model);
+    if (options.reasoningEffort !== void 0 && efforts.includes(options.reasoningEffort)) {
+      bodyObj.reasoning_effort = options.reasoningEffort;
+    } else if (deepseek && efforts.length > 0) {
+      bodyObj.reasoning_effort = this.defaultEffortFor(options.model) ?? (efforts.includes("high") ? "high" : efforts[0]);
+    }
+    const body = JSON.stringify(bodyObj);
+    let response = await this.send(credential, body, options);
+    if (!response.ok && (response.status === 401 || response.status === 403)) {
+      const rejectedBody = await response.clone().text().catch(() => "");
+      const contentRejected = isContentRejection(rejectedBody);
+      if (contentRejected) {
+        console.warn(
+          `[${this.product.id}] \u8D26\u53F7 ${currentAccountId || "(current)"} \u88AB\u5B89\u5168\u7B56\u7565\u62E6\u622A\uFF08HTTP ${response.status}\uFF0Ccode 11140\uFF09\uFF0C\u7EE7\u7EED\u6362\u53F7\uFF1A${errorDetail5(rejectedBody).slice(0, 200)}`
+        );
+        await markPolicyBlockedAccount(
+          this.options.accountPool,
+          this.product.id,
+          currentAccountId,
+          options.model
         );
       }
-      tried.add(slot2.id);
-      reportLedgerAccount(OPENCODE.id, slot2.id);
-      reportQueueSlot(slot2);
-      let delivered = false;
+      const authStatus = response.status;
+      const triedAuth = /* @__PURE__ */ new Set();
+      if (currentAccountId !== "") triedAuth.add(currentAccountId);
+      let refreshedCredential;
       try {
-        for await (const chunk of this.streamVia(slot2, options)) {
-          delivered = true;
-          yield chunk;
-        }
-        return;
+        await this.options.refresh();
+        refreshedCredential = await this.options.resolveCredential(options.model);
       } catch (error) {
-        if (delivered || error instanceof ModelQueuedError) throw error;
-        if (error instanceof LlmError20 && error.code === "QUOTA_EXCEEDED") throw error;
-        const info = classifyOpencodeFailure(error);
-        if (info.kind === "free_tier") {
-          this.options.warn?.(
-            `opencode: \u514D\u8D39\u901A\u9053\u88AB FreeTierError \u62D2\u7EDD \u2014\u2014 \u68C0\u67E5 session id \u5F62\u72B6\uFF08\u5E94\u4E3A ses_ + 12hex + 14base62\uFF09\uFF1A${info.detail}`
+        console.warn(`[${this.product.id}] \u5237\u65B0\u5F53\u524D\u8D26\u53F7\u51ED\u636E\u5931\u8D25\uFF0C\u6539\u7528\u6362\u53F7\u91CD\u8BD5\uFF1A${String(error)}`);
+      }
+      if (refreshedCredential !== void 0 && refreshedCredential.access_token.length > 0) {
+        credential = refreshedCredential;
+        response = await this.send(credential, body, options);
+        if (response.ok) {
+          yield* this.consumeSse(response, options, currentAccountId);
+          return;
+        }
+      }
+      let rotated = false;
+      let sawContentRejection = contentRejected;
+      let rejectionStatus = contentRejected ? authStatus : 0;
+      let rejectionBody = contentRejected ? rejectedBody : "";
+      if ((response.status === 401 || response.status === 403) && this.options.accountPool !== void 0) {
+        for (; ; ) {
+          const next = await this.options.accountPool.getAvailableAccount(
+            this.product.id,
+            options.model,
+            triedAuth
           );
-          throw new LlmError20(
-            `opencode: \u514D\u8D39\u901A\u9053\u88AB\u4E0A\u6E38\u62D2\u7EDD\uFF08FreeTierError\uFF09\u3002\u8BE5\u9519\u8BEF\u7531\u8BF7\u6C42\u5F62\u72B6\u89E6\u53D1\uFF08session id \u5F62\u72B6\u4E0D\u5BF9\u65F6\u51FA\u73B0\uFF09\uFF0C\u6362 API key \u6216\u6362\u51FA\u53E3\u90FD\u65E0\u6548\u3002`,
-            "AUTH",
-            { status: 403 }
+          if (!next || triedAuth.has(next.entry.id)) break;
+          triedAuth.add(next.entry.id);
+          rotated = true;
+          credential = next.credential;
+          currentAccountId = next.entry.id;
+          response = await this.send(credential, body, options);
+          if (response.ok) {
+            yield* this.consumeSse(response, options, currentAccountId);
+            return;
+          }
+          const rotatedBody = await response.clone().text().catch(() => "");
+          if (isContentRejection(rotatedBody)) {
+            sawContentRejection = true;
+            rejectionStatus = response.status;
+            rejectionBody = rotatedBody;
+            await markPolicyBlockedAccount(
+              this.options.accountPool,
+              this.product.id,
+              currentAccountId,
+              options.model
+            );
+          }
+          if (response.status !== 401 && response.status !== 403) break;
+        }
+      }
+      if (refreshedCredential === void 0 && !rotated) {
+        if (sawContentRejection) {
+          throw contentRejectionError(
+            this.product.id,
+            rejectionStatus === 0 ? authStatus : rejectionStatus,
+            rejectionBody.length === 0 ? rejectedBody : rejectionBody,
+            true
           );
         }
-        if (info.kind === "quota") {
-          await this.options.markLimited?.(slot2.id, options.model, Date.now() + 24 * 60 * 6e4);
-          limited.push(`${slot2.id}(\u4F59\u989D\u4E0D\u8DB3)`);
+        throw new LlmError21(`${this.product.id}: credential expired and refresh failed`, "AUTH", { status: authStatus });
+      }
+      if (response.status === 401 || response.status === 403) {
+        const detail = await response.text().catch(() => "");
+        if (sawContentRejection || isContentRejection(detail)) {
+          throw contentRejectionError(
+            this.product.id,
+            rejectionStatus === 0 ? authStatus : rejectionStatus,
+            rejectionBody.length === 0 ? detail : rejectionBody,
+            true
+          );
+        }
+        throw new LlmError21(
+          `${this.product.id}: \u6240\u6709\u8D26\u53F7\u5747\u88AB\u62D2\u7EDD\uFF08HTTP ${authStatus}${authStatus === 401 ? "\uFF0C\u8BF7\u5728 Channel Pack \u91CD\u65B0\u767B\u5F55" : ""}\uFF09\uFF1A${errorDetail5(detail)}`,
+          httpErrorCode5(authStatus, detail),
+          { status: authStatus }
+        );
+      }
+    }
+    if (!response.ok) {
+      let errorText = await response.text().catch(() => "");
+      if (isModelSaturationError(response.status, errorText)) {
+        for (let attempt = 0; attempt < BUDDY_SATURATION_MAX_RETRIES; attempt += 1) {
+          const waitMs = buddySaturationDelayMs(attempt);
+          console.warn(
+            `[${this.product.id}] \u6A21\u578B ${options.model} \u8BF7\u6C42\u91CF\u9971\u548C\uFF08\u4E0A\u6E38 14003 model busy\uFF09\uFF0C${waitMs}ms \u540E**\u5728\u672C\u8D26\u53F7**\u91CD\u8BD5\uFF08\u7B2C ${attempt + 1}/${BUDDY_SATURATION_MAX_RETRIES} \u6B21\uFF09\u2014\u2014 \u4E0D\u6362\u53F7\u3001\u4E0D\u5199\u9650\u6D41\u6807\u8BB0\uFF1A\u9971\u548C\u662F\u6A21\u578B\u7EA7\uFF0C\u6C60\u91CC\u5176\u5B83\u8D26\u53F7\u4F1A\u649E\u540C\u4E00\u5835\u5899`
+          );
+          await sleepMs(waitMs);
+          response = await this.send(credential, body, options);
+          if (response.ok) {
+            yield* this.consumeSse(response, options, currentAccountId);
+            return;
+          }
+          errorText = await response.text().catch(() => "");
+          if (!isModelSaturationError(response.status, errorText)) break;
+        }
+        if (isModelSaturationError(response.status, errorText)) {
+          throw new LlmError21(
+            `${this.product.id}: \u6A21\u578B ${options.model} \u5F53\u524D\u8BF7\u6C42\u91CF\u9971\u548C\uFF08\u4E0A\u6E38 14003 model busy\uFF0C\u62A5\u6587\u539F\u6587\uFF1A\u300C\u6A21\u578B\u7E41\u5FD9\uFF0C\u8BF7\u6362\u6A21\u578B\u6216\u7A0D\u540E\u91CD\u8BD5\u300D\uFF09\uFF0C\u5DF2\u91CD\u8BD5 ${BUDDY_SATURATION_MAX_RETRIES} \u6B21\u4ECD\u672A\u901A\u8FC7\u3002\u6B64\u4E3A\u8BE5**\u6A21\u578B**\u6574\u4F53\u7E41\u5FD9\uFF0C\u5E76\u975E\u8D26\u53F7\u989D\u5EA6\u95EE\u9898 \u2014\u2014 \u6362\u8D26\u53F7\u65E0\u6548\uFF0C\u8BF7\u6539\u7528\u5176\u5B83\u6A21\u578B\uFF0C\u6216\u7A0D\u540E\u91CD\u8BD5\uFF08\u65E0\u9700\u91CD\u65B0\u767B\u5F55\uFF09\u3002`,
+            "RATE_LIMIT",
+            { status: response.status }
+          );
+        }
+      }
+      if (this.options.accountPool && isRateLimited2(errorText, response.status)) {
+        const tried = /* @__PURE__ */ new Set();
+        if (currentAccountId) tried.add(currentAccountId);
+        let sawContentRejection = false;
+        let contentRejectionStatus = 0;
+        let contentRejectionBody = "";
+        const rateLimitMarked = /* @__PURE__ */ new Set();
+        for (; ; ) {
+          if (currentAccountId !== "" && isRateLimited2(errorText, response.status) && !rateLimitMarked.has(currentAccountId)) {
+            rateLimitMarked.add(currentAccountId);
+            const parsed = parseRateLimitError2(errorText, options.model, response.status);
+            await this.options.accountPool.updateModelRateLimit(
+              currentAccountId,
+              parsed?.modelId ?? options.model,
+              parsed?.resetTimeMs ?? Date.now() + RATE_LIMIT_FALLBACK_MS2
+            );
+          }
+          const next = await this.options.accountPool.getAvailableAccount(
+            this.product.id,
+            options.model,
+            tried
+          );
+          if (!next || tried.has(next.entry.id)) break;
+          tried.add(next.entry.id);
+          credential = next.credential;
+          currentAccountId = next.entry.id;
+          response = await this.send(credential, body, options);
+          if (response.ok) {
+            yield* this.consumeSse(response, options, currentAccountId);
+            return;
+          }
+          errorText = await response.text().catch(() => "");
+          if (isContentRejection(errorText)) {
+            sawContentRejection = true;
+            contentRejectionStatus = response.status;
+            contentRejectionBody = errorText;
+            console.warn(
+              `[${this.product.id}] \u8D26\u53F7 ${currentAccountId || "(current)"} \u88AB\u5B89\u5168\u7B56\u7565\u62E6\u622A\uFF08HTTP ${response.status}\uFF0Ccode 11140\uFF09\uFF0C\u7EE7\u7EED\u6362\u53F7\uFF1A${errorDetail5(errorText).slice(0, 200)}`
+            );
+            await markPolicyBlockedAccount(
+              this.options.accountPool,
+              this.product.id,
+              currentAccountId,
+              options.model
+            );
+            continue;
+          }
+          if (response.status === 401 || response.status === 403) continue;
+          if (!isRateLimited2(errorText, response.status)) {
+            throw new LlmError21(`${this.product.id}: ${errorDetail5(errorText)}`, httpErrorCode5(response.status, errorText), { status: response.status });
+          }
+        }
+        if (sawContentRejection) {
+          throw contentRejectionError(
+            this.product.id,
+            contentRejectionStatus || 403,
+            contentRejectionBody,
+            true
+          );
+        }
+        throw new LlmError21(`${this.product.id}: \u6A21\u578B ${options.model} \u6240\u6709\u8D26\u53F7\u5747\u53D7\u9650\uFF0C\u8BF7\u7A0D\u540E\u518D\u8BD5`, "QUOTA_EXCEEDED");
+      }
+      throw new LlmError21(`${this.product.id}: ${errorDetail5(errorText)}`, httpErrorCode5(response.status, errorText), { status: response.status });
+    }
+    yield* this.consumeSse(response, options, currentAccountId);
+  }
+  /** 发起一次 chat 请求；网络失败映射为可重试的 TRANSPORT 错误。 */
+  async send(credential, body, options) {
+    const headers = new Headers(attributionHeaders2());
+    headers.set("Authorization", `Bearer ${credential.access_token}`);
+    headers.set("Accept", "text/event-stream");
+    headers.set("Content-Type", "application/json");
+    headers.set(HTTP_HEADER_DOMAIN, this.product.apiDomain || credential.domain || "");
+    headers.set(HTTP_HEADER_PRODUCT_CODE, this.product.productCode);
+    headers.set("X-Agent-Purpose", "conversation");
+    headers.set("X-IDE-Name", this.product.attributionName);
+    headers.set("X-IDE-Type", this.product.attributionName);
+    headers.set("X-IDE-Version", this.product.clientVersion);
+    headers.set(HTTP_HEADER_PRODUCT, this.product.attributionName);
+    headers.set("User-Agent", resolveUserAgent(this.product, options.model));
+    if (this.product.id === "workbuddyai") {
+      headers.set("X-Conversation-ID", this.sessionId);
+      headers.set("X-Conversation-Message-ID", crypto.randomUUID());
+      headers.set("X-Conversation-Request-ID", crypto.randomUUID());
+    }
+    try {
+      return await this.fetchImpl(`${this.product.endpoint}/v2/chat/completions`, {
+        method: "POST",
+        headers,
+        body,
+        signal: options.signal
+      });
+    } catch (error) {
+      if (options.signal?.aborted) throw error;
+      if (isTransportError5(error)) {
+        throw new LlmError21(`${this.product.id}: transport error: ${errorMessage5(error)}`, "TRANSPORT", { cause: error });
+      }
+      throw error;
+    }
+  }
+  /**
+   * 消费 SSE 响应并产出 StreamChunk。
+   *
+   * CodeBuddy 返回标准 OpenAI SSE：`delta.content` 为正文、
+   * `delta.reasoning_content` 为思考、`delta.tool_calls` 为工具调用。
+   * 流式工具调用仅首个分片携带真实 id（chatcmpl-tool-xxx），后续参数分片
+   * 只有 index——按 index 缓存 id 保证同一工具的所有分片 id 一致。
+   */
+  async *consumeSse(response, options, policyBlockedAccountId) {
+    if (!response.body) throw new LlmError21(`${this.product.id}: empty model response body`, "EMPTY_RESPONSE");
+    const blocks = [];
+    let nextIndex = 0;
+    const loopGuard = isReasoningLoopGuardEnabled() ? createReasoningLoopDetector() : void 0;
+    let loopDetected = false;
+    const proseLoopGuard = isReasoningLoopGuardEnabled() ? createReasoningLoopDetector() : void 0;
+    let proseLoopDetected = false;
+    const suppressor = createBlankReasoningSuppressor();
+    const toolCalls = /* @__PURE__ */ new Map();
+    const toolOrder = [];
+    const toolIds = /* @__PURE__ */ new Map();
+    let buffer = "";
+    let streamEnded = false;
+    let finishReason2;
+    const reader = response.body.getReader();
+    const decoder2 = new TextDecoder();
+    let firstTokenReceived = false;
+    try {
+      for (; ; ) {
+        if (streamEnded) break;
+        let result;
+        try {
+          const timeoutMs = firstTokenReceived ? resolveChunkTimeoutMs8() : resolveFirstTokenTimeoutMs8();
+          const phase = firstTokenReceived ? "chunk" : "first-token";
+          result = await readWithIdleTimeout(reader, timeoutMs, this.product.id, options.signal, phase);
+          if (!result.done) firstTokenReceived = true;
+        } catch (error) {
+          if (options.signal?.aborted) throw error;
+          if (error instanceof LlmError21) throw error;
+          if (isTransportError5(error)) {
+            throw new LlmError21(`${this.product.id}: sse transport error: ${errorMessage5(error)}`, "TRANSPORT", { cause: error });
+          }
+          throw error;
+        }
+        if (result.done) break;
+        buffer += decoder2.decode(result.value, { stream: true });
+        let newline;
+        while ((newline = buffer.indexOf("\n")) !== -1) {
+          const line2 = buffer.slice(0, newline).trim();
+          buffer = buffer.slice(newline + 1);
+          if (!line2.startsWith("data:")) continue;
+          const payload = line2.slice(5).trim();
+          if (payload === "[DONE]") {
+            streamEnded = true;
+            break;
+          }
+          let data;
+          try {
+            data = JSON.parse(payload);
+          } catch {
+            continue;
+          }
+          if (data.choices === void 0 && isContentRejection(payload)) {
+            await markPolicyBlockedAccount(
+              this.options.accountPool,
+              this.product.id,
+              policyBlockedAccountId,
+              options.model
+            );
+            throw contentRejectionError(this.product.id, 200, payload, false);
+          }
+          if (data.error !== void 0) {
+            throw new LlmError21(`${this.product.id}: ${data.error.message ?? "unknown error"}`, "SERVER");
+          }
+          const choice = data.choices?.[0];
+          const delta = choice?.delta;
+          if (typeof choice?.finish_reason === "string") {
+            finishReason2 = choice.finish_reason;
+          }
+          if (delta?.content) {
+            let block = blocks.find((candidate) => candidate.kind === "text");
+            if (block === void 0) {
+              block = { index: nextIndex++, kind: "text", text: "" };
+              blocks.push(block);
+              yield { type: "block-start", index: block.index, blockType: "text" };
+            }
+            if (proseLoopGuard !== void 0) {
+              if (proseLoopGuard.observe(delta.content)) proseLoopDetected = true;
+            }
+            if (!proseLoopDetected) {
+              block.text += delta.content;
+              yield { type: "text-delta", index: block.index, text: delta.content };
+            }
+          }
+          if (delta?.reasoning_content) {
+            if (loopGuard !== void 0) {
+              if (loopGuard.observe(delta.reasoning_content)) loopDetected = true;
+            }
+            if (!loopDetected) {
+              const emit = suppressor.feed(delta.reasoning_content);
+              if (emit !== void 0) {
+                let block = blocks.find((candidate) => candidate.kind === "reasoning");
+                if (block === void 0) {
+                  block = { index: nextIndex++, kind: "reasoning", text: "" };
+                  blocks.push(block);
+                  yield { type: "block-start", index: block.index, blockType: "reasoning" };
+                }
+                block.text = suppressor.text();
+                yield { type: "reasoning-delta", index: block.index, text: emit };
+              }
+            }
+          }
+          for (const call of delta?.tool_calls ?? []) {
+            const wireIndex = call.index ?? 0;
+            if (typeof call.id === "string" && call.id.length > 0) {
+              toolIds.set(wireIndex, call.id);
+            }
+            const callId = toolIds.get(wireIndex) ?? `call_${wireIndex}`;
+            let block = toolCalls.get(wireIndex);
+            if (block === void 0) {
+              block = { index: nextIndex++, text: "", callId, announced: false };
+              toolCalls.set(wireIndex, block);
+            }
+            block.callId = callId;
+            if (typeof call.function?.name === "string" && call.function.name.length > 0) {
+              block.name = call.function.name;
+            }
+            const fragment = call.function?.arguments ?? "";
+            block.text += fragment;
+            if (!block.announced) {
+              if (!hasUsableToolName(block.name)) continue;
+              block.announced = true;
+              toolOrder.push(block.index);
+              yield { type: "block-start", index: block.index, blockType: "tool-call" };
+              yield {
+                type: "tool-call-delta",
+                index: block.index,
+                id: ToolCallId8(callId),
+                name: block.name,
+                argumentsDelta: block.text
+              };
+              continue;
+            }
+            yield {
+              type: "tool-call-delta",
+              index: block.index,
+              id: ToolCallId8(callId),
+              ...block.name !== void 0 ? { name: block.name } : {},
+              argumentsDelta: fragment
+            };
+          }
+          if (data.usage) {
+            const promptTokens = data.usage.prompt_tokens ?? 0;
+            const cachedTokens = data.usage.prompt_tokens_details?.cached_tokens ?? data.usage.prompt_cache_hit_tokens ?? 0;
+            const cacheWriteTokens = data.usage.prompt_tokens_details?.cache_write_tokens;
+            const reasoningTokens = data.usage.completion_tokens_details?.reasoning_tokens;
+            yield {
+              type: "usage",
+              usage: {
+                // 与 codearts 一致：inputTokens 只计**未命中缓存**的部分，
+                // 命中部分单列 cacheReadTokens，否则缓存命中率显示会偏大。
+                inputTokens: cachedTokens > 0 ? promptTokens - cachedTokens : promptTokens,
+                outputTokens: data.usage.completion_tokens ?? 0,
+                ...cachedTokens > 0 ? { cacheReadTokens: cachedTokens } : {},
+                ...cacheWriteTokens !== void 0 && cacheWriteTokens > 0 ? { cacheWriteTokens } : {},
+                ...reasoningTokens !== void 0 && reasoningTokens > 0 ? { reasoningTokens } : {}
+              }
+            };
+          }
+        }
+        if (loopDetected) {
+          await reader.cancel().catch(() => {
+          });
+          break;
+        }
+      }
+    } finally {
+      reader.releaseLock();
+    }
+    let blockCount = 0;
+    let emittedProse = "";
+    const textBlock = blocks.find((block) => block.kind === "text");
+    for (const index of toolOrder) {
+      const block = [...toolCalls.values()].find((candidate) => candidate.index === index);
+      if (!hasUsableToolName(block.name)) continue;
+      blockCount += 1;
+      yield {
+        type: "block-end",
+        index,
+        block: {
+          type: "tool-call",
+          id: ToolCallId8(block.callId ?? ""),
+          name: block.name,
+          // 仅把"无参数工具下发的空分片"补成 {}；**残缺参数保持原样**，
+          // 由 max-tokens 判定触发重试。切勿把残缺 JSON 也补成 {}——那会
+          // 伪造出合法外观，让 harness 报 `missing required property` 而
+          // 非重试，掩盖真正的分片丢失。
+          arguments: isTruncatedArguments(block.text) ? block.text : normalizeToolArguments(block.text)
+        }
+      };
+    }
+    if (textBlock !== void 0) {
+      let textOut = textBlock.text;
+      {
+        const split = splitThinkTaggedContent(textBlock.text);
+        if (split !== void 0) {
+          if (split.reasoning !== "") {
+            const existing = blocks.find((candidate) => candidate.kind === "reasoning");
+            if (existing === void 0) {
+              blocks.push({ index: nextIndex++, kind: "reasoning", text: split.reasoning });
+            } else {
+              existing.text += split.reasoning;
+            }
+            suppressor.feed(split.reasoning);
+          }
+          textOut = split.text;
+        }
+      }
+      textOut = stripBareThinkCloseTagIfEnabled(textOut);
+      const truncated = proseLoopDetected && proseLoopGuard?.cutAt !== void 0 ? textOut.slice(0, proseLoopGuard.cutAt) : textOut;
+      const cleaned = stripCourseLeakIfEnabled(truncated);
+      if (cleaned !== "") {
+        blockCount += 1;
+        emittedProse = cleaned;
+        yield { type: "block-end", index: textBlock.index, block: { type: "text", text: cleaned } };
+      }
+    }
+    const reasoningBlock = blocks.find((block) => block.kind === "reasoning");
+    if (reasoningBlock !== void 0 && reasoningBlock.text.trim() !== "") {
+      const suppressedReasoning = suppressor.text();
+      const reasoningText = loopDetected && loopGuard?.cutAt !== void 0 ? suppressedReasoning.slice(0, loopGuard.cutAt) : suppressedReasoning;
+      const cleanedReasoning = stripCourseLeakIfEnabled(reasoningText);
+      if (cleanedReasoning !== "") {
+        blockCount += 1;
+        yield { type: "block-end", index: reasoningBlock.index, block: { type: "reasoning", text: cleanedReasoning } };
+      }
+    }
+    const argsTruncated = [...toolCalls.values()].some((block) => isTruncatedArguments(block.text));
+    const droppedUnnamedCalls = [...toolCalls.values()].some((block) => !block.announced);
+    const proseCutByStopString = finishReason2 === "stop" && toolOrder.length === 0 && isProseTruncatedByStopString(emittedProse);
+    const reasoningLoopIsSoleOutput = loopDetected && emittedProse === "" && toolOrder.length === 0;
+    const reason = reasoningLoopIsSoleOutput ? { kind: "error", failure: reasoningLoopFailure(
+      loopGuard?.diagnostics,
+      options.maxTokens,
+      "reasoning"
+    ) } : loopDetected ? { kind: "max-tokens" } : finishReason2 === "length" || finishReason2 === void 0 && toolOrder.length > 0 || argsTruncated || proseCutByStopString || droppedUnnamedCalls && toolOrder.length === 0 ? { kind: "max-tokens" } : finishReason2 === "tool_calls" || toolOrder.length > 0 ? { kind: "tool-calls" } : { kind: "stop" };
+    yield { type: "finish", reason: resolveEmptyResponseReason(reason, blockCount) };
+  }
+};
+function isCredentialExpired(credential) {
+  const expiresAt = credentialExpiresAtMs3(credential);
+  return expiresAt === void 0 ? false : Date.now() >= expiresAt;
+}
+function displayNameFor2(model, all) {
+  const suffix = displaySuffix(model, all);
+  return suffix.length > 0 ? `${model.name} \xB7 ${suffix}` : model.name;
+}
+function displaySuffix(model, all) {
+  const parts = [];
+  const rate = formatCreditsRate(model.creditsRate, model.discountedCreditsRate);
+  if (rate !== void 0) parts.push(rate);
+  const variant = variantLabelFor(model, all);
+  if (variant.length > 0) parts.push(variant);
+  return parts.join(" ");
+}
+function variantLabelFor(model, all) {
+  const group = all.filter((candidate) => candidate.name === model.name);
+  if (group.length <= 1) return "";
+  const prefix = commonPrefix(group.map((candidate) => candidate.id));
+  const variant = model.id.slice(prefix.length).replace(/^-+/, "");
+  return variant.toUpperCase();
+}
+function commonPrefix(values) {
+  if (values.length === 0) return "";
+  let prefix = values[0];
+  for (const value of values.slice(1)) {
+    let i = 0;
+    while (i < prefix.length && i < value.length && prefix[i] === value[i]) i++;
+    prefix = prefix.slice(0, i);
+    if (prefix.length === 0) break;
+  }
+  return prefix;
+}
+function positiveMaxTokens3(value) {
+  return typeof value === "number" && Number.isSafeInteger(value) && value > 0 ? value : void 0;
+}
+function registerBuddyLlm(ctx, options) {
+  const product = options.product ?? CODEBUDDY;
+  const adapter = new BuddyAdapter(options);
+  registerAdapterIdempotent(ctx.llm, [product.id], adapter);
+  return adapter;
+}
+
+// vendor/channel-pack/src/service.ts
+init_login();
+init_oauth();
+import { Service as Service10 } from "@deepseek-ai/cordis";
+import { credentialRef as credentialRef13 } from "@deepseek-ai/dsh-credentials";
+function isCodeArtsRefreshable(credential) {
+  return Boolean(
+    credential.refresh_token && credential.code_verifier && credential.dpop_private_key_jwk
+  );
+}
+var CODEARTS_EXPIRY_ACCESSORS = {
+  expiresAtOf: (credential) => {
+    const parsed = credential.expires_at ? Date.parse(credential.expires_at) : Number.NaN;
+    return Number.isFinite(parsed) ? parsed : void 0;
+  },
+  refreshableOf: isCodeArtsRefreshable,
+  identityOf: (credential) => credential.access_key_id ?? ""
+};
+var CODEARTS_CREDENTIAL_REF = "CODEARTS_ACCESS_TOKEN";
+function parseCredential6(value) {
+  try {
+    return JSON.parse(value);
+  } catch {
+    return void 0;
+  }
+}
+var CodeArtsAuth = class extends Service10 {
+  /** 登录会话是否仍处于活跃状态；stop() 置 false，防止在途刷新回写已登出凭据。 */
+  active = true;
+  /** 用于测试的可注入 fetch；默认为全局 fetch。 */
+  fetchImpl = fetch;
+  /**
+   * 按凭据 ref 分的**续期互斥队列**（进程内）。
+   *
+   * 为什么必须有它（本次 401 的直接成因之一）：CodeArts 有三条各自独立的续期入口
+   * 会并发消费**同一份** refresh_token ——
+   * ① `src/index.ts` 每 30 分钟（含启动首轮）的 `refreshAll`；
+   * ② 推理路径的按需续期（`llm-adapter.ts` 的「过期预判」与「401 兜底」）；
+   * ③ RPC `account.refresh`（⚠️ **无面板入口**，调用方是仓库外脚本）。
+   * 而 DSH 本身还会并发发起多条模型请求（主回复 + 标题生成 + 上下文压缩），
+   * 每条都可能独立走到 ②。华为 STS 在签发新凭据时**旧的那一份 refresh_token
+   * 即失效**，于是并发下必然出现「1 个成功、其余全部 `invalid_grant`」，
+   * 而失败方把它读成「refresh_token 已失效」并据此作废整个账号。
+   *
+   * ⚠️ 这把锁只在**本进程**内有效。多实例（如同一台机器上的 dsh web 与 desktop）
+   * 各自持锁，跨进程互踩仍会发生 —— 那部分靠 `refreshAll` 里
+   * 「判终态前先重读凭据」的防护兜住（两处都必须有，少一个都会复发）。
+   */
+  refreshQueues = /* @__PURE__ */ new Map();
+  /**
+   * 已就「refresh_token 失效」告警过的 ref → 上次告警的服务端原文。
+   *
+   * 同一账号连续多轮撞上同一个终态错误时只说一次，避免每 30 分钟刷满日志；
+   * 错误原文一变（说明状况变了）就重新告警。
+   */
+  terminalWarned = /* @__PURE__ */ new Map();
+  constructor(ctx, options = {}) {
+    super(ctx, "codeartsAuth");
+    if (options.fetcher) this.fetchImpl = options.fetcher;
+  }
+  /** 取（或建）某个凭据 ref 的续期队列。 */
+  queueFor(refName) {
+    let queue = this.refreshQueues.get(refName);
+    if (queue === void 0) {
+      queue = new SerialQueue();
+      this.refreshQueues.set(refName, queue);
+    }
+    return queue;
+  }
+  /** 读取某个凭据 ref 下的当前凭据；缺失或不可解析时 undefined。 */
+  async readCredential(refName) {
+    const resolved = await this.ctx.credentials.resolve(credentialRef13(refName));
+    if (!resolved) return void 0;
+    return parseCredential6(resolved.value);
+  }
+  /**
+   * 判断两份凭据是否「同一份」（用于识别他处是否已经续过）。
+   *
+   * ⚠️ 必须**按值**比：`parseCredential` 每次都产生新对象，引用比较恒为「不相等」，
+   * 会让幂等短路在每一轮都误判成「凭据已更新」。
+   */
+  sameCredential(a, b) {
+    return a.access_key_id === b.access_key_id && a.expires_at === b.expires_at && a.refresh_token === b.refresh_token;
+  }
+  /** 运行登录流程（默认新式 OAuth；flow: 'ticket' 走旧流程回退）并持久化凭据。 */
+  async login(options = {}) {
+    this.active = true;
+    const flow = options.flow === "ticket" ? await runLoginFlow(options) : await runOAuthFlow(options);
+    return this.persistLogin(flow, options);
+  }
+  /**
+   * **两步式登录**：起回调服务器并立即返回登录 URL，由调用方先打开窗口。
+   *
+   * 为什么需要它（真实缺陷）：Channel Pack 的「+ 新建账号」原先调用阻塞式
+   * {@link login}，而浏览器只在用户点击后的短暂窗口（transient activation，
+   * 约 5 秒）内允许 `window.open`。等阻塞调用返回时手势早已过期，
+   * `window.open` 被弹窗拦截器拒绝并返回 `null`，前端兜底逻辑便执行
+   * `window.location.href = loginUrl`，把**整个设置页**跳转到登录页
+   * ——用户看到的正是「主页面直接跳转过去了」。
+   *
+   * 与 CodeBuddy 系的做法对齐（那边是后端不 await、立即返回 loginUrl），
+   * 因此三者现在都是「点击 → 弹出小窗 → 轮询等待」的同一交互。
+   *
+   * 调用方拿到 `loginUrl` 后应当**立即** `window.open`，再 await `result`。
+   */
+  async startLogin(options = {}) {
+    this.active = true;
+    const started = await startOAuthFlow(options);
+    const result = started.result.then((flow) => this.persistLogin(flow, options));
+    result.catch(() => {
+    });
+    return { loginUrl: started.loginUrl, result, close: started.close };
+  }
+  /**
+   * 持久化一次登录结果：写凭据、按需登记账号池。
+   *
+   * 抽成独立方法供 {@link login} 与 {@link startLogin} 共用 ——
+   * 两条路径的差别只在「何时返回 loginUrl」，落库逻辑必须完全一致，
+   * 否则两步式路径会静默缺少账号登记。
+   *
+   * ⚠️ 单凭据模式移除后，**凭据一律写入账号池条目对应的 ref**
+   * （Channel Pack 传入的 `CODEARTS_ACCOUNT_XXX`）。`refName` 缺省时仍回退到历史常量
+   * `CODEARTS_CREDENTIAL_REF`，但**已无任何读取方**，仅为兼容既有调用签名。
+   */
+  async persistLogin(flow, options = {}) {
+    const refName = options.refName ?? CODEARTS_CREDENTIAL_REF;
+    const ref = credentialRef13(refName);
+    await this.ctx.credentials.set(ref, flow.access);
+    if (options.pool) {
+      void this.refreshModels(options.pool).catch(() => {
+      });
+    }
+    const credential = parseCredential6(flow.access);
+    if (options.accountId && options.pool) {
+      const expiresAt = credential?.expires_at ? Date.parse(credential.expires_at) : void 0;
+      await options.pool.addAccount({
+        id: options.accountId,
+        provider: "codearts",
+        nickname: options.accountId,
+        enabled: true,
+        credentialRef: refName,
+        createdAt: Date.now(),
+        expiresAt: Number.isNaN(expiresAt) ? void 0 : expiresAt,
+        refreshable: Boolean(credential?.refresh_token)
+      });
+    }
+    return {
+      access: flow.access,
+      expires: flow.expires,
+      ref,
+      loginUrl: flow.loginUrl,
+      refreshable: Boolean(credential?.refresh_token)
+    };
+  }
+  /**
+   * 按凭据 ref 续期**指定账号**的凭据。
+   *
+   * 这是 RPC `account.refresh` 与定时调度器走的路径，读写的是账号池条目
+   * 对应的 `CODEARTS_ACCOUNT_XXX`。
+   *
+   * ⚠️ `account.refresh` **没有面板入口**（issue IKJOZA 取证：36 处 `rpcCall(` 里没有它，
+   * `git log -S "rpcCall('account.refresh'"` 零命中），别照着旧注释去找「刷新」按钮。
+   *
+   * ⚠️ 早期这里的方法注释在对比一个 `refresh()` —— 那个方法读写固定单凭据 ref
+   * `CODEARTS_ACCESS_TOKEN`，**已随单凭据模式一并移除**。当时用 `refresh()`
+   * 去刷账号池里的账号会刷到另一个凭据上（真实缺陷），这也是 `account.refresh`
+   * RPC 一定要按 `entry.credentialRef` 分派的原因。现在只剩本方法这一条路径。
+   *
+   * ⚠️ **必须回写账号池的 `expiresAt`**（issue !IKIRTT）：UI 读的是池值，
+   * 只更新凭据会让「已过期」的红字在续期成功后**依然挂着**。
+   *
+   * @param pool 账号池；提供时把新 `expiresAt` / `refreshable` 写回。
+   * @param accountId 账号 id，调用方已知时显式传入（反查会跳过已停用账号）。
+   */
+  async refreshAccountCredential(refName, pool, accountId) {
+    await this.queueFor(refName).run(async () => {
+      const ref = credentialRef13(refName);
+      const credential = await this.readCredential(refName);
+      if (credential === void 0) throw new Error("\u51ED\u636E\u672A\u914D\u7F6E");
+      if (!isCodeArtsRefreshable(credential)) throw new Error("\u65E0 refresh_token\uFF0C\u8BF7\u91CD\u65B0\u767B\u5F55");
+      if (!shouldRefreshNow(CODEARTS_EXPIRY_ACCESSORS.expiresAtOf(credential))) {
+        await syncAccountExpiry({
+          pool,
+          provider: "codearts",
+          credential,
+          accessors: CODEARTS_EXPIRY_ACCESSORS,
+          accountId,
+          tag: "[codearts]",
+          warn: (message2) => this.ctx.logger?.warn?.(message2)
+        });
+        return;
+      }
+      const refreshed = await this.refreshCredential(credential);
+      await this.ctx.credentials.set(ref, JSON.stringify(refreshed));
+      await syncAccountExpiry({
+        pool,
+        provider: "codearts",
+        credential: refreshed,
+        accessors: CODEARTS_EXPIRY_ACCESSORS,
+        accountId,
+        tag: "[codearts]",
+        warn: (message2) => this.ctx.logger?.warn?.(message2)
+      });
+    });
+  }
+  /**
+   * 加锁续期：拿到锁后**重读凭据**，只在他处还没续过的时候真的发请求。
+   *
+   * 与 {@link refreshAccountCredential} 共用同一条 per-ref 队列，因此
+   * 「批量续期」「按需续期」「手动刷新」三条入口在同一进程内必然串行；
+   * 锁内重读则是为了跨进程场景（同一台机器上 dsh web 与 desktop 两个实例）
+   * 少烧一次 refresh_token —— 那种互斥锁管不到，只能靠「先看当前值」兜。
+   *
+   * @param credential 调用方读到的那份凭据（可能已经在等锁期间过期于他处）。
+   * @returns 应当落盘并回写账号池的凭据。
+   */
+  async refreshCredentialUnderLock(refName, credential) {
+    return await this.queueFor(refName).run(async () => {
+      const latest = await this.readCredential(refName) ?? credential;
+      if (!this.sameCredential(latest, credential) && !shouldRefreshNow(CODEARTS_EXPIRY_ACCESSORS.expiresAtOf(latest))) {
+        this.ctx.logger?.info?.(
+          `[codearts] \u51ED\u636E\u5DF2\u88AB\u4ED6\u5904\u7EED\u671F\uFF0C\u8DF3\u8FC7\u672C\u6B21\u7EED\u671F\u8BF7\u6C42\uFF08\u907F\u514D\u91CD\u590D\u6D88\u8D39 refresh_token\uFF09`
+        );
+        return latest;
+      }
+      return await this.refreshCredential(latest);
+    });
+  }
+  /**
+   * 用 refresh_token 换取一份新凭据（**不触碰存储**）。
+   *
+   * 抽出来供 `refreshAccountCredential()` 与 `refreshAll()` 共用 ——
+   * 两处原先各写一遍「取密钥对 → 换取 → 合并无变化字段」，
+   * 一旦字段合并逻辑分叉就会出现「某条路径丢了 `model_rate_limits`」。
+   */
+  async refreshCredential(credential) {
+    const refreshToken2 = credential.refresh_token;
+    const codeVerifier = credential.code_verifier;
+    const dpopJwk = credential.dpop_private_key_jwk;
+    if (!refreshToken2 || !codeVerifier || !dpopJwk) {
+      throw new Error("\u65E0 refresh_token\uFF0C\u8BF7\u91CD\u65B0\u767B\u5F55");
+    }
+    const keyPair = keyPairFromStoredJwk(dpopJwk);
+    const token = await exchangeRefreshToken(refreshToken2, codeVerifier, keyPair, this.fetchImpl);
+    const refreshed = credentialFromTokenResponse(token, { codeVerifier, codeChallenge: "" }, keyPair);
+    refreshed.domain_id = credential.domain_id;
+    refreshed.user_id = credential.user_id;
+    refreshed.user_name = credential.user_name;
+    if (credential.model_rate_limits) refreshed.model_rate_limits = credential.model_rate_limits;
+    return refreshed;
+  }
+  /**
+   * 批量续期所有 codearts 账号。
+   *
+   * **包含已停用账号**（只按凭据是否具备续期材料过滤）：停用只应影响账号池的自动
+   * 选号，不该让凭据烂掉 —— 否则用户重新启用时只能重新登录。
+   * 详见 `BuddyAuth.refreshAll` 的注释（同一缺陷）。
+   *
+   * 单账号失败不影响其他账号，但**必须留日志**：CodeArts 是九个 provider 里
+   * 唯一整份文件没有一处 `logger` 的（issue !IKIRTT 的可观测性条目），
+   * 而它的 access_token 只有约 2 小时寿命、最容易撞过期，失败无痕最难查。
+   *
+   * ⚠️ **lead-time 过滤**：距过期不足 1 小时才真的发续期请求（与单凭据时代
+   * `REFRESH_LEAD_MS` 同语义），跳过的账号只做有效期对账。详见
+   * `refreshAccountWithReconcile`。
+   *
+   * ## ⚠️ 调度判据读**凭据**，不读账号池里的 `refreshable`（本次 401 的根因）
+   *
+   * 旧实现第一行是 `if (!entry.refreshable) continue`。那让这个布尔变成一道
+   * **单向门**：任何一次把它写成 false 的路径（服务端拒绝、并发重放烧掉
+   * refresh_token、DPoP 校验没过被误判成终态……）都会让该账号在此后
+   * **永远不进这条循环** —— 定时续期跳过它、启动首轮也跳过它，于是
+   * 「自动续期没工作、重启也还是 401」，而凭据本体可能完全健康
+   * （实测：refresh_token 还有 18 天寿命、`code_verifier` 与 DPoP 私钥都在）。
+   *
+   * 现在的口径：`refreshable` 只是**凭据材料的镜像**，由本方法每轮对账得出，
+   * 不是「曾被服务端拒绝过」的案底。凭据有材料就照常尝试续期，缺材料才写 false；
+   * 一旦被别的路径误写成 false 而凭据其实齐全，本轮会**自动改回 true**（自愈）。
+   */
+  async refreshAll(pool) {
+    const accounts = await pool.listAccounts("codearts");
+    for (const entry of accounts) {
+      const ref = credentialRef13(entry.credentialRef);
+      let credential;
+      try {
+        const resolved = await this.ctx.credentials.resolve(ref);
+        if (!resolved) {
+          if (entry.refreshable) await pool.updateAccount(entry.id, { refreshable: false });
           continue;
         }
-        if (info.kind === "auth") {
-          if (tried.size >= slots.length) throw error;
-          await this.options.markLimited?.(slot2.id, options.model, Date.now() + RATE_LIMIT_BASE_MS);
-          limited.push(`${slot2.id}(\u8BA4\u8BC1\u5931\u8D25)`);
+        credential = parseCredential6(resolved.value);
+        if (credential === void 0 || !isCodeArtsRefreshable(credential)) {
+          if (entry.refreshable) await pool.updateAccount(entry.id, { refreshable: false });
           continue;
         }
-        if (info.kind === "server" || info.kind === "transport") {
-          this.options.warn?.(`opencode: \u901A\u9053 ${slot2.id} ${info.kind}\uFF0C\u6362\u4E0B\u4E00\u4E2A\uFF1A${info.detail}`);
-          continue;
+        if (!entry.refreshable) {
+          this.ctx.logger?.info?.(
+            `[codearts] \u8D26\u53F7 ${entry.id} \u7684\u51ED\u636E\u5177\u5907\u7EED\u671F\u6750\u6599\uFF0C\u672C\u8F6E\u6062\u590D\u81EA\u52A8\u7EED\u671F\uFF08\u6B64\u524D\u7684\u6807\u8BB0\u4E0E\u51ED\u636E\u4E0D\u7B26\uFF09`
+          );
         }
-        const resetAtMs = Date.now() + opencodeRetryAfterMs(info.kind, info.retryAfterMs, tried.size);
-        await this.options.markLimited?.(slot2.id, options.model, resetAtMs);
-        limited.push(`${slot2.id}(${info.kind})`);
+        await refreshAccountWithReconcile({
+          pool,
+          provider: "codearts",
+          tag: "[codearts]",
+          accountId: entry.id,
+          credential,
+          accessors: CODEARTS_EXPIRY_ACCESSORS,
+          current: entry,
+          refresh: (c) => this.refreshCredentialUnderLock(entry.credentialRef, c),
+          save: (c) => this.ctx.credentials.set(ref, JSON.stringify(c)),
+          warn: (message2) => this.ctx.logger?.warn?.(message2),
+          info: (message2) => this.ctx.logger?.info?.(message2)
+        });
+      } catch (error) {
+        if (error instanceof RefreshTokenExpiredError7) {
+          const detail = error instanceof Error ? error.message : String(error);
+          const latest = await this.readCredential(entry.credentialRef).catch(() => void 0);
+          if (latest !== void 0 && isCodeArtsRefreshable(latest) && credential !== void 0 && latest.refresh_token !== credential.refresh_token) {
+            this.ctx.logger?.info?.(
+              `[codearts] \u8D26\u53F7 ${entry.id} \u7EED\u671F\u88AB\u62D2\u4F46\u51ED\u636E\u5DF2\u88AB\u4ED6\u5904\u66F4\u65B0\uFF08\u5E76\u53D1\u91CD\u653E\uFF09\uFF0C\u6309\u6700\u65B0\u51ED\u636E\u5BF9\u8D26\uFF0C\u4E0D\u6807\u8BB0\u4E3A\u4E0D\u53EF\u7EED\u671F`
+            );
+            await syncAccountExpiry({
+              pool,
+              provider: "codearts",
+              credential: latest,
+              accessors: CODEARTS_EXPIRY_ACCESSORS,
+              accountId: entry.id,
+              current: entry,
+              tag: "[codearts]",
+              warn: (message2) => this.ctx.logger?.warn?.(message2)
+            });
+            continue;
+          }
+          if (entry.refreshable) {
+            try {
+              await pool.updateAccount(entry.id, { refreshable: false });
+            } catch {
+            }
+          }
+          const last = this.terminalWarned.get(entry.credentialRef);
+          if (last !== detail) {
+            this.terminalWarned.set(entry.credentialRef, detail);
+            this.ctx.logger?.warn?.(
+              `[codearts] \u8D26\u53F7 ${entry.id} \u7684 refresh_token \u5DF2\u5931\u6548\uFF0C\u5DF2\u6807\u8BB0\u4E3A\u4E0D\u53EF\u7EED\u671F\uFF08\u9700\u91CD\u65B0\u767B\u5F55\uFF09\uFF1B\u670D\u52A1\u7AEF\u539F\u6587\uFF1A${detail}`
+            );
+          }
+        } else {
+          this.ctx.logger?.warn?.(
+            `[codearts] \u8D26\u53F7 ${entry.id} \u7EED\u671F\u5931\u8D25\uFF1A${error instanceof Error ? error.message : String(error)}`
+          );
+        }
       }
     }
   }
   /**
-   * 解析消息里的图片附件为 data URL。
+   * 停止服务：置 inactive，阻止在途刷新回写。
    *
-   * ⚠️ **模型不支持图片时直接抛 UNSUPPORTED_CONTENT**（而不是静默丢弃）——
-   * 静默丢弃会让用户以为模型看到了图（Qoder 图片事故的教训）。
-   * ⚠️ 附件字节读不出来时写入**空 Map**：`openai-compat` 的
-   * `userContentParts` 遇到缺失会产出 `[image unavailable]` 占位，
-   * 至少让模型知道「这里本该有张图但没拿到」，而不是消息里凭空少一块。
+   * 单凭据模式移除后这里不再需要停调度器 —— 登录态与续期都归属账号池条目，
+   * 续期由 `src/index.ts` 的多账号调度器（{@link refreshAll}）驱动。
    */
-  async resolveImageUrls(model, messages) {
-    const refs = /* @__PURE__ */ new Map();
-    for (const message of messages) {
-      if (Array.isArray(message.content)) collectImages2(message.content, refs);
-    }
-    if (refs.size === 0) return void 0;
-    const capabilities = getOpencodeCapabilitiesSync();
-    if (!supportsOpencodeImage(capabilities.find((c) => c.id === model))) {
-      throw new LlmError20(
-        `opencode: \u6A21\u578B "${model}" \u4E0D\u652F\u6301\u56FE\u7247\u8F93\u5165\uFF08\u80FD\u529B\u4EE5\u8FDC\u7AEF models.dev \u4E3A\u51C6\uFF09`,
-        "UNSUPPORTED_CONTENT"
-      );
-    }
-    if (this.options.readImage === void 0) {
-      throw new LlmError20("opencode: \u56FE\u7247\u8F93\u5165\u9700\u8981\u9644\u4EF6\u670D\u52A1", "UNSUPPORTED_CONTENT");
-    }
-    const readImage = this.options.readImage;
-    const out = /* @__PURE__ */ new Map();
-    for (const [id, ref] of refs) {
-      const image = await readImage(ref);
-      if (image === void 0) continue;
-      out.set(id, `data:${image.mediaType};base64,${Buffer.from(image.data).toString("base64")}`);
-    }
-    return out;
+  stop() {
+    this.active = false;
   }
-  /** 用指定槽发一次请求（轮换循环的复用单元）。 */
-  async *streamVia(slot2, options) {
-    const imageUrls = await this.resolveImageUrls(options.model, options.messages);
-    const messages = serializeMessages2(options.messages, imageUrls);
-    const effort = resolveOpencodeEffort(
-      options.model,
-      options.reasoningEffort === void 0 ? void 0 : String(options.reasoningEffort),
-      getOpencodeCapabilitiesSync()
-    );
-    if (effort.outcome === "mapped" || effort.outcome === "dropped") {
-      this.options.warn?.(
-        `opencode: \u6A21\u578B "${options.model}" \u4E0D\u63A5\u53D7\u6863\u4F4D "${String(options.reasoningEffort)}"${effort.outcome === "mapped" ? `\uFF0C\u5C31\u8FD1\u6539\u7528 "${effort.effort}"` : "\uFF0C\u672C\u8F6E\u4E0D\u4E0B\u53D1\u8BE5\u53C2\u6570"}`
-      );
+  /**
+   * 用**账号池里某个可用账号**的凭据从远端拉取模型列表；非空时更新内存缓存与磁盘。
+   *
+   * ⚠️ **必须传 `pool`**：CodeArts 已移除「单凭据模式」，不再有
+   * `CODEARTS_ACCESS_TOKEN` 那样的固定 ref 可读 —— 凭据一律来自账号池条目
+   * （`CODEARTS_ACCOUNT_XXX`）。早期签名不接收 `pool` 并直接读固定 ref，
+   * 移除单凭据后那样会恒返回空列表。
+   *
+   * 为什么用「可用账号」而不是遍历全部账号：模型目录是**账号无关**的（同一个
+   * 华为云账号体系下发同一份目录），取第一个能解析出 AK/SK 的账号即可，
+   * 无需为每个账号各拉一次。
+   */
+  async refreshModels(pool) {
+    if (!this.active) return [];
+    const credential = await this.firstUsableCredential(pool);
+    if (credential === void 0) return [];
+    const models = await fetchCodeArtsRemoteModels(credential, this.fetchImpl);
+    if (models.length > 0) {
+      setMemoryCache(models);
+      saveModelsCache(models);
     }
-    const { payload, toolNameMap } = buildOpencodePayloadWithToolMap({
-      model: options.model,
-      messages,
-      ...options.system !== void 0 && options.system.length > 0 ? { system: options.system } : {},
-      ...options.tools !== void 0 ? { tools: options.tools } : {},
-      ...options.temperature !== void 0 ? { temperature: options.temperature } : {},
-      ...options.maxTokens !== void 0 ? { maxTokens: options.maxTokens } : {},
-      ...effort.effort !== void 0 ? { reasoningEffort: effort.effort } : {}
-    });
-    const headers = {
-      ...opencodeHeaders(slot2.fingerprint, sessionIdOf(options), opencodeUserAgent(slot2.userAgent)),
-      "content-type": "application/json",
-      accept: "text/event-stream",
-      authorization: `Bearer ${slot2.apiKey}`
-    };
-    const init = {
-      method: "POST",
-      headers,
-      body: JSON.stringify(payload),
-      ...options.signal !== void 0 ? { signal: options.signal } : {},
-      // ⚠️ per-request dispatcher：只让本 provider 的这次请求走该账号的出口，
-      // **不动全局**（两个插件抢全局槽位会互相短路整个路由层）。
-      ...slot2.proxy === void 0 ? {} : { dispatcher: buildProxyDispatcher(slot2.proxy) }
-    };
-    const response = await fetch(`${OPENCODE.baseUrl}${OPENCODE.chatPath}`, init).then(checkQueuedResponse);
-    if (!response.ok) {
-      const text = await response.text().catch(() => "");
-      const retryAfterMs = retryAfterMsFromResponse(response.headers);
-      throw new LlmError20(
-        `opencode: HTTP ${response.status} \u2014 ${text.slice(0, 300)}`,
-        httpErrorCode2(response.status),
-        {
-          status: response.status,
-          // ⚠️ 走 dsh-llm 的**官方契约**字段（`LlmErrorOptions`）：
-          // 上游给的等待时长不必自己发明字段名，harness 也认它。
-          ...retryAfterMs === void 0 ? {} : { providerRetryAfterMs: retryAfterMs }
-        }
-      );
+    return models;
+  }
+  /**
+   * 取账号池里第一个**凭据可解析且含 AK/SK** 的账号凭据。
+   *
+   * 按 `readAccounts()` 的既有顺序（用户的 Channel Pack 拖拽顺序）遍历，短路返回。
+   * `getAvailableAccount` 不适合这里：它会按 `enabled` 与限流状态过滤，而
+   * 「拉模型目录」既不需要账号处于启用状态、也与限流无关。
+   */
+  async firstUsableCredential(pool) {
+    for (const entry of pool.listAccountsByProvider("codearts")) {
+      const resolved = await this.ctx.credentials.resolve(credentialRef13(entry.credentialRef));
+      if (!resolved) continue;
+      const credential = parseCredential6(resolved.value);
+      if (credential?.access_key_id && credential.secret_access_key) return credential;
     }
-    yield* consumeOpenAiSse(response, options.signal !== void 0 ? { signal: options.signal } : {}, {
-      label: "opencode",
-      firstTokenTimeoutMs: OPENCODE.chatHeaderTimeoutMs,
-      chunkTimeoutMs: OPENCODE.chatChunkTimeoutMs,
-      ...options.maxTokens !== void 0 ? { maxTokens: options.maxTokens } : {},
-      restoreToolName: (name2) => toolNameMap.get(name2) ?? name2
-    });
+    return void 0;
   }
 };
-function classifyOpencodeFailure(error) {
-  const failure = typeof error === "object" && error !== null ? error : {};
-  const status = typeof failure.failure?.status === "number" ? failure.failure.status : 0;
-  const providerRetryAfterMs = typeof failure.failure?.providerRetryAfterMs === "number" && Number.isFinite(failure.failure.providerRetryAfterMs) ? failure.failure.providerRetryAfterMs : void 0;
-  const message = error instanceof Error ? error.message : String(error);
-  const info = classifyOpencodeError(status, message);
-  return providerRetryAfterMs === void 0 ? info : { ...info, retryAfterMs: info.retryAfterMs ?? providerRetryAfterMs };
+
+// vendor/channel-pack/src/buddy-auth.ts
+import { Service as Service11 } from "@deepseek-ai/cordis";
+import { credentialRef as credentialRef14 } from "@deepseek-ai/dsh-credentials";
+var BUDDY_EXPIRY_ACCESSORS = {
+  expiresAtOf: credentialExpiresAtMs3,
+  refreshableOf: isRefreshable,
+  identityOf: (credential) => credential.access_token ?? ""
+};
+var BUDDY_CREDENTIAL_REF = "WORKBUDDY_ACCESS_TOKEN";
+function parseCredential7(value) {
+  try {
+    const parsed = JSON.parse(value);
+    return typeof parsed === "object" && parsed !== null && typeof parsed.access_token === "string" ? parsed : void 0;
+  } catch {
+    return void 0;
+  }
 }
-var sessionIds = /* @__PURE__ */ new WeakMap();
-function sessionIdOf(options) {
-  const key = options.messages;
-  if (typeof key !== "object" || key === null) return deriveSessionId();
-  const existing = sessionIds.get(key);
-  if (existing !== void 0) return existing;
-  const created = deriveSessionId();
-  sessionIds.set(key, created);
-  return created;
+var BuddyAuth = class extends Service11 {
+  constructor(ctx, options = {}) {
+    const product = options.product ?? CODEBUDDY;
+    super(ctx, options.serviceName ?? `${product.id}Auth`);
+    this.options = options;
+    this.product = product;
+    this.credentialRefName = this.product.defaultCredentialRef;
+  }
+  /** 本实例所属的产品配置（CodeBuddy 或 WorkBuddy）。 */
+  product;
+  /**
+   * 本实例默认读写的凭据 ref 名称。
+   * CodeBuddy 为 `BUDDY_ACCESS_TOKEN`，WorkBuddy 为 `WORKBUDDY_ACCESS_TOKEN`；
+   * 两个产品各自读写自己的 ref，凭据互不可见。
+   */
+  credentialRefName;
+  scheduler = new RefreshScheduler(
+    () => this.refresh(),
+    (error) => {
+      if (error instanceof RefreshTokenExpiredError8) {
+        this.markRefreshTokenInvalid();
+        return;
+      }
+      this.lastRefreshError = error instanceof Error ? error.message : String(error);
+    }
+  );
+  /** refresh_token 已被后端判定失效；登录/刷新成功时重置。 */
+  refreshTokenInvalid = false;
+  lastRefreshError;
+  /** 登录会话是否仍处于活跃状态；logout()/stop() 置 false，防止在途刷新回写已登出凭据。 */
+  active = true;
+  /** 标记 refresh_token 已失效：停止重试，并向 status() 暴露 refreshable: false 与重新登录提示。 */
+  markRefreshTokenInvalid() {
+    this.refreshTokenInvalid = true;
+    this.lastRefreshError = "refresh_token \u5DF2\u5931\u6548\uFF0C\u8BF7\u91CD\u65B0\u767B\u5F55";
+  }
+  /** 运行登录流程并持久化凭据。 */
+  async login(flowOptions = {}) {
+    this.active = true;
+    const ref = flowOptions.refName ? credentialRef14(flowOptions.refName) : credentialRef14(this.credentialRefName);
+    const flow = await runBuddyLoginFlow({
+      ...this.options.fetcher !== void 0 ? { fetcher: this.options.fetcher } : {},
+      ...flowOptions,
+      // 产品配置决定 auth/state 的 platform 与登录 URL 附加参数：调用方显式传入优先，
+      // 否则用本实例的产品（WorkBuddy 实例不会退回 CodeBuddy）。
+      product: flowOptions.product ?? this.product
+    });
+    await this.ctx.credentials.set(ref, flow.access);
+    this.refreshTokenInvalid = false;
+    this.lastRefreshError = void 0;
+    this.scheduleRefresh();
+    const credential = parseCredential7(flow.access);
+    if (flowOptions.accountId && flowOptions.pool) {
+      await flowOptions.pool.addAccount({
+        id: flowOptions.accountId,
+        provider: this.product.id,
+        nickname: flowOptions.accountId,
+        enabled: true,
+        credentialRef: flowOptions.refName ?? this.credentialRefName,
+        createdAt: Date.now(),
+        expiresAt: credential ? credentialExpiresAtMs3(credential) : void 0,
+        refreshable: Boolean(credential) && isRefreshable(credential)
+      });
+    }
+    return {
+      access: flow.access,
+      expires: flow.expires,
+      ref,
+      loginUrl: flow.loginUrl,
+      refreshable: Boolean(credential) && isRefreshable(credential)
+    };
+  }
+  /**
+   * 保存凭据并注册到账号池（供后台登录流程使用）。
+   * 账号池已预先创建占位条目时，只做凭据写入和更新。
+   */
+  async saveCredential(credentialJson, refName, accountId, pool) {
+    this.active = true;
+    const ref = credentialRef14(refName);
+    await this.ctx.credentials.set(ref, credentialJson);
+    this.refreshTokenInvalid = false;
+    this.lastRefreshError = void 0;
+    this.scheduleRefresh();
+    const credential = parseCredential7(credentialJson);
+    if (accountId && pool) {
+      await pool.updateAccount(accountId, {
+        nickname: credential?.nickname ?? accountId,
+        expiresAt: credential ? credentialExpiresAtMs3(credential) : void 0,
+        refreshable: Boolean(credential) && isRefreshable(credential)
+      });
+    }
+  }
+  /** 报告凭据是否已配置、过期时间、是否可刷新以及最近刷新错误。 */
+  async status() {
+    const ref = credentialRef14(this.credentialRefName);
+    const info = await this.ctx.credentials.describe(ref);
+    if (!info.configured) return { configured: false, refreshable: false };
+    let expiresAt;
+    let refreshable = false;
+    const resolved = await this.ctx.credentials.resolve(ref);
+    if (resolved) {
+      const credential = parseCredential7(resolved.value);
+      if (credential) {
+        expiresAt = credentialExpiresAtMs3(credential);
+        refreshable = isRefreshable(credential) && !this.refreshTokenInvalid;
+      }
+    }
+    return {
+      configured: true,
+      source: info.source,
+      expiresAt,
+      refreshable,
+      ...this.lastRefreshError === void 0 ? {} : { refreshError: this.lastRefreshError }
+    };
+  }
+  /** 静默续期：refresh_token 换取；无 refresh_token 时明确报错（由命令提示重新登录）。 */
+  async refresh() {
+    const ref = credentialRef14(this.credentialRefName);
+    const resolved = await this.ctx.credentials.resolve(ref);
+    if (!resolved) throw new Error("\u672A\u914D\u7F6E\u51ED\u636E\uFF0C\u8BF7\u5148\u767B\u5F55");
+    const credential = parseCredential7(resolved.value);
+    if (!credential) throw new Error("\u51ED\u636E\u89E3\u6790\u5931\u8D25");
+    if (!isRefreshable(credential)) {
+      throw new RefreshTokenExpiredError8("\u65E0 refresh_token\uFF0C\u8BF7\u91CD\u65B0\u767B\u5F55");
+    }
+    try {
+      const refreshed = await this.refreshCredential(credential);
+      if (!this.active) return;
+      await this.ctx.credentials.set(ref, JSON.stringify(refreshed));
+      this.refreshTokenInvalid = false;
+      this.lastRefreshError = void 0;
+      this.scheduleRefresh();
+    } catch (error) {
+      if (error instanceof RefreshTokenExpiredError8) this.markRefreshTokenInvalid();
+      throw error;
+    }
+  }
+  /**
+   * 用给定凭据换新令牌并合并字段（不触碰存储、调度器与错误状态）。
+   *
+   * 抽出来供 {@link refresh} 与 {@link refreshAccountCredential} 共用，
+   * 避免两处各写一遍「换 token → 合并字段」而逐渐分叉。
+   */
+  async refreshCredential(credential) {
+    const token = await refreshToken(credential, this.fetchImpl, void 0, this.product);
+    return {
+      ...credential,
+      access_token: token.accessToken,
+      refresh_token: token.refreshToken,
+      expires_at: token.expiresAt,
+      refresh_expires_at: token.refreshExpiresAt,
+      token_type: token.tokenType,
+      scope: token.scope,
+      // 后端未返回 domain 时保留原值。
+      ...token.domain.length > 0 ? { domain: token.domain } : {}
+    };
+  }
+  /**
+   * 按凭据 ref 续期**指定账号**的凭据。
+   *
+   * 与 {@link refresh} 的区别（这是修复既有缺陷的关键）：
+   * - `refresh()` 读写的是本实例的**默认单凭据 ref**（如 `BUDDY_ACCESS_TOKEN`），
+   *   而 Channel Pack 的账号卡片对应的是 `BUDDY_ACCOUNT_XXX` ——
+   *   用 `refresh()` 去刷账号池里的账号，实际刷的是另一个凭据；
+   * - 本方法也**不触碰** `refreshTokenInvalid` / `lastRefreshError` / 调度器：
+   *   那些状态属于「单凭据路径」，被多账号操作污染会让 UI 显示错误的失效提示。
+   *
+   * ⚠️ **必须回写账号池的 `expiresAt`**（issue !IKIRTT）：UI 卡片读的是池值，
+   * 只更新凭据会让「已过期」的红字在续期成功后依然挂着，用户无处自救。
+   */
+  async refreshAccountCredential(refName, pool, accountId) {
+    const ref = credentialRef14(refName);
+    const resolved = await this.ctx.credentials.resolve(ref);
+    if (!resolved) throw new Error("\u51ED\u636E\u672A\u914D\u7F6E");
+    const credential = parseCredential7(resolved.value);
+    if (!credential) throw new Error("\u51ED\u636E\u89E3\u6790\u5931\u8D25");
+    if (!isRefreshable(credential)) {
+      throw new RefreshTokenExpiredError8("\u65E0 refresh_token\uFF0C\u8BF7\u91CD\u65B0\u767B\u5F55");
+    }
+    const refreshed = await this.refreshCredential(credential);
+    await this.ctx.credentials.set(ref, JSON.stringify(refreshed));
+    await syncAccountExpiry({
+      pool,
+      provider: this.product.id,
+      credential: refreshed,
+      accessors: BUDDY_EXPIRY_ACCESSORS,
+      accountId,
+      tag: `[${this.product.id}]`,
+      warn: (message2) => this.ctx.logger?.warn?.(message2)
+    });
+  }
+  /**
+   * 批量续期本产品的所有账号。
+   *
+   * **包含已停用账号**（只按 `refreshable` 过滤）。
+   *
+   * 为什么不能跳过停用账号（真实缺陷）：停用只应影响「账号池的自动选号」，
+   * 不该让凭据烂掉。早期实现有 `if (!entry.enabled ...) continue`，于是停用
+   * 一段时间后 refresh_token 过期，用户重新启用时拿到的是一个死凭据 ——
+   * 表现为「账号显示凭证过期」且**无法自动恢复**，只能重新登录。
+   * 更糟的是停用账号仍会出现在 Channel Pack 里并参与积分领取，于是点「一键领取」
+   * 时用过期凭据打腾讯接口，服务端回 HTML 错误页 → 前端报
+   * `Unexpected token '<'`。续期不该依赖「是否参与自动选号」。
+   *
+   * 单账号失败不影响其他账号，但失败**必须留日志**：静默的实现会让账号
+   * 在 UI 上永远显示「可续期」却刷不动，用户与开发者都拿不到线索。
+   *
+   * ⚠️ **lead-time 过滤**（issue !IKIRTT）：距过期不足 1 小时才发续期请求，
+   * 跳过的账号只做有效期对账。详见 `refreshAccountWithReconcile`。
+   */
+  async refreshAll(pool) {
+    const accounts = await pool.listAccounts(this.product.id);
+    for (const entry of accounts) {
+      if (!entry.refreshable) continue;
+      try {
+        const ref = credentialRef14(entry.credentialRef);
+        const resolved = await this.ctx.credentials.resolve(ref);
+        if (!resolved) {
+          await pool.updateAccount(entry.id, { refreshable: false });
+          continue;
+        }
+        const credential = parseCredential7(resolved.value);
+        if (!credential || !isRefreshable(credential)) {
+          await pool.updateAccount(entry.id, { refreshable: false });
+          continue;
+        }
+        await refreshAccountWithReconcile({
+          pool,
+          provider: this.product.id,
+          tag: `[${this.product.id}]`,
+          accountId: entry.id,
+          credential,
+          accessors: BUDDY_EXPIRY_ACCESSORS,
+          current: entry,
+          refresh: (c) => this.refreshCredential(c),
+          save: (c) => this.ctx.credentials.set(ref, JSON.stringify(c)),
+          warn: (message2) => this.ctx.logger?.warn?.(message2)
+        });
+      } catch (error) {
+        if (error instanceof RefreshTokenExpiredError8) {
+          try {
+            await pool.updateAccount(entry.id, { refreshable: false });
+          } catch {
+          }
+          this.ctx.logger?.warn?.(
+            `[${this.product.id}] \u8D26\u53F7 ${entry.id} \u7684 refresh_token \u5DF2\u5931\u6548\uFF0C\u5DF2\u6807\u8BB0\u4E3A\u4E0D\u53EF\u7EED\u671F\uFF08\u9700\u91CD\u65B0\u767B\u5F55\uFF09`
+          );
+        } else {
+          this.ctx.logger?.warn?.(
+            `[${this.product.id}] \u8D26\u53F7 ${entry.id} \u7EED\u671F\u5931\u8D25\uFF1A${error instanceof Error ? error.message : String(error)}`
+          );
+        }
+      }
+    }
+  }
+  /** 移除已存储的凭据并停止任何待处理的刷新。 */
+  async logout() {
+    this.active = false;
+    this.scheduler.stop();
+    await this.ctx.credentials.unset(credentialRef14(this.credentialRefName));
+  }
+  /** 停止刷新调度（不清理凭据）。 */
+  stop() {
+    this.active = false;
+    this.scheduler.stop();
+  }
+  /** 启动时若已有可刷新凭据则安排续期（由 apply 调用）。 */
+  scheduleRefresh() {
+    void this.ctx.credentials.resolve(credentialRef14(this.credentialRefName)).then((resolved) => {
+      if (!resolved) return;
+      const credential = parseCredential7(resolved.value);
+      if (!credential || !isRefreshable(credential)) return;
+      const expiresAt = credentialExpiresAtMs3(credential);
+      if (expiresAt !== void 0) this.scheduler.arm(expiresAt);
+    });
+  }
+  /** 从存储重载凭据，返回是否已过期（供 UI 判断是否需要提示重新登录）。 */
+  async checkExpired() {
+    const resolved = await this.ctx.credentials.resolve(credentialRef14(this.credentialRefName));
+    if (!resolved) return true;
+    const credential = parseCredential7(resolved.value);
+    return credential === void 0 ? true : isExpired(credential);
+  }
+  /**
+   * GET /v3/config → 获取远端模型列表（craft agent 的 models）。
+   * 失败或未登录时返回空数组（调用方回退到内置列表）。
+   *
+   * 优先使用账号池中的可用账号；无账号池或池为空时回退到固定凭据 ref。
+   *
+   * **关键**：两处调用都必须把 `this.product` 传给 `fetchModels`，否则
+   * WorkBuddy 实例（Task 7 的 `fetchRemoteModels: () => workbuddy.fetchModels(pool)`）
+   * 会以 `X-Product-Code: codebuddy` + CodeBuddy 的 UA 请求 /v3/config，
+   * 即携带另一个产品的身份标识。
+   */
+  async fetchModels(pool) {
+    if (pool) {
+      const available2 = await pool.getAvailableAccount(this.product.id, "");
+      if (available2) return fetchModels(available2.credential, this.fetchImpl, void 0, this.product);
+    }
+    const resolved = await this.ctx.credentials.resolve(credentialRef14(this.credentialRefName));
+    if (!resolved) return [];
+    const credential = parseCredential7(resolved.value);
+    if (!credential) return [];
+    return fetchModels(credential, this.fetchImpl, void 0, this.product);
+  }
+  /** 注入的 fetch（测试用）；默认为全局 fetch。 */
+  get fetchImpl() {
+    return this.options.fetcher ?? fetch;
+  }
+};
+function createPoolRefresh(pool, productId, auth) {
+  return async () => {
+    const available2 = await pool.getAvailableAccount(productId, "");
+    if (available2) {
+      await auth.refreshAccountCredential(available2.entry.credentialRef, pool, available2.entry.id);
+    } else {
+      await auth.refresh();
+    }
+  };
 }
-function registerOpencodeLlm(ctx, options) {
-  const adapter = withQueueAccountRotation(OPENCODE.id, options, (scoped) => new OpencodeAdapter(scoped));
-  registerAdapterIdempotent(ctx.llm, [OPENCODE.id], adapter);
-  return adapter;
+
+// vendor/channel-pack/src/buddy-balance-selector.ts
+var BUDDY_BALANCE_CACHE_TTL_MS = 6e4;
+var BUDDY_BALANCE_ERROR_CACHE_TTL_MS = 5e3;
+var BuddyBalanceSelector = class {
+  constructor(deps) {
+    this.deps = deps;
+  }
+  cache = /* @__PURE__ */ new Map();
+  /** 清空缓存（凭据变化、手动刷新余额、领取积分后调用）。 */
+  invalidate(accountId) {
+    if (accountId === void 0) this.cache.clear();
+    else this.cache.delete(accountId);
+  }
+  /**
+   * 当前生效的「临时积分」窗口（毫秒）。
+   *
+   * ⚠️ **每次调用都重新解析环境变量**，不能缓存：窗口可被用户随时改，
+   * 而提示文案与选号判据必须取同一个值 —— 缓存会让两者在不同时刻分裂。
+   */
+  windowMs() {
+    return this.deps.windowMs ?? buddyExpiringWindowDays() * 24 * 60 * 60 * 1e3;
+  }
+  /**
+   * 查一个账号的余额分类（**缓存原料、每次现算**）。
+   *
+   * ⚠️ TTL 只用于抑制**网络请求**，绝不能拿来冻结分类：「临时 / 永久」是
+   * **当前时刻的函数** —— 一笔距到期 15.2 天的余额，什么都没人操作，
+   * 过 30 分钟就成了临时积分。所以这里缓存的是 `get-user-resource` 的原始
+   * `CreditBalance`，命中缓存也重新分桶（并重新读一次窗口 env）。
+   * 宿主是长期开着的，时间只会向前流动。
+   *
+   * ⚠️ **查询失败不抛错**：返回 `ok: false` 的条目，由分档逻辑归入最后一档 ——
+   * 让「一个号查不到」不至于让整个选号失败（凭据过期是最常见的失败原因，
+   * 此时应继续用别的号，而不是把错误抛给用户）。
+   *
+   * ⚠️ **失败结果的 TTL 短一个数量级**（与 Loomy 那份同一修复，见
+   * `BUDDY_BALANCE_ERROR_CACHE_TTL_MS`）：把一次抖动缓存满 60 秒，会让
+   * 「查不到」伪装成「额度用尽」整整一分钟。
+   */
+  async balanceOf(account) {
+    const now = this.deps.now?.() ?? Date.now();
+    const cached2 = this.cache.get(account.id);
+    if (cached2 !== void 0) {
+      const ttl = cached2.source.ok ? this.deps.ttlMs ?? BUDDY_BALANCE_CACHE_TTL_MS : this.deps.errorTtlMs ?? BUDDY_BALANCE_ERROR_CACHE_TTL_MS;
+      if (now - cached2.at < ttl) {
+        return this.classify(account.id, cached2.source, now);
+      }
+    }
+    const source = await this.fetchSource(account);
+    this.cache.set(account.id, { at: now, source });
+    return this.classify(account.id, source, now);
+  }
+  /**
+   * 把原料按**当前时刻**分成两桶并定档。
+   *
+   * 单独成函数就是为了「原料只查一次、分类随时间重算」这件事结构上无法被绕过。
+   */
+  classify(id, source, now) {
+    if (source.ok !== true) return failedEntry(id, source.error);
+    const windowMs = this.windowMs();
+    const split = splitBuddyCreditsByExpiry(source.balance, now, windowMs);
+    if (split === void 0) return failedEntry(id, "\u4F59\u989D\u54CD\u5E94\u65E0\u6CD5\u89E3\u6790\u51FA\u79EF\u5206\u6C60");
+    const entry = {
+      id,
+      ok: true,
+      expiringBalance: split.expiring,
+      permanentBalance: split.permanent,
+      split
+    };
+    entry.tier = buddyBalanceTier(entry, { now, windowMs });
+    return entry;
+  }
+  /** 发一次请求取原料（不做任何分类）。 */
+  async fetchSource(account) {
+    let credential;
+    try {
+      credential = await this.deps.resolveCredential(account.credentialRef);
+    } catch (error) {
+      return { ok: false, error: `\u8BFB\u53D6\u51ED\u636E\u5931\u8D25\uFF1A${error instanceof Error ? error.message : String(error)}` };
+    }
+    if (credential === void 0) {
+      return { ok: false, error: "\u51ED\u636E\u672A\u914D\u7F6E\u6216\u5DF2\u5931\u6548" };
+    }
+    let balance;
+    try {
+      balance = await (this.deps.fetchBalance ?? ((cred, product) => fetchCreditBalance(cred, product, this.deps.fetcher ?? fetch)))(
+        credential,
+        this.deps.product
+      );
+    } catch (error) {
+      return { ok: false, error: `\u4F59\u989D\u67E5\u8BE2\u5F02\u5E38\uFF1A${error instanceof Error ? error.message : String(error)}` };
+    }
+    if (balance === null) {
+      return { ok: false, error: "\u4F59\u989D\u67E5\u8BE2\u5931\u8D25\uFF08\u51ED\u636E\u5931\u6548\u6216\u54CD\u5E94\u5F02\u5E38\uFF09" };
+    }
+    return { ok: true, balance };
+  }
+  /**
+   * 从候选账号中按「快到期优先」选一个。
+   *
+   * 排序规则见 `rankBuddyAccountsByBalance`：
+   * 有快到期积分 → 只剩永久 → 无余额/查不到。**档内保持传入顺序**（= 手动顺序）。
+   *
+   * ⚠️ **锁定永久积分时（`allowPermanent: false`）**：只剩永久积分的账号落入
+   * `none` 档（不可用）。若**全部候选都不可用**，返回 `ok: false` 并带上原因 ——
+   * 调用方据此报明确错误，而不是硬着头皮消耗永久积分。
+   *
+   * ⚠️ **解锁时不改变既有行为**：所有候选余额都是 0 仍返回第一个候选，
+   * 让上游去报真正的失败原因（凭据、限流、余额），错误信息更准确。
+   *
+   * @param candidates - 已按 `enabled` 与模型限流过滤过的候选（顺序即手动优先级）。
+   * @param options - `allowPermanent` 为 false 时禁止消耗永久积分。
+   */
+  async select(candidates, options = {}) {
+    if (candidates.length === 0) {
+      return { ok: false, reason: { kind: "exhausted" } };
+    }
+    const balances = await Promise.all(candidates.map((c) => this.balanceOf(c)));
+    const byId = new Map(candidates.map((c, i) => [c.id, { account: c, balance: balances[i] }]));
+    const ranked = rankBuddyAccountsByBalance(balances, options);
+    const first = ranked[0];
+    if (first === void 0) {
+      return { ok: false, reason: noAccountReason(balances) };
+    }
+    if (options.allowPermanent === false && !buddyTierUsable(buddyBalanceTier(first, options))) {
+      return { ok: false, reason: noAccountReason(balances) };
+    }
+    const picked = byId.get(first.id);
+    if (picked === void 0) return { ok: false, reason: { kind: "exhausted" } };
+    return { ok: true, account: picked.account, balance: picked.balance };
+  }
+};
+function noAccountReason(balances) {
+  const errors = balances.filter((b) => !b.ok).map((b) => b.error ?? "\u672A\u77E5\u539F\u56E0");
+  return errors.length > 0 ? { kind: "unknown", errors } : { kind: "exhausted" };
+}
+function failedEntry(id, error) {
+  return { id, ok: false, error };
+}
+async function pickBuddyAccount(selector, candidates, options) {
+  const tried = /* @__PURE__ */ new Set();
+  const allowPermanent = options.allowPermanent !== false;
+  let reason;
+  for (let remaining = candidates; remaining.length > 0; ) {
+    const picked = await selector.select(
+      remaining,
+      { ...options.tierOptions, allowPermanent }
+    );
+    if (!picked.ok) {
+      reason = picked.reason;
+      break;
+    }
+    const credential = await options.resolveCredential(picked.account.credentialRef);
+    if (credential !== void 0) {
+      return { kind: "account", account: picked.account, balance: picked.balance, credential, tried };
+    }
+    tried.add(picked.account.id);
+    remaining = remaining.filter((c) => c.id !== picked.account.id);
+  }
+  return { kind: allowPermanent ? "exhausted" : "locked", tried, ...reason ? { reason } : {} };
 }
 
 // vendor/channel-pack/src/index.ts
-import { execFile as execFile2 } from "node:child_process";
-function lazyOpencodeUserAgent() {
-  let pending;
-  return () => {
-    pending ??= new Promise((resolve2) => {
-      execFile2("opencode", ["--version"], { timeout: 2e3, windowsHide: true }, (_err, stdout) => {
-        resolve2(typeof stdout === "string" ? stdout : "");
-      });
-    }).then((out) => {
-      const version = out.match(/(\d+\.\d+\.\d+)/)?.[1];
-      return opencodeUserAgentForVersion(version) ?? OPENCODE.defaultUserAgent;
-    }).catch(() => OPENCODE.defaultUserAgent);
-    let cached2 = OPENCODE.defaultUserAgent;
-    void pending.then((ua) => {
-      cached2 = ua;
-    });
-    return cached2;
-  };
-}
-var OPENCODE_CATALOG_TIMEOUT_MS = 8e3;
 var name = "channel-pack";
 var inject = ["credentials", "commands", "llm"];
 var Config = Schema2.object({
@@ -65032,6 +71020,9 @@ function apply(ctx, config = {}) {
   suppressAutoSettingsPage(ctx);
   registerProviderSettings(
     ctx,
+    "llm-workbuddy",
+    "llm-workbuddyai",
+    "llm-codearts",
     "llm-lobsterai",
     "llm-qoder",
     "llm-qodercn",
@@ -65047,7 +71038,7 @@ function apply(ctx, config = {}) {
   const accountForRefresh = async (provider, accountId) => {
     if (accountId === void 0) return pool.getAvailableAccount(provider, "");
     const entry = pool.listAccountsByProvider(provider).find((account) => account.id === accountId);
-    if (entry === void 0) throw new LlmError21(`${provider}: \u5F53\u524D\u8BF7\u6C42\u7684\u8D26\u53F7\u5DF2\u79FB\u9664`, "MISSING_CREDENTIAL");
+    if (entry === void 0) throw new LlmError22(`${provider}: \u5F53\u524D\u8BF7\u6C42\u7684\u8D26\u53F7\u5DF2\u79FB\u9664`, "MISSING_CREDENTIAL");
     return { entry };
   };
   configureDeadModelStore(ctx);
@@ -65073,28 +71064,184 @@ function apply(ctx, config = {}) {
       const waitMs = Math.max(1, limited.resetAtMs - now);
       const quotaMarker = Math.abs(limited.resetAtMs - nextUtc8DayStartMs(now)) < 1e3;
       if (waitMs <= shortRateLimitMs && !quotaMarker) {
-        throw new LlmError21(
+        throw new LlmError22(
           `${product.displayName}\uFF1A\u6A21\u578B ${modelId} \u7684\u53EF\u7528\u8D26\u53F7\u5747\u5728\u77ED\u65F6\u9650\u6D41\u4E2D\uFF0C${Math.ceil(waitMs / 1e3)} \u79D2\u540E\u53EF\u91CD\u8BD5\uFF08\u65E0\u9700\u91CD\u65B0\u767B\u5F55\uFF09\u3002`,
           "RATE_LIMIT",
           { status: 429, providerRetryAfterMs: waitMs }
         );
       }
     }
-    throw new LlmError21(
+    throw new LlmError22(
       `${product.displayName}\uFF1A\u6A21\u578B ${modelId} \u7684\u53EF\u7528\u8D26\u53F7\u5747\u5728\u9650\u6D41\u4E2D\uFF0C\u6700\u8FD1\u4E00\u4E2A\u5C06\u4E8E ${new Date(limited.resetAtMs).toLocaleString("zh-CN")} \u89E3\u7981\u3002\u53EF\u6539\u7528\u5176\u5B83 provider / \u6A21\u578B\uFF0C\u6216\u7B49\u5F85\u89E3\u7981\u540E\u518D\u8BD5\uFF08\u65E0\u9700\u91CD\u65B0\u767B\u5F55\uFF09\u3002`,
       "QUOTA_EXCEEDED"
     );
   };
+  const service = new CodeArtsAuth(ctx);
+  void pool.pruneAccountsWithForeignDomain(WORKBUDDY).then((removed) => {
+    if (removed.length > 0) {
+      ctx.logger.info(
+        `[channel-pack] \u5DF2\u6E05\u7406 ${removed.length} \u4E2A WorkBuddy \u65E7\u7248\uFF08\u4E2D\u56FD\u7248\uFF09\u8D26\u53F7\uFF0C\u8BF7\u91CD\u65B0\u767B\u5F55\uFF1A${removed.join(", ")}`
+      );
+    }
+  }).catch((error) => {
+    ctx.logger.warn(`[channel-pack] \u6E05\u7406 WorkBuddy \u65E7\u7248\u8D26\u53F7\u5931\u8D25\uFF1A${String(error)}`);
+  });
+  const codearts = registerCodeArtsLlm(ctx, {
+    credentialRef: credentialRef15(CODEARTS_CREDENTIAL_REF),
+    // CodeArts **只认账号池**，与其余 provider 一致。历史上额外的「单凭据模式」
+    // （`CODEARTS_ACCESS_TOKEN`）已随登录入口统一到设置页而移除。
+    resolveCredential: async () => {
+      const available2 = await pool.getAvailableAccount("codearts", "");
+      return available2?.credential;
+    },
+    // 续期按**账号池里的具体账号**走：`refreshAccountCredential` 读写的是
+    // `CODEARTS_ACCOUNT_XXX`，而旧的 `service.refresh()` 读写的是已废弃的
+    // 单凭据 ref —— 那会刷到另一个（不存在的）凭据上。
+    refresh: async () => {
+      const available2 = await pool.getAvailableAccount("codearts", "");
+      if (available2) await service.refreshAccountCredential(available2.entry.credentialRef, pool, available2.entry.id);
+    },
+    fetchRemoteModels: () => service.refreshModels(pool),
+    accountPool: pool
+  });
+  const resolveBuddyCredentialByRef = async (refName) => {
+    const resolved = await ctx.credentials.resolve(credentialRef15(refName));
+    if (!resolved) return void 0;
+    try {
+      return JSON.parse(resolved.value);
+    } catch {
+      return void 0;
+    }
+  };
+  const buddyBalanceSelector = new BuddyBalanceSelector({
+    product: CODEBUDDY,
+    resolveCredential: resolveBuddyCredentialByRef
+  });
+  const workbuddyBalanceSelector = new BuddyBalanceSelector({
+    product: WORKBUDDY,
+    resolveCredential: resolveBuddyCredentialByRef
+  });
+  const pickBuddyCredential = async (options) => {
+    const tried = /* @__PURE__ */ new Set();
+    const candidates = pool.listAccountsByProvider(options.product.id).filter((a) => a.enabled).filter((a) => {
+      const key = options.modelId ?? "";
+      if (key.length === 0) return true;
+      if (!a.modelRateLimits) return true;
+      const resetAt = a.modelRateLimits[key];
+      return resetAt === void 0 || resetAt === 0 || Date.now() >= resetAt;
+    }).map((a) => ({ id: a.id, credentialRef: a.credentialRef }));
+    if (options.isFreeModel === true) {
+      for (const candidate of candidates) {
+        const credential = await resolveBuddyCredentialByRef(candidate.credentialRef);
+        if (credential !== void 0) return { credential, tried };
+        tried.add(candidate.id);
+      }
+    }
+    const allowPermanent = !pool.permanentLocked(options.product.id);
+    const picked = await pickBuddyAccount(options.selector, candidates, {
+      allowPermanent,
+      resolveCredential: resolveBuddyCredentialByRef
+    });
+    if (picked.kind === "account") {
+      return { credential: picked.credential, tried: new Set(picked.tried) };
+    }
+    for (const id of picked.tried) tried.add(id);
+    if (picked.kind === "locked") {
+      const days = buddyExpiringWindowDays();
+      if (picked.reason?.kind === "unknown") {
+        throw new Error(
+          `${options.displayName}\uFF1A\u65E0\u6CD5\u786E\u8BA4\u662F\u5426\u6709\u53EF\u7528\u8D26\u53F7\u3002\u5DF2\u9501\u5B9A\u6C38\u4E45\u79EF\u5206\uFF0C\u800C\u90E8\u5206\u8D26\u53F7\u7684\u4F59\u989D\u67E5\u8BE2\u5931\u8D25\uFF08${picked.reason.errors.slice(0, 2).join("\uFF1B")}\uFF09\u3002\u8FD9\u4E9B\u8D26\u53F7**\u53EF\u80FD\u4ECD\u6709**\u300C${days} \u5929\u5185\u5230\u671F\u300D\u7684\u79EF\u5206 \u2014\u2014 \u8BF7\u91CD\u8BD5\uFF0C\u6216\u5728 Channel Pack \u5BF9\u5E94\u9762\u677F\u68C0\u67E5\u51ED\u636E\u662F\u5426\u5931\u6548\u3002`
+        );
+      }
+      throw new Error(
+        `${options.displayName}\uFF1A\u6CA1\u6709\u53EF\u7528\u8D26\u53F7\u3002\u5DF2\u9501\u5B9A\u6C38\u4E45\u79EF\u5206\uFF0C\u800C\u6240\u6709\u8D26\u53F7\u7684\u300C${days} \u5929\u5185\u5230\u671F\u300D\u79EF\u5206\u90FD\u5DF2\u7528\u5C3D\u3002\u8BF7\u5728 Channel Pack \u7684 ${options.displayName} \u9762\u677F\u89E3\u9501\u6C38\u4E45\u79EF\u5206\uFF0C\u6216\u7B49\u5F85\u8D44\u6E90\u5305\u5230\u671F\u540E\u91CD\u65B0\u53D1\u653E\u989D\u5EA6\u3002`
+      );
+    }
+    return { tried };
+  };
+  const buddy = new BuddyAuth(ctx);
+  const buddyAdapter = registerBuddyLlm(ctx, {
+    credentialRef: credentialRef15(BUDDY_CREDENTIAL_REF),
+    resolveCredential: async (modelId) => {
+      const picked = await pickBuddyCredential({
+        product: CODEBUDDY,
+        selector: buddyBalanceSelector,
+        displayName: "CodeBuddy",
+        modelId,
+        // 免费模型跳过「锁定 + 临期积分」这道门（判据见 BuddyAdapter.isFreeModel）。
+        // `buddyAdapter` 在此处是自引用：闭包只在注册完成后才执行，故无 TDZ 问题。
+        isFreeModel: await buddyAdapter.isFreeModel(modelId)
+      });
+      if (picked.credential) return picked.credential;
+      const available2 = await pool.getAvailableAccount(CODEBUDDY.id, modelId ?? "", picked.tried);
+      if (available2) {
+        reportLedgerAccount(CODEBUDDY.id, available2.entry.id);
+        return available2.credential;
+      }
+      throwIfAllAccountsRateLimited(CODEBUDDY, modelId);
+      const resolved = await ctx.credentials.resolve(credentialRef15(BUDDY_CREDENTIAL_REF));
+      if (!resolved) return void 0;
+      try {
+        return JSON.parse(resolved.value);
+      } catch {
+        return void 0;
+      }
+    },
+    // 刷新**账号池里实际使用的那一个账号**，而不是默认单凭据 ref —— 后者在
+    // Channel Pack 登录路径下根本不存在，会把 401 报成「未配置凭据」并自锁。
+    refresh: createPoolRefresh(pool, "workbuddy", buddy),
+    fetchRemoteModels: () => buddy.fetchModels(pool),
+    readImage: makeReadImage(ctx),
+    // 图片请求版本（缩放）桥接：issue !IKITT9。不可用时适配器自动回退原图。
+    readImageRequest: makeReadImageRequest(ctx),
+    accountPool: pool,
+    product: CODEBUDDY
+  });
+  const workbuddy = new BuddyAuth(ctx, { product: WORKBUDDY });
+  const workbuddyAdapter = registerBuddyLlm(ctx, {
+    credentialRef: credentialRef15(WORKBUDDY.defaultCredentialRef),
+    resolveCredential: async (modelId) => {
+      const picked = await pickBuddyCredential({
+        product: WORKBUDDY,
+        selector: workbuddyBalanceSelector,
+        displayName: "WorkBuddy",
+        modelId,
+        // 免费模型跳过「锁定 + 临期积分」这道门（同 buddy，见上）。
+        isFreeModel: await workbuddyAdapter.isFreeModel(modelId)
+      });
+      if (picked.credential) return picked.credential;
+      const available2 = await pool.getAvailableAccount(WORKBUDDY.id, modelId ?? "", picked.tried);
+      if (available2) {
+        reportLedgerAccount(WORKBUDDY.id, available2.entry.id);
+        return available2.credential;
+      }
+      throwIfAllAccountsRateLimited(WORKBUDDY, modelId);
+      const resolved = await ctx.credentials.resolve(credentialRef15(WORKBUDDY.defaultCredentialRef));
+      if (!resolved) return void 0;
+      try {
+        return JSON.parse(resolved.value);
+      } catch {
+        return void 0;
+      }
+    },
+    // 同上：必须刷池内账号（固定 `WORKBUDDYAI_ACCESS_TOKEN` 从未被写入过）。
+    refresh: createPoolRefresh(pool, "workbuddyai", workbuddy),
+    fetchRemoteModels: () => workbuddy.fetchModels(pool),
+    readImage: makeReadImage(ctx),
+    readImageRequest: makeReadImageRequest(ctx),
+    accountPool: pool,
+    product: WORKBUDDY
+  });
   const lobsterai = new LobsteraiAuth(ctx);
   const lobsteraiAdapter = registerLobsteraiLlm(ctx, {
-    credentialRef: credentialRef14(LOBSTERAI.defaultCredentialRef),
+    credentialRef: credentialRef15(LOBSTERAI.defaultCredentialRef),
     resolveCredential: async (modelId) => {
       const available2 = await pool.getAvailableAccount(LOBSTERAI.id, modelId ?? "");
       if (available2) {
         reportLedgerAccount(LOBSTERAI.id, available2.entry.id);
         return available2.credential;
       }
-      const resolved = await ctx.credentials.resolve(credentialRef14(LOBSTERAI.defaultCredentialRef));
+      const resolved = await ctx.credentials.resolve(credentialRef15(LOBSTERAI.defaultCredentialRef));
       if (!resolved) return void 0;
       try {
         return JSON.parse(resolved.value);
@@ -65119,7 +71266,7 @@ function apply(ctx, config = {}) {
   const qoder = new QoderAuth(ctx);
   const activeQoderAccountId = /* @__PURE__ */ new Map();
   const qoderAdapter = registerQoderLlm(ctx, {
-    credentialRef: credentialRef14(QODER.defaultCredentialRef),
+    credentialRef: credentialRef15(QODER.defaultCredentialRef),
     resolveCredential: async (modelId) => {
       const available2 = await pool.getAvailableAccount(QODER.id, modelId ?? "");
       if (available2) {
@@ -65129,7 +71276,7 @@ function apply(ctx, config = {}) {
       }
       activeQoderAccountId.set(QODER.id, void 0);
       throwIfAllAccountsRateLimited(QODER, modelId);
-      const resolved = await ctx.credentials.resolve(credentialRef14(QODER.defaultCredentialRef));
+      const resolved = await ctx.credentials.resolve(credentialRef15(QODER.defaultCredentialRef));
       if (!resolved) return void 0;
       try {
         return JSON.parse(resolved.value);
@@ -65167,7 +71314,7 @@ function apply(ctx, config = {}) {
   });
   const qoderCn = new QoderAuth(ctx, { product: QODER_CN });
   const qoderCnAdapter = registerQoderLlm(ctx, {
-    credentialRef: credentialRef14(QODER_CN.defaultCredentialRef),
+    credentialRef: credentialRef15(QODER_CN.defaultCredentialRef),
     resolveCredential: async (modelId) => {
       const available2 = await pool.getAvailableAccount(QODER_CN.id, modelId ?? "");
       if (available2) {
@@ -65177,7 +71324,7 @@ function apply(ctx, config = {}) {
       }
       activeQoderAccountId.set(QODER_CN.id, void 0);
       throwIfAllAccountsRateLimited(QODER_CN, modelId);
-      const resolved = await ctx.credentials.resolve(credentialRef14(QODER_CN.defaultCredentialRef));
+      const resolved = await ctx.credentials.resolve(credentialRef15(QODER_CN.defaultCredentialRef));
       if (!resolved) return void 0;
       try {
         return JSON.parse(resolved.value);
@@ -65214,14 +71361,14 @@ function apply(ctx, config = {}) {
   });
   const trae = new TraeAuth(ctx);
   const traeAdapter = registerTraeLlm(ctx, {
-    credentialRef: credentialRef14(TRAE.defaultCredentialRef),
+    credentialRef: credentialRef15(TRAE.defaultCredentialRef),
     resolveCredential: async (modelId) => {
       const available2 = await pool.getAvailableAccount(TRAE.id, modelId ?? "");
       if (available2) {
         reportLedgerAccount(TRAE.id, available2.entry.id);
         return available2.credential;
       }
-      const resolved = await ctx.credentials.resolve(credentialRef14(TRAE.defaultCredentialRef));
+      const resolved = await ctx.credentials.resolve(credentialRef15(TRAE.defaultCredentialRef));
       if (!resolved) return void 0;
       try {
         return JSON.parse(resolved.value);
@@ -65245,14 +71392,14 @@ function apply(ctx, config = {}) {
   let activeClineAccountId = "";
   const clineAdapter = registerClineLlm(ctx, {
     fetchImpl: network.fetch,
-    credentialRef: credentialRef14(CLINE.defaultCredentialRef),
+    credentialRef: credentialRef15(CLINE.defaultCredentialRef),
     resolveCredential: async (modelId) => {
       const available2 = await pool.getAvailableAccount(CLINE.id, modelId ?? "");
       activeClineAccountId = available2?.entry.id ?? "";
       if (activeClineAccountId.length > 0) reportLedgerAccount(CLINE.id, activeClineAccountId);
       if (available2) return available2.credential;
       throwIfAllAccountsRateLimited(CLINE, modelId);
-      const resolved = await ctx.credentials.resolve(credentialRef14(CLINE.defaultCredentialRef));
+      const resolved = await ctx.credentials.resolve(credentialRef15(CLINE.defaultCredentialRef));
       if (!resolved) return void 0;
       try {
         return JSON.parse(resolved.value);
@@ -65278,7 +71425,7 @@ function apply(ctx, config = {}) {
   });
   const loomy = new LoomyAuth(ctx);
   const resolveLoomyCredentialByRef = async (refName) => {
-    const resolved = await ctx.credentials.resolve(credentialRef14(refName));
+    const resolved = await ctx.credentials.resolve(credentialRef15(refName));
     if (!resolved) return void 0;
     try {
       return JSON.parse(resolved.value);
@@ -65291,7 +71438,7 @@ function apply(ctx, config = {}) {
     resolveCredential: resolveLoomyCredentialByRef
   });
   const loomyAdapter = registerLoomyLlm(ctx, {
-    credentialRef: credentialRef14(LOOMY.defaultCredentialRef),
+    credentialRef: credentialRef15(LOOMY.defaultCredentialRef),
     /**
      * 解析本轮该用哪个账号的凭据。
      *
@@ -65329,7 +71476,7 @@ function apply(ctx, config = {}) {
         }
       }
       throwIfAllAccountsRateLimited(LOOMY, modelId);
-      const resolved = await ctx.credentials.resolve(credentialRef14(LOOMY.defaultCredentialRef));
+      const resolved = await ctx.credentials.resolve(credentialRef15(LOOMY.defaultCredentialRef));
       if (!resolved) return void 0;
       try {
         return JSON.parse(resolved.value);
@@ -65342,7 +71489,7 @@ function apply(ctx, config = {}) {
       if (accountId !== void 0 && entry === void 0) throw new Error("loomy: account no longer exists");
       if (entry) await loomy.refreshAccountCredential(entry.credentialRef, pool, entry.id, signal);
       else await loomy.refresh(signal);
-      const resolved = await ctx.credentials.resolve(credentialRef14(entry?.credentialRef ?? LOOMY.defaultCredentialRef));
+      const resolved = await ctx.credentials.resolve(credentialRef15(entry?.credentialRef ?? LOOMY.defaultCredentialRef));
       if (!resolved) throw new Error("loomy: credential no longer exists");
       return JSON.parse(resolved.value);
     },
@@ -65361,7 +71508,7 @@ function apply(ctx, config = {}) {
     // 失败时返回空数组，由适配器回退兜底表。
     fetchRemoteModels: async () => {
       const available2 = await pool.getAvailableAccount(LOOMY.id, "");
-      const resolved = available2 !== null && available2 !== void 0 ? { value: JSON.stringify(available2.credential) } : await ctx.credentials.resolve(credentialRef14(LOOMY.defaultCredentialRef));
+      const resolved = available2 !== null && available2 !== void 0 ? { value: JSON.stringify(available2.credential) } : await ctx.credentials.resolve(credentialRef15(LOOMY.defaultCredentialRef));
       if (resolved === void 0) return [];
       let credential;
       try {
@@ -65383,7 +71530,7 @@ function apply(ctx, config = {}) {
   });
   const raccoon = new RaccoonAuth(ctx);
   const raccoonAdapter = registerRaccoonLlm(ctx, {
-    credentialRef: credentialRef14(RACCOON.defaultCredentialRef),
+    credentialRef: credentialRef15(RACCOON.defaultCredentialRef),
     resolveCredential: async (modelId) => {
       const available2 = await pool.getAvailableAccount(RACCOON.id, modelId ?? "");
       if (available2) {
@@ -65391,7 +71538,7 @@ function apply(ctx, config = {}) {
         return available2.credential;
       }
       throwIfAllAccountsRateLimited(RACCOON, modelId, 15 * 6e4);
-      const resolved = await ctx.credentials.resolve(credentialRef14(RACCOON.defaultCredentialRef));
+      const resolved = await ctx.credentials.resolve(credentialRef15(RACCOON.defaultCredentialRef));
       if (!resolved) return void 0;
       try {
         return JSON.parse(resolved.value);
@@ -65404,7 +71551,7 @@ function apply(ctx, config = {}) {
       if (accountId !== void 0 && entry === void 0) throw new Error("raccoon: account no longer exists");
       if (entry) await raccoon.refreshAccountCredential(entry.credentialRef, pool, entry.id);
       else await raccoon.refresh();
-      const resolved = await ctx.credentials.resolve(credentialRef14(entry?.credentialRef ?? RACCOON.defaultCredentialRef));
+      const resolved = await ctx.credentials.resolve(credentialRef15(entry?.credentialRef ?? RACCOON.defaultCredentialRef));
       if (!resolved) throw new Error("raccoon: credential no longer exists");
       return JSON.parse(resolved.value);
     },
@@ -65428,14 +71575,14 @@ function apply(ctx, config = {}) {
   });
   const minimax = new MinimaxAuth(ctx);
   const minimaxAdapter = registerMinimaxLlm(ctx, {
-    credentialRef: credentialRef14(MINIMAX.defaultCredentialRef),
+    credentialRef: credentialRef15(MINIMAX.defaultCredentialRef),
     resolveCredential: async (modelId) => {
       const available2 = await pool.getAvailableAccount(MINIMAX.id, modelId ?? "");
       if (available2) {
         reportLedgerAccount(MINIMAX.id, available2.entry.id);
         return available2.credential;
       }
-      const resolved = await ctx.credentials.resolve(credentialRef14(MINIMAX.defaultCredentialRef));
+      const resolved = await ctx.credentials.resolve(credentialRef15(MINIMAX.defaultCredentialRef));
       if (!resolved) return void 0;
       try {
         return JSON.parse(resolved.value);
@@ -65478,14 +71625,14 @@ function apply(ctx, config = {}) {
   const geminiAdapter = registerGeminiLlm(ctx, {
     fetchImpl: network.fetch,
     projectFetcher: network.fetch,
-    credentialRef: credentialRef14(GEMINI.defaultCredentialRef),
+    credentialRef: credentialRef15(GEMINI.defaultCredentialRef),
     resolveCredential: async (modelId) => {
       const available2 = await pool.getAvailableAccount(GEMINI.id, modelId ?? "");
       if (available2) {
         reportLedgerAccount(GEMINI.id, available2.entry.id);
         return available2.credential;
       }
-      const resolved = await ctx.credentials.resolve(credentialRef14(GEMINI.defaultCredentialRef));
+      const resolved = await ctx.credentials.resolve(credentialRef15(GEMINI.defaultCredentialRef));
       if (!resolved) return void 0;
       try {
         return JSON.parse(resolved.value);
@@ -65518,8 +71665,8 @@ function apply(ctx, config = {}) {
     projectCache: geminiProjectCache,
     persistProject: async (value) => {
       const available2 = await pool.getAvailableAccount(GEMINI.id, "");
-      const ref = available2 ? available2.entry.credentialRef : credentialRef14(GEMINI.defaultCredentialRef);
-      await ctx.credentials.set(credentialRef14(ref), value);
+      const ref = available2 ? available2.entry.credentialRef : credentialRef15(GEMINI.defaultCredentialRef);
+      await ctx.credentials.set(credentialRef15(ref), value);
     },
     ...ctx.logger === void 0 ? {} : { logger: ctx.logger }
   });
@@ -65543,8 +71690,8 @@ function apply(ctx, config = {}) {
      * ⚠ 取 logger 用两级可选链（同文件既有的 `log` / `makeReadImageRequest` 写法）：
      *   宿主某些形态不给 logger，写成点号直调会让调用点所在的产出路径抛 TypeError。
      */
-    carrierLog: (message) => {
-      ctx.logger?.warn?.(message);
+    carrierLog: (message2) => {
+      ctx.logger?.warn?.(message2);
     }
   });
   const resolveZcodeCaptchaConfig = async () => {
@@ -65557,7 +71704,7 @@ function apply(ctx, config = {}) {
   };
   const activeZcodeAccountId = /* @__PURE__ */ new Map();
   const zcodeAdapter = registerZcodeLlm(ctx, {
-    credentialRef: credentialRef14(ZCODE.defaultCredentialRef),
+    credentialRef: credentialRef15(ZCODE.defaultCredentialRef),
     resolveCredential: async (modelId) => {
       const available2 = await pool.getAvailableAccount(ZCODE.id, modelId ?? "");
       if (available2) {
@@ -65626,8 +71773,8 @@ function apply(ctx, config = {}) {
      * 都是 `ctx.logger?.warn?.(...)`）。宿主没给 logger 时**静默**，
      * 绝不能在推理路径上抛错。
      */
-    log: (message) => {
-      ctx.logger?.info?.(message);
+    log: (message2) => {
+      ctx.logger?.info?.(message2);
     },
     /**
      * ⚠ **图片字节桥接** —— 这是图片能真正发出去的关键。
@@ -65691,6 +71838,11 @@ function apply(ctx, config = {}) {
   });
   const REFRESH_INTERVAL_MS = 30 * 60 * 1e3;
   const refreshTargets = [
+    ["codearts", (p) => service.refreshAll(p)],
+    // ⚠️ `buddy` / `workbuddy` 是两个实例、同一个类；漏掉任何一个，该产品的
+    // 凭据到期后都不会自动续期（用户表现为「每隔几小时就要重新登录」）。
+    ["workbuddy", (p) => buddy.refreshAll(p)],
+    ["workbuddyai", (p) => workbuddy.refreshAll(p)],
     ["lobsterai", (p) => lobsterai.refreshAll(p)],
     ["qoder", (p) => qoder.refreshAll(p)],
     ["qodercn", (p) => qoderCn.refreshAll(p)],
@@ -65713,12 +71865,12 @@ function apply(ctx, config = {}) {
     ["gemini", (p) => gemini.refreshAll(p)]
   ];
   async function refreshAllCredentials() {
-    for (const [tag, refreshAll] of refreshTargets) {
+    for (const [tag2, refreshAll] of refreshTargets) {
       try {
         await refreshAll(pool);
       } catch (error) {
         ctx.logger?.warn?.(
-          `[channel-pack] ${tag} \u6279\u91CF\u7EED\u671F\u5931\u8D25\uFF1A${error instanceof Error ? error.message : String(error)}`
+          `[channel-pack] ${tag2} \u6279\u91CF\u7EED\u671F\u5931\u8D25\uFF1A${error instanceof Error ? error.message : String(error)}`
         );
       }
     }
@@ -65730,6 +71882,9 @@ function apply(ctx, config = {}) {
     refreshTimer.unref?.();
     ctx.effect(() => () => {
       clearInterval(refreshTimer);
+      service.stop();
+      buddy.stop();
+      workbuddy.stop();
       lobsterai.stop();
       qoder.stop();
       qoderCn.stop();
@@ -65745,6 +71900,9 @@ function apply(ctx, config = {}) {
     );
   });
   ctx.effect(() => () => {
+    service.stop();
+    buddy.stop();
+    workbuddy.stop();
     lobsterai.stop();
     qoder.stop();
     qoderCn.stop();
@@ -65754,89 +71912,9 @@ function apply(ctx, config = {}) {
     zcode.stop();
     zcodeAdapter.stop();
   }, "channel-pack.scheduler (legacy)");
-  let opencodeAdapter;
-  if (config.disableOpencode !== true) {
-    const opencodeUA = lazyOpencodeUserAgent();
-    opencodeAdapter = registerOpencodeLlm(ctx, {
-      identitySlots: async (model) => listIdentitySlots(
-        await Promise.all(pool.listAccountsByProvider(OPENCODE.id).filter(
-          (entry) => model === void 0 || !((entry.modelRateLimits?.[model] ?? 0) > Date.now())
-        ).map(async (entry) => {
-          const resolved = await ctx.credentials.resolve(credentialRef14(entry.credentialRef)).catch(() => void 0);
-          let parsed = {};
-          if (resolved !== void 0) {
-            try {
-              parsed = JSON.parse(resolved.value);
-            } catch {
-            }
-          }
-          const apiKey = parsed.api_key ?? OPENCODE.anonymousKey;
-          const generation = Math.max(
-            pool.opencodeFingerprintGenerationFor(entry.id),
-            0
-          );
-          const identity = apiKey === OPENCODE.anonymousKey ? entry.id : apiKey;
-          const snapshot = {
-            id: entry.id,
-            enabled: entry.enabled,
-            apiKey,
-            proxy: pool.opencodeProxyFor(entry.id),
-            fingerprint: { projectId: deriveProjectId(identity, generation), generation }
-          };
-          return snapshot;
-        })),
-        // 取值一次即可：`listIdentitySlots` 要的是字符串，不是惰性函数。
-        // 首次调用时可能还是产品默认值（探测在后台跑），后续请求才用真机版本 ——
-        // 宁可前几次 UA 用兜底值，也不让插件启动阻塞在 2 秒的子进程上。
-        opencodeUA()
-      ),
-      // ⚠️⚠️ **必须有超时**（真机事故 2026-10-02）：桌面版到 opencode.ai 的
-      // fetch 可能**永不 settle**（与同源的 remote.session 故障都是宿主网络问题）。
-      // 没有超时 → `loadOpencodeCatalog` 的 try/catch 永远走不到 →
-      // `listModels` 永不返回 → **模型列表与徽标同时空白**（用户报障）。
-      // 有超时则超时后回退兜底表，UI 立刻可用（只是暂时看不到付费模型）。
-      fetchRemoteCatalog: (slot2, signal) => fetch(`${OPENCODE.baseUrl}${OPENCODE.modelsPath}`, {
-        headers: { authorization: `Bearer ${slot2.apiKey}` },
-        // 组合两个信号：调用方给的（取消）+ 自己的超时（防挂死）。
-        signal: signal === void 0 ? AbortSignal.timeout(OPENCODE_CATALOG_TIMEOUT_MS) : AbortSignal.any([signal, AbortSignal.timeout(OPENCODE_CATALOG_TIMEOUT_MS)])
-      }),
-      disabledModels: () => pool.disabledModelsFor(OPENCODE.id),
-      markLimited: async (slotId, modelId, resetAtMs) => {
-        await pool.updateModelRateLimit(slotId, modelId, resetAtMs);
-      },
-      warn: (message) => ctx.logger.warn(`[channel-pack] ${message}`),
-      // ⚠️ 图片字节桥接：Zen 有多个免费模型实测支持图片输入（big-pickle /
-      // space-bunny-free / mimo-v2.6 / mimo-v2.5，2026-10-02 真机验证），
-      // 模态由 `opencode-capability.ts` 按远端 models.dev 播报。
-      // ⚠️ 不接 `readImageRequest`（缩放桥接）：Zen 免费通道对图片体积的
-      // 限制**未实测**，不凭猜测加一层压缩（Qoder/Raccoon 是实测撞到体积
-      // 限制才接的）。先发原图，撞到限制再按实测加。
-      readImage: makeReadImage(ctx)
-    });
-    void ensureDefaultAnonymousSlot(
-      (entry) => pool.addAccount(entry),
-      (refName, value) => ctx.credentials.set(credentialRef14(refName), value),
-      () => pool.listAccountsByProvider(OPENCODE.id),
-      // ⚠️ 判据是「池里有没有匿名条目」而不是「有没有账号」：用户若主动
-      // 删光了匿名通道，那是明确选择，不该每次启动又塞回来（删除会像失灵）。
-      () => pool.listAccountsByProvider(OPENCODE.id).some((e) => e.id.startsWith(`${OPENCODE.id}-anon-`))
-    ).then((id) => {
-      if (id !== "") ctx.logger.info(`[channel-pack] \u5DF2\u4E3A OpenCode \u521B\u5EFA\u9ED8\u8BA4\u533F\u540D\u901A\u9053\uFF1A${id}`);
-    }).catch((error) => {
-      ctx.logger.warn(`[channel-pack] \u521B\u5EFA\u9ED8\u8BA4 OpenCode \u533F\u540D\u901A\u9053\u5931\u8D25\uFF1A${String(error)}`);
-    });
-    primeOpencodeCapabilities();
-    refreshOpencodeCapabilities(() => {
-      try {
-        ctx.emit("llm/adapters-updated");
-      } catch (error) {
-        ctx.logger.warn(`[channel-pack] \u5E7F\u64AD OpenCode \u80FD\u529B\u66F4\u65B0\u5931\u8D25\uFF1A${String(error)}`);
-      }
-    });
-    ctx.effect(() => () => {
-      void closeAllProxyDispatchers();
-    });
-  }
+  ctx.effect(() => () => {
+    void closeAllProxyDispatchers();
+  });
   const pruned = (provider, adapter) => {
     try {
       return withDeadModelPruning([provider], adapter);
@@ -65847,6 +71925,9 @@ function apply(ctx, config = {}) {
   };
   const modelAdapters = {
     // 服务实例 `service` 不同名，故这里可以简写）。
+    codearts: pruned("codearts", codearts),
+    workbuddy: pruned(CODEBUDDY.id, buddyAdapter),
+    workbuddyai: pruned(WORKBUDDY.id, workbuddyAdapter),
     lobsterai: pruned(LOBSTERAI.id, lobsteraiAdapter),
     qoder: pruned(QODER.id, qoderAdapter),
     qodercn: pruned(QODER_CN.id, qoderCnAdapter),
@@ -65856,14 +71937,13 @@ function apply(ctx, config = {}) {
     raccoon: pruned(RACCOON.id, raccoonAdapter),
     minimax: pruned(MINIMAX.id, minimaxAdapter),
     gemini: pruned(GEMINI.id, geminiAdapter),
-    zcode: pruned(ZCODE.id, zcodeAdapter),
-    ...opencodeAdapter === void 0 ? {} : { opencode: pruned(OPENCODE.id, opencodeAdapter) }
+    zcode: pruned(ZCODE.id, zcodeAdapter)
   };
   ctx.effect(() => () => {
     void geminiSigStore.flush().catch(() => {
     });
   });
-  registerChannelPackRpc(ctx, pool, lobsterai, qoder, qoderCn, trae, cline, loomy, raccoon, minimax, zcode, gemini, modelAdapters, {
+  registerChannelPackRpc(ctx, pool, lobsterai, qoder, qoderCn, trae, cline, loomy, raccoon, minimax, zcode, gemini, service, buddy, workbuddy, modelAdapters, {
     ...config,
     // ⚠️ 配额等附属查询必须复用同一出口；省略会让 gemini-credits 回落到裸 fetch。
     fetcher: network.fetch

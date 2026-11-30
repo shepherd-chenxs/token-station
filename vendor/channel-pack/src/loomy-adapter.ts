@@ -74,8 +74,8 @@ export interface LoomyRemoteModel {
 /**
  * 档位 id → 中文展示名。
  *
- * ⚠️ **必须与官方 IDE 一致**。Loomy 是基于 **opencode** 构建的，其
- * `opencode.json` 的 `variants` 用的就是 `low` / `medium` / `high` 这套 id
+ * ⚠️ **必须与官方 IDE 一致**。Loomy 上游 CLI 的配置文件 `variants` 用的就是
+ * `low` / `medium` / `high` 这套 id
  * （用户截图里的「低 / 中 / 高」正是它）。中文名沿用 Qoder 那套官方 i18n 表
  * （`src/qoder-adapter.ts` 的 `QODER_EFFORT_NAMES`，同源产品命名一致）。
  *

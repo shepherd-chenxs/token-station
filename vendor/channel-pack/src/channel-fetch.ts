@@ -3,8 +3,7 @@ import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import path from 'node:path'
 import { Dispatcher1Wrapper, type Dispatcher } from 'undici'
-import { normalizeProxy } from './opencode.js'
-import { createProxyDispatcher } from './opencode-proxy.js'
+import { createProxyDispatcher, normalizeProxy } from './proxy-dispatcher.js'
 
 export interface ChannelOutlet {
   active: () => boolean

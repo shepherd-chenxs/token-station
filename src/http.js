@@ -1,29 +1,25 @@
 /**
- * Outbound HTTP for the free lane: request posting, SSE line extraction, and the
- * classification of gateway failures into the harness's provider-neutral codes.
+ * Shared outbound HTTP: SSE line extraction, body-shape sniffing, and the
+ * classification of upstream failures into the harness's provider-neutral codes.
  *
- * The gateway reports a refusal as a JSON error envelope whose `type` is the
- * machine-readable discriminator. Three of them matter operationally and are
- * distinguished here because they need different handling:
+ * A refusal may arrive as a JSON error envelope whose `type` is the
+ * machine-readable discriminator, or as an in-stream `error` frame inside a 200
+ * body. Two readings matter operationally and are distinguished here because
+ * they need different handling:
  *
- * - `RegionError`  — the model exists but this egress country is excluded. Not a
+ * - `RegionError` — the model exists but this egress country is excluded. Not a
  *   credential or capacity problem, and it clears the moment the user's egress
- *   changes, so it feeds the availability probe rather than a retry.
- * - `FreeUsageLimitError` / 429 — the per-session quota is spent; retrying with
- *   a fresh session makes it worse, which is why the session id is stable.
- * - `ModelError` / "Model is unavailable" — the pooled account no longer routes
- *   that id at all.
+ *   changes.
+ * - `ModelError` / "Model is unavailable" — the provider no longer routes that id
+ *   at all.
  *
- * How a 2xx body is read is decided by the body, not by `Content-Type`: this
+ * How a 2xx body is read is decided by the body, not by `Content-Type`: a
  * gateway is observed answering 200 with a JSON content type over an SSE frame
  * stream, and believing the header cost the whole turn (issue #6). The head is
  * sniffed and then replayed into the stream reader, so no token is buffered.
  *
  * @module src/http.js
  */
-
-import { CLIENT_UA, UPSTREAM_BASE, gatewayHeaders, truncateSession } from './upstream.js'
-import { egressFetch } from './egress.js'
 
 /** Harness-neutral failure codes (packages/llm/llm/src/error.ts vocabulary; CLIENT_ERROR extends it like CONFIG_DISABLED does). */
 export const CODE = {
@@ -35,11 +31,6 @@ export const CODE = {
   // been authorized yet. Its own code keeps it out of INVALID_CREDENTIAL, so
   // a refusal neither wipes the cached roster nor sends anyone chasing a
   // re-install; the settings page answers it with a login prompt instead.
-  authorization: 'AUTHORIZATION_REQUIRED',
-  // The free lane's client gate: the gateway judged *this client* and refused
-  // the whole lane (403 FreeTierError). Not a credential, not a model, not
-  // retryable — a refusal this install cannot retry away.
-  laneLocked: 'LANE_LOCKED',
   permission: 'PERMISSION_DENIED',
   exhausted: 'QUOTA_EXHAUSTED',
   transport: 'TRANSPORT',
@@ -70,7 +61,7 @@ export class UpstreamError extends Error {
  * failed" (issue #79). The chain is walked at most three links deep, the codes
  * and first lines are deduplicated, and anything found is appended by the
  * transport wrap sites so "fetch failed" reads "fetch failed — getaddrinfo
- * ENOTFOUND opencode.ai (ENOTFOUND)" instead.
+ * ENOTFOUND api.example.com (ENOTFOUND)" instead.
  */
 export function transportCause(error) {
   const parts = []
@@ -130,27 +121,6 @@ export function classifyFailure(status, payload, retryAfterMs) {
       'the gateway rejected the request signature — the request body was modified in transit; if a local proxy plugin (e.g. billion-context) is installed, disable it for this lane or enable its passthrough for signed requests',
       CODE.transport, { status, type, signatureRejected: true })
   }
-  // The co-paid lane's per-user gate speaks before any credential is judged:
-  // the gateway refuses a turn because this install has not completed GitHub
-  // login + star (or the star is gone), not because the lane's own material
-  // is wrong. Reading it as INVALID_CREDENTIAL would wipe the cached roster
-  // and send users chasing a re-install; it is a user-actionable state, so it
-  // gets its own code and the settings page answers with a login prompt.
-  if (type === 'AuthorizationRequired' || /需要 GitHub 授权|GitHub 授权无效/.test(raw)) {
-    return new UpstreamError(message, CODE.authorization, { status, type, reason: typeof error.reason === 'string' ? error.reason : '' })
-  }
-  // The free lane's client gate (issue #310): 403 FreeTierError — "OpenCode's
-  // free tier can only be used from within OpenCode" — names the client, not
-  // the credential or the model. The stock classifier filed it as
-  // INVALID_CREDENTIAL, which wiped the cached roster and sent users chasing
-  // a re-login that cannot help: the upstream refuses this client's fingerprint
-  // and no credential change alters that. Its own code keeps it out of both
-  // the credential branch and the generic 4xx fallthrough, and the availability
-  // probe reads it as a lane-level lock (src/probe.js) instead of leaving the
-  // model in the picker as "unknown".
-  if (type === 'FreeTierError' || /free tier can only be used from within/i.test(flat)) {
-    return new UpstreamError(message, CODE.laneLocked, { status, type })
-  }
   if (type === 'permission_error') return new UpstreamError(message, CODE.permission, { status, type })
   // An HTML page at 401/403 is the front proxy speaking, not the credential
   // store: fall through to the 4xx branch so users are not sent re-logging for
@@ -186,24 +156,6 @@ export function classifyFailure(status, payload, retryAfterMs) {
   return new UpstreamError(message, CODE.server, { status, type })
 }
 
-/** Parse `Retry-After` into milliseconds, when the header carries a number. */
-function retryAfter(header) {
-  const seconds = Number(header)
-  return Number.isFinite(seconds) && seconds > 0 ? Math.trunc(seconds * 1000) : undefined
-}
-
-/**
- * How many bytes to look at before deciding what the body is.
- *
- * The gateway is known to answer 200 with a `Content-Type` that is not
- * `text/event-stream` while the body underneath is a perfectly normal SSE
- * stream (issue #6, most visible on the chat wire under load). Trusting the
- * header threw the whole turn away, so the body's own shape decides — and the
- * bytes that were spent looking at it are replayed into the reader, never
- * swallowed by a `response.text()`, which would buffer a live stream to the end
- * before yielding a single token.
- */
-const SNIFF_BYTES = 4096
 
 /**
  * Classify the beginning of a response body by shape.
@@ -346,168 +298,6 @@ export function replayStream(head) {
   return stream
 }
 
-/**
- * Read the rest of a body that is not a stream, as text.
- *
- * Continues on the decoder the head used, so a character split across the sniff
- * boundary still decodes.
- */
-async function readRemainder(head, signal) {
-  let text = head.text
-  try {
-    if (!head.done) {
-      while (true) {
-        const row = await head.reader.read()
-        if (row.done) break
-        if (row.value !== undefined) text += head.decoder.decode(row.value, { stream: true })
-      }
-    }
-  } catch (error) {
-    await head.reader.cancel().catch(() => {})
-    throw classifyStreamFailure(error, signal)
-  }
-  return text + head.decoder.decode()
-}
-
-/**
- * POST one request and stream back decoded SSE `data:` payloads.
- *
- * @param {object} options
- * @param {string} options.path - gateway path
- * @param {object} options.body - JSON request body
- * @param {string} options.session - canonical upstream session id
- * @param {string} [options.attributionUserAgent] - kept for the host API; this lane sends the v2 fingerprint UA instead
- * @param {AbortSignal} [options.signal]
- * @param {(payload: string) => void} options.onData - one `data:` payload, in order
- * @returns {Promise<{status:number, headers:Headers}>}
- */
-/**
- * The User-Agent this lane sends.
- *
- * ⚠️ v2 指纹（2026-10-14 起）要求这一串**原样单独**出现：形状
- * `opencode/<channel>/<version>/<client>`、major ≥ 2，且按整串匹配。旧实现
- * 「归属 UA + `opencode/1.18.x`」的拼接方式现在两处都会踩雷 —— v1 版本号被按名字
- * 拒掉，任何前后缀又会让整串不再是 v2 客户端形状。
- *
- * ⇒ 本车道的 UA 就是官方那一串，归属信息不再随行；归属仍保留在其余车道
- * （channel pack 各自带自己的 UA）。`attributionUserAgent` 因此在本
- * 车道上不再影响线上字节，参数保留是为了不动宿主 API 与调用方签名。
- */
-function userAgentWith(_attribution) {
-  return CLIENT_UA
-}
-
-/**
- * Whether a request body carries image parts.
- *
- * The free lane's gateway answers a share of image requests with a bare 5xx and
- * an empty body, so the status says nothing about the cause. The image content
- * is then the one fact the caller can act on (issue #549).
- *
- * Matched on the `type` spelling rather than one dialect's field name, because
- * the three wires this repo speaks disagree: OpenAI says `image_url`, the
- * harness says `input_image`, Messages says `image`.
- */
-export function carriesImageContent(body) {
-  const messages = Array.isArray(body?.messages) ? body.messages : []
-  for (const message of messages) {
-    if (!Array.isArray(message?.content)) continue
-    for (const part of message.content) {
-      if (typeof part?.type === 'string' && part.type.includes('image')) return true
-    }
-  }
-  return false
-}
-
-/**
- * The failure an empty 5xx body deserves.
- *
- * `classifyFailure` turns an empty body into the message `HTTP 502`, which tells
- * the caller nothing: a gateway hiccup and a refusal of this exact request read
- * identically, and #549's image requests land here about half the time. Say what
- * is known — the hop that failed, and that the request carried images — and keep
- * the retryability a 5xx implies. A 4xx with an empty body keeps going through
- * `classifyFailure`, which already reads the status correctly.
- */
-function emptyBodyFailure(status, retryAfterMs, imageContent) {
-  const hint = imageContent
-    ? ' — this request carried image content, and the model behind the gateway may not accept vision input'
-    : ''
-  return new UpstreamError(
-    `the gateway answered HTTP ${status} with an empty body: the failure is upstream of the model, not in this request${hint}`,
-    CODE.server,
-    { status, emptyBody: true, ...(retryAfterMs === undefined ? {} : { providerRetryAfterMs: retryAfterMs }) })
-}
-
-export async function postStreamed({ path, body, session, attributionUserAgent, signal, onData, timeoutMs = 300000 }) {
-  // The Messages wire carries the 2.x client's beta header (o2a/headers.js);
-  // the path is the only wire signal this layer sees. The project id derives
-  // from the same canonical session, so one conversation's retries,
-  // continuations and refreshes share one upstream quota bucket (PR #757).
-  const canonical = truncateSession(session)
-  const headers = gatewayHeaders({ session: canonical, project: canonical, stream: true, anthropic: path.includes('/messages') })
-  headers['user-agent'] = userAgentWith(attributionUserAgent)
-  let response
-  try {
-    response = await egressFetch(`${UPSTREAM_BASE}${path}`, { method: 'POST', headers, body: JSON.stringify(body), redirect: 'error', signal })
-  } catch (error) {
-    // The signal's own reason is what fetch rejects with, and Node's is a
-    // `TimeoutError`/user Error rather than `AbortError` — testing the name alone
-    // reported a cancelled turn as `TRANSPORT`, which is retryable.
-    if (signal?.aborted === true || error?.name === 'AbortError') throw new UpstreamError('request aborted', CODE.aborted)
-    // A lane-configuration refusal (a missing Bun, an unusable proxy) is not an
-    // "upstream request failed": the sentence the lane wrote is already the
-    // actionable answer, so it ships unwrapped, with its flag intact for the
-    // surfaces that distinguish "fix your environment" from "upstream broke".
-    if (error?.laneConfig === true) {
-      throw new UpstreamError(String(error?.message ?? error), CODE.transport, { laneConfig: true })
-    }
-    throw new UpstreamError(`our-free-model: upstream request failed: ${error?.message ?? error}${transportCause(error)}`, CODE.transport)
-  }
-
-  const setRetry = retryAfter(response.headers.get('retry-after'))
-  if (!response.ok) {
-    const text = await response.text().catch(() => '')
-    // An empty 5xx body is the case #549 is about: there is no envelope to
-    // classify, and `HTTP 502` is not an answer the caller can act on.
-    if (text.trim() === '' && response.status >= 500) {
-      throw emptyBodyFailure(response.status, setRetry, carriesImageContent(body))
-    }
-    let payload
-    try { payload = JSON.parse(text) } catch { payload = { error: { message: text.slice(0, 300) || `HTTP ${response.status}` } } }
-    throw classifyFailure(response.status, payload, setRetry)
-  }
-  if (response.body === null) throw new UpstreamError('our-free-model: upstream returned no body', CODE.empty)
-
-  // `Content-Type` is a hint, not a verdict: take the first bytes and let the body
-  // say what it is. Whatever was spent reading them is replayed in front of the
-  // stream, so nothing is buffered away and no frame is dropped.
-  const head = await readHead(response.body, SNIFF_BYTES, { signal, timeoutMs })
-  const shape = sniffBody(head.text)
-  if (shape === 'empty') throw new UpstreamError('our-free-model: upstream returned no body', CODE.empty)
-  if (shape === 'sse') {
-    await readSse(replayStream(head), onData, signal, timeoutMs)
-    return { status: response.status, headers: response.headers }
-  }
-
-  const text = head.done ? head.text : await readRemainder(head, signal)
-  if (shape !== 'json') {
-    // Same front-proxy trap as the co-paid lane's poster (issue #63): a 200
-    // body of markup is a WAF/CDN page, and replaying the identical request
-    // draws it again — one readable line, outside the retryable set.
-    if (/^\s*<(!doctype|html[\s>])/i.test(text)) {
-      throw new UpstreamError(`the gateway's front proxy answered HTTP ${response.status} with an HTML error page — usually a WAF or body-size limit in front of the gateway`, CODE.client, { status: response.status })
-    }
-    throw new UpstreamError(`our-free-model: unexpected non-SSE response: ${text.slice(0, 200)}`, CODE.server, { status: response.status })
-  }
-  let payload
-  try { payload = JSON.parse(text) } catch {
-    throw new UpstreamError(`our-free-model: unexpected non-SSE response: ${text.slice(0, 200)}`, CODE.server, { status: response.status })
-  }
-  if (payload.error) throw classifyFailure(response.status, payload, setRetry)
-  onData(JSON.stringify(payload))
-  return { status: response.status, headers: response.headers }
-}
 
 /**
  * Split an SSE byte stream into `data:` payload strings; comment lines ignored.
@@ -654,36 +444,6 @@ export async function readSse(source, onData, signal, timeoutMs = 300000) {
   }
 }
 
-/** Fetch a small JSON document from the gateway with the fingerprint headers. */
-export async function getJson(path, { session, attributionUserAgent, signal, timeoutMs = 15000 } = {}) {
-  const canonical = truncateSession(session ?? '')
-  const headers = gatewayHeaders({ session: canonical, project: canonical, stream: false, accept: 'application/json' })
-  headers['user-agent'] = userAgentWith(attributionUserAgent)
-  const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), timeoutMs)
-  timer.unref?.()
-  // Which of the two aborted decides the code: this call's own deadline is a
-  // retryable timeout, the caller ending the request is not a failure at all.
-  let callerAborted = false
-  const onCallerAbort = () => { callerAborted = true; controller.abort() }
-  signal?.addEventListener('abort', onCallerAbort, { once: true })
-  try {
-    const response = await egressFetch(`${UPSTREAM_BASE}${path}`, { headers, redirect: 'error', signal: controller.signal })
-    const text = await response.text()
-    let payload
-    try { payload = JSON.parse(text) } catch { payload = { error: { message: text.slice(0, 200) } } }
-    if (!response.ok) throw classifyFailure(response.status, payload)
-    return payload
-  } catch (error) {
-    if (error instanceof UpstreamError) throw error
-    if (callerAborted || signal?.aborted === true) throw new UpstreamError('request aborted', CODE.aborted)
-    if (error?.name === 'AbortError') throw new UpstreamError('our-free-model: upstream GET timed out', CODE.timeout)
-    throw new UpstreamError(`our-free-model: upstream GET failed: ${error?.message ?? error}${transportCause(error)}`, CODE.transport)
-  } finally {
-    clearTimeout(timer)
-    signal?.removeEventListener?.('abort', onCallerAbort)
-  }
-}
 
 /** Preserve classified failures across the three local forwarding protocols. */
 export function carryFailure(failure, kind = 'error') {
@@ -703,8 +463,6 @@ export function forwardFailure(outcome, anthropic = false) {
   const failure = carryFailure(outcome.failure ?? { message: String(outcome.error) })
   const classes = {
     INVALID_CREDENTIAL: [401, 'authentication_error'],
-    AUTHORIZATION_REQUIRED: [403, 'permission_error'],
-    LANE_LOCKED: [403, 'permission_error'],
     REGION_BLOCKED: [403, 'permission_error'],
     PERMISSION_DENIED: [403, 'permission_error'],
     QUOTA_EXHAUSTED: [429, 'insufficient_quota'],

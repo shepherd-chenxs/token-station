@@ -37,32 +37,10 @@ const write = (rel, bytes) => {
 }
 write('src/token-saver.js', result.outputFiles[0].contents)
 
-// ---- 发布 bundle：o2a 与 core 各并为单文件（80 文件预算）----
-// 源目录（src/o2a/、src/core/）保留在仓库里供开发与测试；插件包只随 bundle
-// 走。o2a 的两个官方资产由插件内联进 bundle（assets/ 不随包发布）；core 的
+// ---- 发布 bundle：core 并为单文件（80 文件预算）----
+// 源目录（src/core/）保留在仓库里供开发与测试；插件包只随 bundle 走。core 的
 // 兄弟模块依赖保持外部引用（避免把 adapter/http 一整串拖进来），并把
 // '../x.js' 改写成 './x.js' 以匹配 bundle 在 src/ 下的落点。
-const o2aInlineAssets = {
-  name: 'o2a-inline-assets',
-  setup(build) {
-    build.onLoad({ filter: /o2a[\\/]asset-source\.js$/ }, () => ({
-      loader: 'js',
-      contents: [
-        '/*!',
-        ' * The two assets below are verbatim copies of the OpenCode client\'s system',
-        ' * prompt and tool contracts (sst/opencode, MIT, tag v2.2.3). Their licence',
-        ' * text ships in LICENSE. Do not edit them by hand: the free',
-        ' * tier fingerprints these bytes.',
-        ' */',
-        '// 由 scripts/build-legacy-payload.mjs 生成：发布 bundle 的内联资产；开发形态见 src/o2a/asset-source.js。',
-        `export const OFFICIAL_PROMPT_V2 = ${JSON.stringify(fs.readFileSync(path.join(root, 'src/o2a/assets/ofm-agent-context.txt'), 'utf8'))}`,
-        `export const OFFICIAL_TOOLS_V2 = ${JSON.stringify(fs.readFileSync(path.join(root, 'src/o2a/assets/ofm-tool-contracts.json'), 'utf8'))}`,
-        'export function officialPromptText() { return OFFICIAL_PROMPT_V2 }',
-        'export function officialToolsText() { return OFFICIAL_TOOLS_V2 }',
-      ].join('\n'),
-    }))
-  },
-}
 
 // core 的兄弟目录依赖（http、adapter、store…）不能打进 bundle：既会复制
 // token-saver 的模块级状态，也会让文件膨胀成半个应用。外部化时把相对上级
@@ -101,21 +79,7 @@ async function bundleToFile(name, specs, plugins) {
   write(`src/${name}.js`, built.outputFiles[0].contents)
 }
 
-const o2aModules = ['version', 'identity', 'tool-renames', 'official-tools', 'official-prompt', 'gateway-body', 'headers', 'toolshape']
-const seenExports = new Map()
-const o2aSpecs = []
-for (const mod of o2aModules) {
-  const rel = `src/o2a/${mod}.js`
-  const names = exportedNames(rel)
-  for (const name of names) {
-    if (seenExports.has(name)) throw new Error(`o2a 导出名冲突：${name} 同时来自 ${seenExports.get(name)} 与 ${rel}`)
-    seenExports.set(name, rel)
-  }
-  o2aSpecs.push([`./src/o2a/${mod}.js`, names])
-}
-await bundleToFile('o2a', o2aSpecs, [o2aInlineAssets])
-
 const coreSpecs = ['completion', 'runtime', 'stats'].map(mod => [`./src/core/${mod}.js`, exportedNames(`src/core/${mod}.js`)])
 await bundleToFile('core', coreSpecs, [keepParentExternals])
 
-console.log('旧版兼容资源一致：省 Token 单文件，o2a/core 发布 bundle')
+console.log('旧版兼容资源一致：省 Token 单文件，core 发布 bundle')

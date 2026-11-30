@@ -156,8 +156,8 @@ export function parseProviderModelId(composite) {
 /**
  * Minimal correct headers for one provider on its declared wire.
  *
- * Source-declared transport headers (the keyless OpenCode pool's
- * `x-opencode-client`, MiniMax's `anthropic-beta`) come first so the protocol
+ * Source-declared transport headers (a source's own client-id header,
+ * MiniMax's `anthropic-beta`) come first so the protocol
  * and credential headers below always win a collision. A key is only attached
  * for `apiKey` providers: `none` rows must not send an authorization header,
  * and `oauth`/`adc` credentials are minted by their own flow and injected by the

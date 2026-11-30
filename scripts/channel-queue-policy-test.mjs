@@ -7,52 +7,6 @@ import { fileURLToPath } from 'node:url'
 
 /** 与实际适配器注册入口组合验证槽位资格和跨重试续期预算。 */
 export async function verifyChannelQueuePolicies({ makePool, collect, success, sse }) {
-  const { registerOpencodeLlm } = await import('../vendor/channel-pack/src/opencode-adapter.ts')
-  const slot = (id, kind) => ({ id, kind, apiKey: kind === 'anonymous' ? 'public' : `fixture-${id}`,
-    userAgent: 'fixture', fingerprint: { projectId: `fixture-${id}`, generation: 0 } })
-  for (const scenario of [
-    { kinds: ['anonymous', 'account'] }, { kinds: ['account', 'anonymous'] },
-    { kinds: ['anonymous', 'anonymous'] }, { kinds: ['account', 'account'] },
-    { kinds: ['account', 'anonymous', 'account'], paid: true },
-    { kinds: ['anonymous', 'anonymous'], paid: true },
-  ]) {
-    for (const transport of ['http', 'sse']) {
-      for (const prepared of [false, true]) {
-        const slots = scenario.kinds.map((kind, index) => slot(String.fromCharCode(97 + index), kind))
-        const sent = [], marked = [], controller = new AbortController()
-        let mounted
-        const adapter = registerOpencodeLlm({ llm: { registerAdapter(_ids, value) { mounted = value } } }, {
-          identitySlots: async () => slots, markLimited: async (...args) => { marked.push(args) },
-        })
-        const model = scenario.paid ? 'fixture-paid-model' : 'big-pickle'
-        const originalFetch = globalThis.fetch
-        globalThis.fetch = async (_url, init) => {
-          controller.signal.throwIfAborted()
-          const id = new Headers(init.headers).get('x-opencode-project').slice('fixture-'.length)
-          sent.push(id)
-          if (id !== 'a') return success('opencode')
-          if (sent.length >= 4) { controller.abort(new Error('fixture did not rotate')); controller.signal.throwIfAborted() }
-          const body = { error: { code: 'model_queued', retryAfterSeconds: 0 } }
-          return transport === 'http' ? Response.json(body, { status: 503 }) : sse([['error', body]])
-        }
-        try {
-          const call = prepared ? await mounted.prepareCall('opencode', model) : adapter
-          const result = collect(call.stream({ model, signal: controller.signal,
-            messages: [{ role: 'user', content: [{ type: 'text', text: 'hello' }] }] }))
-          if (scenario.paid && slots.every(value => value.kind === 'anonymous')) {
-            await assert.rejects(result, error => error.code === 'MISSING_CREDENTIAL')
-            assert.deepEqual(sent, [])
-          } else {
-            await result
-            assert.deepEqual(sent, ['a', 'a', 'a', scenario.paid ? 'c' : 'b'], `${scenario.kinds} ${transport}: 按模型资格排队换槽`)
-          }
-          assert.deepEqual(marked, [], '排队不应写额度或认证冷却')
-        } finally { globalThis.fetch = originalFetch }
-      }
-    }
-  }
-  console.log('ok  OpenCode queue policies: anonymous/account cross-rotation, anonymous pairs, paid exclusion, HTTP/SSE, direct/prepared')
-
   const configure = (row, expired = false) => {
     row.credential = { ...row.credential, access_token: `fixture-${row.entry.id}`,
       expires_at: String(expired ? 1 : Date.now() + 3_600_000), expire_time: expired ? 1 : Date.now() + 3_600_000,

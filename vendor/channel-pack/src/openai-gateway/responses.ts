@@ -62,6 +62,7 @@ import {
 import { normalizeUpstreamFailure } from './model-errors.js'
 import { failureToOpenAiError, withSuggestion, type SuggestionHook } from './stream.js'
 import { toOpenAiUsage } from './usage.js'
+import { rewriteTencentContentFingerprints } from './tencent-fingerprint.js'
 
 /** 请求体形状（只声明我们用到的字段；其余原样忽略）。 */
 export interface OpenAiResponsesRequest {
@@ -438,7 +439,8 @@ async function toMessages(
       if (raw.role === 'system' || raw.role === 'developer') {
         messages.push(createGatewayMessage('system', [{
           type: 'text',
-          text: textFromContent(content),
+          // 与 Chat 路径同一处指纹改写（见 messages.ts 的同名调用）。
+          text: rewriteTencentContentFingerprints(textFromContent(content), provider),
         }], gatewaySource()))
         continue
       }
@@ -577,7 +579,9 @@ export async function toResponsesGenerateOptions(
     // 否则同一份提示词在两个端点上的来源标记不同，排查时会误导。
     messages.push(createGatewayMessage('system', [{
       type: 'text',
-      text: body.instructions,
+      // `instructions` 在本插件里被构造成 system 消息，因此与 Chat 路径的
+      // `system` 一样要过腾讯系指纹改写（否则 Same-prompt 在两个端点上行为不一致）。
+      text: rewriteTencentContentFingerprints(body.instructions, provider),
     }], gatewaySource()))
   }
   messages.push(...await toMessages(body.input, provider, model, images.bridge, limits))

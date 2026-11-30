@@ -480,8 +480,6 @@ await checkAsync('a 200 JSON refusal is classified by its error type, not retrie
 await checkAsync('a 200 refusal keeps dedicated judgements ahead of the generic type', async () => {
   const cases = [
     { type: 'invalid_request_error', message: 'Model is unavailable.', code: 'SERVER', unavailable: true },
-    { type: 'rate_limit_error', message: "OpenCode's free tier can only be used from within OpenCode.", code: 'LANE_LOCKED' },
-    { type: 'rate_limit_error', message: '需要 GitHub 授权，请先登录', reason: 'missing', code: 'AUTHORIZATION_REQUIRED' },
   ]
   for (const fixture of cases) {
     script = (req, res) => {

@@ -11,7 +11,7 @@
  *
  * Run: node scripts/effort-test.mjs
  */
-import { chatFrames, stubUpstream } from './lib/fake-kernel.mjs'
+import { chatFrames, stubExtensionRuntime, stubUpstream } from './lib/fake-kernel.mjs'
 
 let failures = 0
 const check = (name, actual, expected) => {
@@ -20,21 +20,20 @@ const check = (name, actual, expected) => {
   console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${ok ? '' : ` — got ${JSON.stringify(actual)}, want ${JSON.stringify(expected)}`}`)
 }
 
-/**
- * The gateway stand-in goes up before the plugin modules are imported, because
- * `src/upstream.js` reads `OUR_FREE_MODEL_BASE` once, at import time — a static
- * import of anything downstream of it would pin the real host.
- */
+/** A gateway stand-in on loopback; the extension lane posts to it. */
 const stub = await stubUpstream({ listing: ['mimo-v2.6-flash-free'], answer: () => ({ body: chatFrames('done') }) })
-process.env.OUR_FREE_MODEL_BASE = stub.base
+const extensionRuntime = stubExtensionRuntime(stub)
 const { MIN_BUDGET, budgetFor, budgetLadder, effortPatchFor, resolveLevel } = await import('../src/effort.js')
-const { buildCatalog } = await import('../src/catalog.js')
 const { FreeModelAdapter, ROUTE_MAIN } = await import('../src/adapter.js')
 
-const catalog = id => buildCatalog([id])[0]
-const MIMO = catalog('mimo-v2.6-flash-free')
-const MUSE = catalog('muse-spark-1.3-contributor-free')
-const UNION = catalog('union-alpha')
+const extensionEntry = (id, overrides = {}) => ({
+  id, name: id, channel: 'extension', extensionId: 'effort-fixture', modelId: id, wire: 'chat',
+  vision: false, reasoning: true, contextWindow: 128000, maxOutput: 32768,
+  canDisableThinking: true, ...overrides,
+})
+const MIMO = extensionEntry('mimo-v2.6-flash-free', { canDisableThinking: false })
+const MUSE = extensionEntry('muse-spark-1.3-contributor-free')
+const UNION = extensionEntry('union-alpha', { reasoning: false })
 const DEFAULTS = 32768
 
 check('the catalog still records that mimo cannot think nothing', MIMO.canDisableThinking, false)
@@ -93,6 +92,7 @@ const entry = MIMO
 const records = []
 const adapter = new FreeModelAdapter({
   state: () => ({ catalog: [entry], membership: { [ROUTE_MAIN]: [entry.id] }, settings: { enabled: true, defaultMaxTokens: DEFAULTS }, attributionUserAgent: 'test/1.0' }),
+  extensionRuntime,
   recordUsage: record => records.push(record),
   warn: () => {},
 })
@@ -128,8 +128,15 @@ check('a rung the plugin does not declare is recorded as the default it became',
 // level moves the reasoning volume, so the ids that publish a level set carry
 // it on the wire instead of the token ladder — the same shape the absorbed
 // channels use. A model with no declared set keeps the ladder untouched.
-const DS = catalog('deepseek-v4.1-flash-free')
-const GLM = catalog('glm-5.3-flash-free')
+const DS = extensionEntry('deepseek-v4.1-flash-free', {
+  contextWindow: 1048576, maxOutput: 384000,
+  efforts: ['disabled', 'low', 'high', 'max'], effortDefault: 'high',
+  effortPatch: { reasoning_effort: '$effort' }, effortOffPatch: { reasoning_effort: 'none' },
+})
+const GLM = extensionEntry('glm-5.3-flash-free', {
+  contextWindow: 1048576, maxOutput: 384000, canDisableThinking: false,
+  efforts: ['low', 'high', 'max'], effortDefault: 'high', effortPatch: { reasoning_effort: '$effort' },
+})
 check('the served capacity is the measured 1M window, not the published floor', DS.contextWindow, 1048576)
 check('and the same for glm', GLM.contextWindow, 1048576)
 check('deepseek declares its own level menu', DS.efforts, ['disabled', 'low', 'high', 'max'])
@@ -156,6 +163,7 @@ check('and with no fallback it spends the whole measured capacity', budgetFor('l
   const records2 = []
   const adapter2 = new FreeModelAdapter({
     state: () => ({ catalog: [DS], membership: { [ROUTE_MAIN]: [DS.id] }, settings: { enabled: true, defaultMaxTokens: DEFAULTS }, attributionUserAgent: 'test/1.0' }),
+    extensionRuntime,
     recordUsage: record => records2.push(record),
     warn: () => {},
   })

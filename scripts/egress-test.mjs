@@ -340,7 +340,7 @@ async function main() {
   check(yaml.includes('expected-status: 204') && yaml.includes('generate_204'), 'health-check prunes non-204 (429) nodes')
   check(yaml.includes('type: url-test') && yaml.includes('- MATCH,ofm-outlet'), 'group is url-test and rules route through it')
   check(yaml.includes('mixed-port: 33001') && yaml.includes('external-controller: 127.0.0.1:33002'), 'ports land in the config')
-  // Confinement: this outlet serves the plugin's own opencode traffic only. It
+  // Confinement: this outlet serves the plugin's own egress traffic only. It
   // must never listen off-loopback, never register a system proxy, never take
   // over routing via TUN.
   check(yaml.includes('bind-address: 127.0.0.1'), 'listener is bound to loopback')

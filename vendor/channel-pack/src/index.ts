@@ -55,63 +55,17 @@ import { registerGeminiLlm } from './gemini-adapter.js'
 import { GEMINI } from './gemini.js'
 import type { GeminiCredential } from './gemini.js'
 import { createGeminiSigStore } from './gemini-sigstore.js'
-import { registerOpencodeLlm } from './opencode-adapter.js'
-// ⚠️ opencode 的 RPC 由 `channel-pack-rpc.ts` 的 handleMethod 统一分派
-// （它调 handleOpencodeRpc），本文件**不再**单独注册端点 —— 详见
-// `opencode-rpc.ts` 模块头「为什么是被主 switch 调用」。
-import {
-  ensureDefaultAnonymousSlot, listIdentitySlots, type PoolEntrySnapshot,
-} from './opencode-auth.js'
-import { OPENCODE } from './opencode-product.js'
-import { deriveProjectId, opencodeUserAgent, opencodeUserAgentForVersion } from './opencode.js'
-import { primeOpencodeCapabilities, refreshOpencodeCapabilities } from './opencode-capability.js'
-import { closeAllProxyDispatchers } from './opencode-proxy.js'
+import { closeAllProxyDispatchers } from './proxy-dispatcher.js'
 import { createChannelFetch, type ChannelOutlet } from './channel-fetch.js'
+import { registerCodeArtsLlm } from './llm-adapter.js'
+import { registerBuddyLlm } from './buddy-adapter.js'
+import { CODEARTS_CREDENTIAL_REF, CodeArtsAuth } from './service.js'
+import { BUDDY_CREDENTIAL_REF, BuddyAuth, createPoolRefresh } from './buddy-auth.js'
+import { CODEBUDDY, WORKBUDDY, type BuddyProduct } from './product.js'
+import { buddyExpiringWindowDays } from './buddy-balance-rank.js'
+import { BuddyBalanceSelector, pickBuddyAccount } from './buddy-balance-selector.js'
+import type { CodeArtsCredential, BuddyCredential } from './types.js'
 export { createChannelFetch, parseWindowsProxy, channelProxyBypassed } from './channel-fetch.js'
-import { execFile } from 'node:child_process'
-
-/**
- * 懒加载的 OpenCode UA：首个请求要发时才探测本机 opencode 版本，探测一次即缓存。
- *
- * ⚠️ 拿不到**不阻塞、不抛错**，回退 `OPENCODE.defaultUserAgent`：UA 只是一个伪装
- * 维度，服务端并未校验其真实性（opencode2dsh 实测），不值得为此延迟启动。
- * 探测最多等 2 秒；本机没装 opencode 是**正常情况**（匿名通道照样能用）。
- * ⚠️ 用 `execFile` 而非 `exec`：**不经过 shell**，参数不会被解释；带
- * `windowsHide` 免得在 Windows 上闪一个黑框。
- * ⚠️ 缓存 Promise 而非结果：并发首请求只会 spawn 一次探测进程。
- */
-function lazyOpencodeUserAgent(): () => string {
-  let pending: Promise<string> | undefined
-  return () => {
-    pending ??= new Promise<string>((resolve) => {
-      execFile('opencode', ['--version'], { timeout: 2000, windowsHide: true }, (_err, stdout) => {
-        resolve(typeof stdout === 'string' ? stdout : '')
-      })
-    })
-      .then((out) => {
-        const version = out.match(/(\d+\.\d+\.\d+)/)?.[1]
-        // ⚠️ 探测值必须转成 **v2 形状**（`opencode/latest/<version>/cli`）：
-        // 旧实现直接拼 `opencode/<version>` 是 v1 形状，v2 门禁一律 403
-        // （见 `opencode.ts` 模块头）。
-        return opencodeUserAgentForVersion(version) ?? OPENCODE.defaultUserAgent
-      })
-      .catch(() => OPENCODE.defaultUserAgent)
-    // 同步取值：缓存命中时立刻有值；未命中时用产品默认（不阻塞首个请求）。
-    let cached = OPENCODE.defaultUserAgent
-    void pending.then((ua) => { cached = ua })
-    return cached
-  }
-}
-
-/**
- * 拉取 Zen 模型目录的超时（毫秒）。
- *
- * ⚠️ 桌面版实测：到 `opencode.ai` 的 fetch 可能**永不 settle**（宿主网络
- * 异常），而 `loadOpencodeCatalog` 的兜底分支只有在内层 Promise **结束**
- * 后才可能执行。挂死时模型列表与用量徽标会同时空白（用户报障 2026-10-02）。
- * 8 秒足够覆盖正常路径（实测首字节 720ms 量级），又不会让 UI 干等太久。
- */
-const OPENCODE_CATALOG_TIMEOUT_MS = 8_000
 
 export const name = 'channel-pack'
 // `connection` 刻意不列入静态 inject：它只由 Web bundle（dsh-client-connection）
@@ -246,7 +200,7 @@ export function makeReadImageRequest(ctx: Context) {
   }
 }
 
-export function apply(ctx: Context, config: { disableOpencode?: boolean; outlet?: ChannelOutlet } = {}): void {
+export function apply(ctx: Context, config: { outlet?: ChannelOutlet } = {}): void {
   const network = createChannelFetch({ outlet: config.outlet })
   ctx.effect(() => () => { void network.close() })
   // 本插件自带 Channel Pack 设置页，关闭 0.1.7 起由 Config schema 反渲染的自动表单
@@ -264,7 +218,7 @@ export function apply(ctx: Context, config: { disableOpencode?: boolean; outlet?
   // ⚠️ 2026-10-01 起各 provider 已**不再**声明为可配置 provider，故这批 namespace
   // 在模型设置页上已无消费者（详见该函数头的说明）。
   registerProviderSettings(
-    ctx, 'llm-lobsterai',
+    ctx, 'llm-workbuddy', 'llm-workbuddyai', 'llm-codearts', 'llm-lobsterai',
     'llm-qoder', 'llm-qodercn', 'llm-trae', 'llm-cline', 'llm-loomy', 'llm-raccoon',
     'llm-minimax', 'llm-zcode', 'llm-gemini',
   )
@@ -352,6 +306,207 @@ export function apply(ctx: Context, config: { disableOpencode?: boolean; outlet?
       'QUOTA_EXCEEDED',
     )
   }
+
+  // ===== CodeArts (华为云 CodeArts) 服务 =====
+  //
+  // 登录、状态与续期统一在 Channel Pack 设置页完成，不注册任何斜杠命令
+  // （与 buddy / workbuddy / lobsterai / qoder / trae 的既有做法一致）。
+  const service = new CodeArtsAuth(ctx)
+
+  // WorkBuddy 国际版改造后的遗留数据清理：旧账号存的是中国版凭据，其
+  // `token.domain` 指向 copilot.tencent.com，复用它们必然认证失败。登录后新建
+  // 的账号带正确域名，故只需启动时清一次（幂等）。
+  void pool.pruneAccountsWithForeignDomain(WORKBUDDY).then((removed) => {
+    if (removed.length > 0) {
+      ctx.logger.info(
+        `[channel-pack] 已清理 ${removed.length} 个 WorkBuddy 旧版（中国版）账号，请重新登录：${removed.join(', ')}`,
+      )
+    }
+  }).catch((error: unknown) => {
+    ctx.logger.warn(`[channel-pack] 清理 WorkBuddy 旧版账号失败：${String(error)}`)
+  })
+
+  const codearts = registerCodeArtsLlm(ctx, {
+    credentialRef: credentialRef(CODEARTS_CREDENTIAL_REF),
+    // CodeArts **只认账号池**，与其余 provider 一致。历史上额外的「单凭据模式」
+    // （`CODEARTS_ACCESS_TOKEN`）已随登录入口统一到设置页而移除。
+    resolveCredential: async () => {
+      const available = await pool.getAvailableAccount('codearts', '')
+      return available?.credential as CodeArtsCredential | undefined
+    },
+    // 续期按**账号池里的具体账号**走：`refreshAccountCredential` 读写的是
+    // `CODEARTS_ACCOUNT_XXX`，而旧的 `service.refresh()` 读写的是已废弃的
+    // 单凭据 ref —— 那会刷到另一个（不存在的）凭据上。
+    refresh: async () => {
+      const available = await pool.getAvailableAccount('codearts', '')
+      if (available) await service.refreshAccountCredential(available.entry.credentialRef, pool, available.entry.id)
+    },
+    fetchRemoteModels: () => service.refreshModels(pool),
+    accountPool: pool,
+  })
+
+  // ===== WorkBuddy（腾讯 CodeBuddy 系，国内站 + 国际版）服务 =====
+  //
+  // 两个产品共用同一套协议与实现（`buddy-*`），差异全部收敛在 `product.ts`；
+  // 各自一个 `BuddyAuth` 实例、一份余额缓存，账号与积分互不可见。
+  /**
+   * 按凭据 ref 解析 buddy 系凭据（国内站与国际版**共用这一个函数**）。
+   */
+  const resolveBuddyCredentialByRef = async (refName: string): Promise<BuddyCredential | undefined> => {
+    const resolved = await ctx.credentials.resolve(credentialRef(refName))
+    if (!resolved) return undefined
+    try {
+      return JSON.parse(resolved.value) as BuddyCredential
+    } catch {
+      return undefined
+    }
+  }
+
+  /**
+   * 两个 buddy 各自的**按到期分档选号器**（各自一份余额缓存，绝不串味）。
+   *
+   * 一个 buddy 账号常同时持有多种资源包（到期时间不同），先消耗临期积分
+   * 能减少浪费；判据与窗口见 `buddy-balance-rank.ts`。
+   */
+  const buddyBalanceSelector = new BuddyBalanceSelector({
+    product: CODEBUDDY,
+    resolveCredential: resolveBuddyCredentialByRef,
+  })
+  const workbuddyBalanceSelector = new BuddyBalanceSelector({
+    product: WORKBUDDY,
+    resolveCredential: resolveBuddyCredentialByRef,
+  })
+
+  /**
+   * buddy 系的选号编排：按「enabled + 模型未受限」筛候选 → 按余额分档选号 → 取凭据。
+   *
+   * `isFreeModel` 为真时跳过「锁定永久积分 + 临期积分」这道门：免费模型不扣
+   * 积分，却会被那道门拦下（用户报障「账户可用却提示没有可用账号」）。
+   */
+  const pickBuddyCredential = async (options: {
+    product: BuddyProduct
+    selector: BuddyBalanceSelector
+    displayName: string
+    modelId?: string
+    isFreeModel?: boolean
+  }): Promise<{ credential?: BuddyCredential; tried: Set<string> }> => {
+    const tried = new Set<string>()
+    const candidates = pool.listAccountsByProvider(options.product.id)
+      .filter(a => a.enabled)
+      .filter((a) => {
+        const key = options.modelId ?? ''
+        if (key.length === 0) return true
+        if (!a.modelRateLimits) return true
+        const resetAt = a.modelRateLimits[key]
+        return resetAt === undefined || resetAt === 0 || Date.now() >= resetAt
+      })
+      .map(a => ({ id: a.id, credentialRef: a.credentialRef }))
+    if (options.isFreeModel === true) {
+      for (const candidate of candidates) {
+        const credential = await resolveBuddyCredentialByRef(candidate.credentialRef)
+        if (credential !== undefined) return { credential, tried }
+        tried.add(candidate.id)
+      }
+    }
+    const allowPermanent = !pool.permanentLocked(options.product.id)
+    const picked = await pickBuddyAccount(options.selector, candidates, {
+      allowPermanent,
+      resolveCredential: resolveBuddyCredentialByRef,
+    })
+    if (picked.kind === 'account') {
+      return { credential: picked.credential, tried: new Set(picked.tried) }
+    }
+    for (const id of picked.tried) tried.add(id)
+    if (picked.kind === 'locked') {
+      const days = buddyExpiringWindowDays()
+      if (picked.reason?.kind === 'unknown') {
+        throw new Error(
+          `${options.displayName}：无法确认是否有可用账号。已锁定永久积分，而部分账号的余额查询失败`
+          + `（${picked.reason.errors.slice(0, 2).join('；')}）。这些账号**可能仍有**「${days} 天内到期」的积分 —— `
+          + '请重试，或在 Channel Pack 对应面板检查凭据是否失效。',
+        )
+      }
+      throw new Error(
+        `${options.displayName}：没有可用账号。已锁定永久积分，而所有账号的「${days} 天内到期」积分都已用尽。`
+        + `请在 Channel Pack 的 ${options.displayName} 面板解锁永久积分，或等待资源包到期后重新发放额度。`,
+      )
+    }
+    return { tried }
+  }
+
+  const buddy = new BuddyAuth(ctx)
+  const buddyAdapter = registerBuddyLlm(ctx, {
+    credentialRef: credentialRef(BUDDY_CREDENTIAL_REF),
+    resolveCredential: async (modelId?: string) => {
+      const picked = await pickBuddyCredential({
+        product: CODEBUDDY,
+        selector: buddyBalanceSelector,
+        displayName: 'CodeBuddy',
+        modelId,
+        // 免费模型跳过「锁定 + 临期积分」这道门（判据见 BuddyAdapter.isFreeModel）。
+        // `buddyAdapter` 在此处是自引用：闭包只在注册完成后才执行，故无 TDZ 问题。
+        isFreeModel: await buddyAdapter.isFreeModel(modelId),
+      })
+      if (picked.credential) return picked.credential
+      const available = await pool.getAvailableAccount(CODEBUDDY.id, modelId ?? '', picked.tried)
+      if (available) {
+        reportLedgerAccount(CODEBUDDY.id, available.entry.id)
+        return available.credential as BuddyCredential
+      }
+      throwIfAllAccountsRateLimited(CODEBUDDY, modelId)
+      const resolved = await ctx.credentials.resolve(credentialRef(BUDDY_CREDENTIAL_REF))
+      if (!resolved) return undefined
+      try {
+        return JSON.parse(resolved.value) as BuddyCredential
+      } catch {
+        return undefined
+      }
+    },
+    // 刷新**账号池里实际使用的那一个账号**，而不是默认单凭据 ref —— 后者在
+    // Channel Pack 登录路径下根本不存在，会把 401 报成「未配置凭据」并自锁。
+    refresh: createPoolRefresh(pool, 'workbuddy', buddy),
+    fetchRemoteModels: () => buddy.fetchModels(pool),
+    readImage: makeReadImage(ctx),
+    // 图片请求版本（缩放）桥接：issue !IKITT9。不可用时适配器自动回退原图。
+    readImageRequest: makeReadImageRequest(ctx),
+    accountPool: pool,
+    product: CODEBUDDY,
+  })
+  const workbuddy = new BuddyAuth(ctx, { product: WORKBUDDY })
+  const workbuddyAdapter = registerBuddyLlm(ctx, {
+    credentialRef: credentialRef(WORKBUDDY.defaultCredentialRef),
+    resolveCredential: async (modelId?: string) => {
+      const picked = await pickBuddyCredential({
+        product: WORKBUDDY,
+        selector: workbuddyBalanceSelector,
+        displayName: 'WorkBuddy',
+        modelId,
+        // 免费模型跳过「锁定 + 临期积分」这道门（同 buddy，见上）。
+        isFreeModel: await workbuddyAdapter.isFreeModel(modelId),
+      })
+      if (picked.credential) return picked.credential
+      const available = await pool.getAvailableAccount(WORKBUDDY.id, modelId ?? '', picked.tried)
+      if (available) {
+        reportLedgerAccount(WORKBUDDY.id, available.entry.id)
+        return available.credential as BuddyCredential
+      }
+      throwIfAllAccountsRateLimited(WORKBUDDY, modelId)
+      const resolved = await ctx.credentials.resolve(credentialRef(WORKBUDDY.defaultCredentialRef))
+      if (!resolved) return undefined
+      try {
+        return JSON.parse(resolved.value) as BuddyCredential
+      } catch {
+        return undefined
+      }
+    },
+    // 同上：必须刷池内账号（固定 `WORKBUDDYAI_ACCESS_TOKEN` 从未被写入过）。
+    refresh: createPoolRefresh(pool, 'workbuddyai', workbuddy),
+    fetchRemoteModels: () => workbuddy.fetchModels(pool),
+    readImage: makeReadImage(ctx),
+    readImageRequest: makeReadImageRequest(ctx),
+    accountPool: pool,
+    product: WORKBUDDY,
+  })
 
   // ===== LobsterAI (有道龙虾) 服务 =====
 
@@ -1406,6 +1561,11 @@ const zcodeAdapter = registerZcodeLlm(ctx, {
    * 「凭据一直刷不动」在日志里完全无痕（issue !IKIRTT 的可观测性条目）。
    */
   const refreshTargets: ReadonlyArray<readonly [string, (pool: AccountPool) => Promise<void>]> = [
+    ['codearts', (p) => service.refreshAll(p)],
+    // ⚠️ `buddy` / `workbuddy` 是两个实例、同一个类；漏掉任何一个，该产品的
+    // 凭据到期后都不会自动续期（用户表现为「每隔几小时就要重新登录」）。
+    ['workbuddy', (p) => buddy.refreshAll(p)],
+    ['workbuddyai', (p) => workbuddy.refreshAll(p)],
     ['lobsterai', (p) => lobsterai.refreshAll(p)],
     ['qoder', (p) => qoder.refreshAll(p)],
     ['qodercn', (p) => qoderCn.refreshAll(p)],
@@ -1471,6 +1631,9 @@ const zcodeAdapter = registerZcodeLlm(ctx, {
     refreshTimer.unref?.()
     ctx.effect(() => () => {
       clearInterval(refreshTimer)
+      service.stop()
+      buddy.stop()
+      workbuddy.stop()
       lobsterai.stop()
       qoder.stop()
       qoderCn.stop()
@@ -1494,6 +1657,9 @@ const zcodeAdapter = registerZcodeLlm(ctx, {
 
   // 保留旧的 stop scheduler（兼容旧命令）
   ctx.effect(() => () => {
+    service.stop()
+    buddy.stop()
+    workbuddy.stop()
     lobsterai.stop()
     qoder.stop()
     qoderCn.stop()
@@ -1505,142 +1671,10 @@ const zcodeAdapter = registerZcodeLlm(ctx, {
     zcodeAdapter.stop()
   }, 'channel-pack.scheduler (legacy)')
 
-  // ===== OpenCode Zen（账号槽 + 匿名槽平权混合池）=====
-  //
-  // 形态与前面所有 provider 相同：进程内 LlmAdapter 直发远端，无子进程、无端口。
-  // 两处独有语义：
-  // 1. **身份 = 槽**：账号槽（手动粘贴的 `sk-` key，可各配代理）+ 匿名槽
-  //    （凭证就是字面量 `public`，永远本机出口）。免费模型下全槽**平权**轮换，
-  //    收费模型只走账号槽（匿名凭证只被服务端认作免费通道）。
-  // 2. **每账号可配代理**：NAT 后的多台 PC 共享一个出口 IP，而 Zen 的匿名通道
-  //    按出口 IP 限流 ⇒ 要真正分开只能给各账号各配一条出口（`opencode-proxy.ts`）。
-  //
-  // ⚠️ 指纹派生的**唯一作用是防关联**（opencode 协议层没有机器指纹），
-  // 不参与配额计算 —— 换配额桶只能靠换 key 或换代理。
-  // ⚠️ 版本探测**不能**在 apply 里 await（apply 是同步函数）：那会让插件启动
-  // 阻塞最多 2 秒。改为**懒加载**：首个请求要发时才探测并缓存，探测失败直接
-  // 用 `OPENCODE.defaultUserAgent`（UA 只是伪装维度，服务端未校验真实性）。
-  // OFM 已有独立的匿名免费车道；关闭重复账号接入时不改写历史池或凭据。
-  let opencodeAdapter: ReturnType<typeof registerOpencodeLlm> | undefined
-  if (config.disableOpencode !== true) {
-    const opencodeUA = lazyOpencodeUserAgent()
-    opencodeAdapter = registerOpencodeLlm(ctx, {
-      identitySlots: async (model?: string) => listIdentitySlots(
-        await Promise.all(pool.listAccountsByProvider(OPENCODE.id).filter(entry =>
-          model === undefined || !((entry.modelRateLimits?.[model] ?? 0) > Date.now()),
-        ).map(async (entry) => {
-          const resolved = await ctx.credentials
-            .resolve(credentialRef(entry.credentialRef))
-            .catch(() => undefined)
-          let parsed: { api_key?: string } = {}
-          if (resolved !== undefined) {
-            try {
-              parsed = JSON.parse(resolved.value) as typeof parsed
-            } catch {
-              // 凭据损坏：回退到匿名凭证，让用户看到「凭据未配置」而不是整条崩掉
-            }
-          }
-          const apiKey = parsed.api_key ?? OPENCODE.anonymousKey
-          // ⚠️⚠️ **指纹代次必须以账号池为权威重算**（本任务最容易漏的一步）：
-          // 「指纹」按钮只把 generation 写进账号条目
-          // （`updateOpencodeFingerprintGeneration`），凭据里的 `fingerprint`
-          // 仍是添加账号时的旧值。若直接透传凭据里的 fingerprint，代次涨了而
-          // project id **纹丝不动** —— 用户点了「指纹」却什么都没换，且**不报错**，
-          // 是最难排查的一类静默失效。
-          const generation = Math.max(
-            pool.opencodeFingerprintGenerationFor(entry.id),
-            0,
-          )
-          // ⚠️ **identity 选择**：匿名槽的 api_key 全是 `public`，用它派生会让
-          // N 条匿名通道拿到**同一个指纹**（彼此无法区分）。故匿名槽改用
-          // **条目 id** 作 identity —— 这正是「多个匿名账号各有独立指纹」的实现点。
-          const identity = apiKey === OPENCODE.anonymousKey ? entry.id : apiKey
-          const snapshot: PoolEntrySnapshot = {
-            id: entry.id,
-            enabled: entry.enabled,
-            apiKey,
-            proxy: pool.opencodeProxyFor(entry.id),
-            fingerprint: { projectId: deriveProjectId(identity, generation), generation },
-          }
-          return snapshot
-        })),
-        // 取值一次即可：`listIdentitySlots` 要的是字符串，不是惰性函数。
-        // 首次调用时可能还是产品默认值（探测在后台跑），后续请求才用真机版本 ——
-        // 宁可前几次 UA 用兜底值，也不让插件启动阻塞在 2 秒的子进程上。
-        opencodeUA(),
-      ),
-      // ⚠️⚠️ **必须有超时**（真机事故 2026-10-02）：桌面版到 opencode.ai 的
-      // fetch 可能**永不 settle**（与同源的 remote.session 故障都是宿主网络问题）。
-      // 没有超时 → `loadOpencodeCatalog` 的 try/catch 永远走不到 →
-      // `listModels` 永不返回 → **模型列表与徽标同时空白**（用户报障）。
-      // 有超时则超时后回退兜底表，UI 立刻可用（只是暂时看不到付费模型）。
-      fetchRemoteCatalog: (slot, signal) => fetch(`${OPENCODE.baseUrl}${OPENCODE.modelsPath}`, {
-        headers: { authorization: `Bearer ${slot.apiKey}` },
-        // 组合两个信号：调用方给的（取消）+ 自己的超时（防挂死）。
-        signal: signal === undefined
-          ? AbortSignal.timeout(OPENCODE_CATALOG_TIMEOUT_MS)
-          : AbortSignal.any([signal, AbortSignal.timeout(OPENCODE_CATALOG_TIMEOUT_MS)]),
-      }),
-      disabledModels: () => pool.disabledModelsFor(OPENCODE.id),
-      markLimited: async (slotId, modelId, resetAtMs) => {
-        // 匿名条目同样落盘：它是池里的一条普通条目，限额标记在面板可见、
-        // 可用「重测/清除」恢复（早期把匿名槽当进程内状态，重启即丢）。
-        await pool.updateModelRateLimit(slotId, modelId, resetAtMs)
-      },
-      warn: (message) => ctx.logger.warn(`[channel-pack] ${message}`),
-      // ⚠️ 图片字节桥接：Zen 有多个免费模型实测支持图片输入（big-pickle /
-      // space-bunny-free / mimo-v2.6 / mimo-v2.5，2026-10-02 真机验证），
-      // 模态由 `opencode-capability.ts` 按远端 models.dev 播报。
-      // ⚠️ 不接 `readImageRequest`（缩放桥接）：Zen 免费通道对图片体积的
-      // 限制**未实测**，不凭猜测加一层压缩（Qoder/Raccoon 是实测撞到体积
-      // 限制才接的）。先发原图，撞到限制再按实测加。
-      readImage: makeReadImage(ctx),
-    })
-    // 保证至少有一条匿名通道（零账号也能用免费模型）。
-    //
-    // ⚠️ **不 await**：`apply()` 是同步的（不能 await），而这里是异步 IO。
-    // 走 fire-and-forget —— 它只是「补一条默认条目」，失败最坏结果是用户
-    // 手动点「+ 添加匿名通道」，而 `listIdentitySlots` 每次请求都实时读池，
-    // 补完立即生效，不需要等它。
-    void ensureDefaultAnonymousSlot(
-      (entry) => pool.addAccount(entry),
-      (refName, value) => ctx.credentials.set(credentialRef(refName), value),
-      () => pool.listAccountsByProvider(OPENCODE.id),
-      // ⚠️ 判据是「池里有没有匿名条目」而不是「有没有账号」：用户若主动
-      // 删光了匿名通道，那是明确选择，不该每次启动又塞回来（删除会像失灵）。
-      () => pool.listAccountsByProvider(OPENCODE.id).some((e) => e.id.startsWith(`${OPENCODE.id}-anon-`)),
-    ).then((id) => {
-      if (id !== '') ctx.logger.info(`[channel-pack] 已为 OpenCode 创建默认匿名通道：${id}`)
-    }).catch((error: unknown) => {
-      ctx.logger.warn(`[channel-pack] 创建默认 OpenCode 匿名通道失败：${String(error)}`)
-    })
-
-    // 预热模型能力表（models.dev）。
-    //
-    // ⚠️⚠️ **两条硬约定**（真机事故 2026-10-02）：
-    // 1. 渲染路径上**只读同步缓存**，永不 await 网络 —— 我最初在 `listModels`
-    //    里 await 这个拉取，而它 5 MB / 慢则 1.4s、宿主网络异常时**永不返回**，
-    //    于是模型选择器一直空白（用户报障「一直卡着」）。
-    // 2. 拉取完成要**广播目录变更**：能力表是能力判定的来源，DSH 已经用
-    //    「纯文本」渲染过一帧，不广播它不会重算（免费模型会一直显示不支持图片）。
-    //
-    // 首次运行磁盘没缓存时，本次刷新可能晚于首帧几十秒；那段时间能力按纯文本
-    // 保守处理（见 opencode-capability.ts 的模块头）。
-    primeOpencodeCapabilities()
-    refreshOpencodeCapabilities(() => {
-      try {
-        ctx.emit('llm/adapters-updated')
-      } catch (error) {
-        ctx.logger.warn(`[channel-pack] 广播 OpenCode 能力更新失败：${String(error)}`)
-      }
-    })
-    // ⚠️ 这里**不再**调 `registerOpencodeRpc`：opencode 的端点已并入
-    // `registerChannelPackRpc` 内部的 handleMethod（见 `opencode-rpc.ts` 模块头）。
-    // 代理 dispatcher 是常驻连接池：插件卸载必须回收，否则进程退出会挂住。
-    // ⚠️ 用仓库既有的 `ctx.effect(() => () => …)` 回收模式；cordis 的 Events
-    // 里**没有** `dispose` 事件（`ctx.on('dispose', …)` 直接类型报错）。
-    ctx.effect(() => () => { void closeAllProxyDispatchers() })
-  }
+  // 代理 dispatcher 是常驻连接池：插件卸载必须回收，否则进程退出会挂住。
+  // ⚠️ 用仓库既有的 `ctx.effect(() => () => …)` 回收模式；cordis 的 Events
+  // 里**没有** `dispose` 事件（`ctx.on('dispose', …)` 直接类型报错）。
+  ctx.effect(() => () => { void closeAllProxyDispatchers() })
 
   // ===== Channel Pack RPC 注册 =====
   // provider → 适配器实例：Channel Pack「显示列表」需要 `listAllModels()`（不受用户
@@ -1669,6 +1703,9 @@ const zcodeAdapter = registerZcodeLlm(ctx, {
   const modelAdapters: Record<string, { listAllModels(): readonly { id: string; name: string }[] }> = {
 
     // 服务实例 `service` 不同名，故这里可以简写）。
+    codearts: pruned('codearts', codearts),
+    workbuddy: pruned(CODEBUDDY.id, buddyAdapter),
+    workbuddyai: pruned(WORKBUDDY.id, workbuddyAdapter),
     lobsterai: pruned(LOBSTERAI.id, lobsteraiAdapter),
     qoder: pruned(QODER.id, qoderAdapter),
     qodercn: pruned(QODER_CN.id, qoderCnAdapter),
@@ -1679,7 +1716,6 @@ const zcodeAdapter = registerZcodeLlm(ctx, {
     minimax: pruned(MINIMAX.id, minimaxAdapter),
     gemini: pruned(GEMINI.id, geminiAdapter),
     zcode: pruned(ZCODE.id, zcodeAdapter),
-    ...(opencodeAdapter === undefined ? {} : { opencode: pruned(OPENCODE.id, opencodeAdapter) }),
   }
 
   // 插件卸载前把签名缓存落盘：`stream()` 每次结束都 flush，但用户可能
@@ -1687,7 +1723,7 @@ const zcodeAdapter = registerZcodeLlm(ctx, {
   // 丢的却是「下一轮工具调用能不能带上签名」。
   ctx.effect(() => () => { void geminiSigStore.flush().catch(() => {}) })
 
-  registerChannelPackRpc(ctx, pool, lobsterai, qoder, qoderCn, trae, cline, loomy, raccoon, minimax, zcode, gemini, modelAdapters, {
+  registerChannelPackRpc(ctx, pool, lobsterai, qoder, qoderCn, trae, cline, loomy, raccoon, minimax, zcode, gemini, service, buddy, workbuddy, modelAdapters, {
     ...config,
     // ⚠️ 配额等附属查询必须复用同一出口；省略会让 gemini-credits 回落到裸 fetch。
     fetcher: network.fetch,

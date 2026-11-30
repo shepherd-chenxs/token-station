@@ -25,7 +25,7 @@
 import assert from 'node:assert/strict'
 import http from 'node:http'
 import process from 'node:process'
-import { chatFrames } from './lib/fake-kernel.mjs'
+import { chatFrames, stubExtensionRuntime } from './lib/fake-kernel.mjs'
 
 let activeCase
 const TASK = 'COMBO_TASK_SENTINEL: answer the original question'
@@ -61,10 +61,9 @@ const server = http.createServer((req, res) => {
 })
 await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
 server.unref()
-process.env.OUR_FREE_MODEL_BASE = `http://127.0.0.1:${server.address().port}`
+const extensionRuntime = stubExtensionRuntime(`http://127.0.0.1:${server.address().port}`)
 
 const { FreeModelAdapter, ROUTE_MAIN } = await import('../src/adapter.js')
-const { buildCatalog } = await import('../src/catalog.js')
 const { buildComboCatalog, normalizeCombos, comboId, comboChain } = await import('../src/combos.js')
 
 const MODELS = ['deepseek-v4-flash-free', 'mimo-v2.5-free', 'mimo-v2.6-flash-free']
@@ -74,8 +73,11 @@ const COMBOS = normalizeCombos([
   { name: 'failover', models: ['deepseek-v4-flash-free', 'mimo-v2.5-free'], strategy: 'fallback', stickyLimit: 1 },
   { name: CHINESE_NAME, models: ['deepseek-v4-flash-free', 'mimo-v2.5-free'] },
 ])
-const FREE_CATALOG = buildCatalog(MODELS)
-const CATALOG = [...FREE_CATALOG, ...buildComboCatalog(COMBOS, FREE_CATALOG)]
+const CANDIDATE_CATALOG = MODELS.map(id => ({
+  id, name: id, channel: 'extension', extensionId: 'combo-fixture', modelId: id, wire: 'chat',
+  vision: false, reasoning: true, contextWindow: 128000, maxOutput: 32768,
+}))
+const CATALOG = [...CANDIDATE_CATALOG, ...buildComboCatalog(COMBOS, CANDIDATE_CATALOG)]
 
 let failures = 0
 const check = async (name, fn) => {
@@ -95,6 +97,7 @@ function setup(answers, model = COMBO_ID) {
       settings: { enabled: true, defaultMaxTokens: 32768, streamRecovery: false },
       attributionUserAgent: 'offline-combo-advance-test',
     }),
+    extensionRuntime,
     recordUsage: () => {},
     recordTurn: row => turns.push(row),
     warn: () => {},
@@ -146,7 +149,7 @@ await check('non-Latin chain names survive normalization and a JSON settings rou
 
 await check('mixed-lane chains retain composite member ids and advertise the capability intersection (#372)', () => {
   const members = [
-    { id: 'free-model', channel: 'free', vision: true, contextWindow: 131072, maxOutput: 16384 },
+    { id: 'ext:fixture/free-model', channel: 'extension', vision: true, contextWindow: 131072, maxOutput: 16384 },
     { id: 'open_router/google/gemma:free', channel: 'aggregate', vision: false, contextWindow: 1000000, maxOutput: 32768 },
   ]
   const normalized = normalizeCombos([{ name: CHINESE_NAME, models: members.map(row => row.id) }])
@@ -240,8 +243,6 @@ for (const [status, type, message, attempts] of [
   [400, '', 'bad request', 2],
   [400, '', 'maximum context length exceeded', 2],
   [403, 'RegionError', 'not available in your country', 2],
-  [403, 'AuthorizationRequired', 'login required', 1],
-  [403, 'FreeTierError', 'free tier can only be used from within OpenCode', 1],
 ]) await check(`chain refusal: ${type || message}`, async () => {
   const run = await drive([
     { status, body: JSON.stringify({ error: { type, message } }) },

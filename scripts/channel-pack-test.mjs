@@ -73,7 +73,7 @@ const dispose = []
 const routes = []
 const adapters = new Map()
 const writes = []
-const creds = new Map([['OPENCODE_ACCOUNT_EXISTING', { value: '{"api_key":"test-existing-key"}' }]])
+const creds = new Map()
 const services = {
   profileContext: { home: scratch },
   credentials: {
@@ -106,10 +106,7 @@ const unsupportedCredentials = unsupportedAccounts.map(entry => [entry.credentia
 }) }])
 for (const [ref, value] of unsupportedCredentials) creds.set(ref, value)
 const state = {
-  accounts: [{
-    id: 'opencode-existing', provider: 'opencode', nickname: 'Existing',
-    credentialRef: 'OPENCODE_ACCOUNT_EXISTING', enabled: true, refreshable: false, createdAt: 1,
-  }, ...unsupportedAccounts],
+  accounts: [...unsupportedAccounts],
   disabledModels: {},
 }
 fs.mkdirSync(path.join(scratch, 'channel-pack'))
@@ -117,15 +114,13 @@ fs.writeFileSync(path.join(scratch, 'channel-pack/state.json'), JSON.stringify(s
 try {
   const pack = await import('../vendor/channel-pack/pack.js')
   const { apply } = pack
-  apply(ctx, { disableOpencode: true, outlet })
+  apply(ctx, { outlet })
   await new Promise(resolve => setImmediate(resolve))
-  assert.equal(adapters.has('opencode'), false, 'disabled account provider is not registered')
-  assert.equal(adapters.size, 10, 'all other account providers remain registered')
+  assert.equal(adapters.size, 13, 'all account providers remain registered')
   verifyChannelImagePricing(adapters)
-  console.log('ok  十渠道同步图片计价：缺失及默认方法兜底，厂商计价优先，重复图片与已卸载图片正确计数')
+  console.log('ok  十三渠道同步图片计价：缺失及默认方法兜底，厂商计价优先，重复图片与已卸载图片正确计数')
   assert.equal(writes.length, 0, 'mount neither creates nor deletes credentials')
-  assert.equal(fetched.some(url => url.includes('opencode') || url.includes('models.dev')), false, 'no OpenCode capability/catalog warmup')
-  assert.deepEqual(ctx.accountPool.listAccountsByProvider('opencode'), state.accounts.filter(entry => entry.provider === 'opencode'), 'historical account data survives')
+  assert.equal(fetched.some(url => url.includes('models.dev')), false, 'no capability/catalog warmup')
 
   const route = routes.find(row => row.path === '/api/channel-pack')
   assert.ok(route, 'real RPC route is registered')
@@ -137,16 +132,6 @@ try {
     }))
     return (await response.json()).result
   }
-  for (const [method, payload] of [
-    ['opencode.addAccount', { apiKey: 'test-key' }],
-    ['opencode.addAnonymous', {}],
-    ['account.create', { provider: 'opencode' }],
-  ]) {
-    const result = await call(method, payload)
-    assert.equal(result.ok, false, `${method} fails closed`)
-    assert.equal(result.error.code, 'provider-disabled')
-  }
-  assert.equal((await call('account.list', { provider: 'opencode' })).value.accounts.length, 1)
   assert.equal(writes.length, 0, 'rejected RPCs leave credentials untouched')
   const beforeUnsupportedFetch = fetched.length
   for (const entry of unsupportedAccounts) {
@@ -189,7 +174,7 @@ try {
   ctx.loomyAuth.claimDailyQuota = savedClaim
   await ctx.accountPool.removeAccount('automatic-loomy')
   creds.delete('AUTO_LOOMY_FIXTURE')
-  console.log(`ok  generated pack: 10 providers, no OpenCode registration/warmup, historical data retained, account RPCs refused`)
+  console.log(`ok  generated pack: 13 providers, no catalog warmup, historical data retained, account RPCs refused`)
   await verifyChannelCreditsRpc({ ctx, call, creds, adapters, outletState })
   console.log('ok  实际渠道 RPC：七渠道仅账号池凭据即可查余额，ZCode 账号池回退及缺凭据反馈')
 
@@ -269,43 +254,12 @@ try {
   }
   visit(tree)
   assert.equal(cards.length, 13)
-  for (const provider of ['opencode', 'unsupported-alpha', 'unsupported-beta']) assert.equal(cards.includes(provider), false)
+  for (const provider of ['unsupported-alpha', 'unsupported-beta']) assert.equal(cards.includes(provider), false)
   assert.ok([...adapters.keys()].every(provider => cards.includes(provider)), 'UI covers every mounted account provider')
-  console.log('ok  actual channel page: 13 account cards, OpenCode and unsupported providers removed')
+  console.log('ok  actual channel page: 13 account cards, unsupported providers removed')
 
   console.log('ok  共享渠道余额：十渠道能力、失败原因、重试、签到反馈和请求交错')
   console.log('ok  共享渠道卡片：批量开关、单次请求、重复点击保护和失败恢复')
-
-  // The retained OFM anonymous lane still enumerates and streams without any
-  // account, independently of the disabled vendored OpenCode provider.
-  if (!process.argv.includes('--channels-only')) {
-  globalThis.fetch = savedFetch
-  const { stubUpstream, chatFrames } = await import('./lib/fake-kernel.mjs')
-  const stub = await stubUpstream({ listing: ['mimo-v2.6-flash-free'], answer: () => ({ body: chatFrames('anonymous-ok') }) })
-  try {
-    process.env.OUR_FREE_MODEL_BASE = stub.base
-    const { FreeModelAdapter, ROUTE_MAIN } = await import('../src/adapter.js')
-    const { buildCatalog } = await import('../src/catalog.js')
-    const model = buildCatalog(['mimo-v2.6-flash-free'])[0]
-    const adapter = new FreeModelAdapter({
-      state: () => ({
-        catalog: [model], membership: { [ROUTE_MAIN]: [model.id] },
-        settings: { enabled: true }, attributionUserAgent: 'test/1.0',
-      }),
-      recordUsage() {}, warn() {},
-    })
-    assert.ok((await adapter.listModels(ROUTE_MAIN)).some(row => row.id === model.id))
-    const chunks = []
-    for await (const chunk of adapter.stream({
-      provider: ROUTE_MAIN, model: model.id,
-      messages: [{ role: 'user', content: [{ type: 'text', text: 'hi' }] }],
-    })) chunks.push(chunk)
-    assert.ok(JSON.stringify(chunks).includes('anonymous-ok'), 'anonymous response is delivered')
-    console.log('ok  retained OFM anonymous lane: model listing and streaming with no account')
-  } finally {
-    await stub.close()
-  }
-  }
 } finally {
   for (const cleanup of dispose.reverse()) await cleanup()
   globalThis.fetch = savedFetch
