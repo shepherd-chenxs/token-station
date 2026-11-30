@@ -88,9 +88,11 @@ const SEARCH_TEXT = new Map(OFFERED_PROVIDERS.map(provider => [provider.id, [
 /** Accept either a record or an id and return the record, or null when unknown. */
 function resolve(provider) {
   if (typeof provider === 'string') return BY_ID.get(provider.trim()) ?? null
-  if (provider !== null && typeof provider === 'object' && typeof provider.id === 'string') {
-    return BY_ID.get(provider.id) ?? null
-  }
+  // A caller-built record passes as an object — e.g. the user-defined provider
+  // the aggregate lane synthesizes from its settings entry. It only needs the
+  // identity fields the endpoint/header helpers read (id, format, baseUrl…).
+  if (provider !== null && typeof provider === 'object'
+    && typeof provider.id === 'string' && typeof provider.format === 'string') return provider
   return null
 }
 

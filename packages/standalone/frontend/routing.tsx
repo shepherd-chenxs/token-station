@@ -305,7 +305,7 @@ function RoutingEditorPage({ combo, data, onBack, onSaved }: {
         </div>
         <div className="rt-edit-actions">
           <Button variant="outline" disabled={saving} onClick={requestLeave}><ArrowLeft size={15} aria-hidden="true" />返回</Button>
-          <Button type="submit" busy={saving} disabled={saving || !canSave}><Save size={15} />{combo ? '保存' : '创建路由组'}</Button>
+          <Button type="submit" busy={saving} disabled={saving || !canSave}><Save size={15} />保存</Button>
         </div>
       </header>
 

@@ -502,6 +502,48 @@ try {
       globalThis.setTimeout = nativeTimeout
     }
   })
+  await check('供应商改为用户自建：自定义条目可创建、测试、校验拒绝与移除', async () => {
+    // /providers/* 是特权路由：必须用管理键建立特权会话（forward-key 会话会拿到 403）
+    const managementKey = JSON.parse(fs.readFileSync(service.keyFile, 'utf8')).managementKey
+    cookie = await login({ key: managementKey })
+    // 创建：不携带 providerId，服务端按名称生成 custom- 前缀的 ID
+    const created = await request('/api/management/providers/save', { body: {
+      custom: true, name: '我的中转站', format: 'openai-chat', apiKey: 'k-relay', baseUrl: `${base}/upstream`, models: ['relay-chat'],
+    } })
+    assert.equal(created.status, 200)
+    const customId = (await created.json()).providerId
+    assert.match(customId, /^custom-[a-z0-9][a-z0-9-]{0,63}$/)
+    // 目录：自定义行追加在 registry 末尾，configured 只含脱敏字段
+    const directory = await (await request('/api/management/providers')).json()
+    const row = directory.registry.find(entry => entry.id === customId)
+    assert.ok(row, '自定义条目应出现在供应商目录')
+    assert.equal(row.name, '我的中转站')
+    assert.equal(row.format, 'openai-chat')
+    assert.equal(row.category, '自定义')
+    assert.equal(row.authKind, 'apiKey')
+    assert.equal(directory.configured[customId].hasKey, true)
+    assert.equal(directory.configured[customId].apiKey, undefined)
+    // 连接测试：上游 GET 按开放兼容格式返回模型清单
+    const tested = await request('/api/management/providers/test', { body: { providerId: customId } })
+    assert.equal(tested.status, 200)
+    const testBody = await tested.json()
+    assert.equal(testBody.ok, true)
+    assert.equal(testBody.modelCount, 1)
+    // 校验拒绝：未知 id、缺名称、坏协议、缺地址
+    assert.equal((await request('/api/management/providers/save', { body: { providerId: 'not-a-provider', apiKey: 'k' } })).status, 400)
+    assert.equal((await request('/api/management/providers/save', { body: { custom: true, name: '', format: 'openai-chat', baseUrl: `${base}/upstream` } })).status, 400)
+    assert.equal((await request('/api/management/providers/save', { body: { custom: true, name: '坏协议', format: 'graphql', baseUrl: `${base}/upstream` } })).status, 400)
+    assert.equal((await request('/api/management/providers/save', { body: { custom: true, name: '无地址', format: 'openai-chat' } })).status, 400)
+    // 启停切换的轻量 patch 不得丢掉身份字段
+    assert.equal((await request('/api/management/providers/save', { body: { providerId: customId, enabled: false } })).status, 200)
+    const afterToggle = await (await request('/api/management/providers')).json()
+    assert.equal(afterToggle.registry.find(entry => entry.id === customId)?.name, '我的中转站')
+    // 移除后目录与配置同时消失
+    assert.equal((await request('/api/management/providers/remove', { body: { providerId: customId } })).status, 200)
+    const after = await (await request('/api/management/providers')).json()
+    assert.equal(after.registry.some(entry => entry.id === customId), false)
+    assert.equal(after.configured[customId], undefined)
+  })
 } finally {
   await service?.close()
   upstream.closeAllConnections()

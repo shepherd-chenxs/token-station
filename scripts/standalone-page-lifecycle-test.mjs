@@ -37,6 +37,12 @@ const context = {
   // from the core sidebar. The sidebar/type agreement itself is pinned by
   // `standalone-nav-test.mjs`.
   navigationPages: ['overview', 'agents', 'models', 'usage', 'providers', 'channels', 'routing', 'connection', 'settings', 'updates'],
+  // 页面舞台按顶级作用域换键、渠道分节由二级页 id 推导 —— 二者的真实实现
+  // 属于 shell.tsx，这里给桩即可（本套件只验证 App 自身的生命周期行为）。
+  pageScope: page => page,
+  channelSectionOf: () => 'accounts',
+  // App 切到登录页时会清浮层提示；本套件按名称引用 App 切片里的自由变量。
+  clearToasts: () => {}, showError: () => {}, showSuccess: () => {},
   API: '/api/management',
   messageOf: error => error.message, AbortSignal, URLSearchParams, location: { hash: '' }, history: {},
   window: { scrollTo() {}, addEventListener() {}, removeEventListener() {}, setInterval() { return 1 }, clearInterval() {} },

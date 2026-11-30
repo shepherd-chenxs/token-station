@@ -192,6 +192,46 @@ function stringList(value) {
 }
 
 /**
+ * A user-defined provider ("custom") synthesized into the registry record's
+ * shape, entirely from its own settings entry — the registry itself never
+ * knows about these. Valid only when the entry declares `custom`, a name and
+ * one of the three wire formats; anything else stays null, so a half-written
+ * entry can never reach the catalog or the gateway.
+ */
+function customProviderRecord(id, setting) {
+  if (!isRecord(setting) || setting.custom !== true) return null
+  if (text(setting.name) === '') return null
+  const format = text(setting.format)
+  if (WIRE_BY_FORMAT[format] === undefined) return null
+  const baseUrl = text(setting.baseUrl).replace(/\/+$/, '')
+  // OpenAI-style gateways expose their listing on the base itself; Anthropic
+  // wires have no conventional listing path here, so the roster stays manual.
+  const modelsUrl = format === 'anthropic-messages' || baseUrl === '' ? '' : `${baseUrl}/models`
+  return {
+    id,
+    name: text(setting.name),
+    category: 'custom',
+    format,
+    auth: { kind: 'apiKey', env: '', url: '' },
+    baseUrl: text(setting.baseUrl),
+    modelsUrl,
+    models: Array.isArray(setting.models) ? setting.models.map(modelId => ({ id: modelId })) : [],
+    notes: '',
+  }
+}
+
+/**
+ * The registry record for an aggregate provider id, falling back to the
+ * user-defined provider stored in `config.providers[id]`. Every place that
+ * turns an id into a working provider (catalog build, request resolution,
+ * key test and model discovery) resolves through here, so a custom provider
+ * behaves exactly like a preset one once saved.
+ */
+function providerRecord(config, id) {
+  return getProvider(id) ?? customProviderRecord(id, config?.providers?.[id])
+}
+
+/**
  * One catalog row. Capacities come from the registry's model row where it has
  * them and fall back to the plugin's own defaults where it does not (most rows
  * carry no context window, and none carries an output ceiling — the registry
@@ -202,7 +242,10 @@ function entryOf(provider, modelId, source) {
   const contextWindow = number(row?.contextWindow) ?? DEFAULT_CONTEXT_WINDOW
   const label = text(row?.name) !== '' ? text(row.name) : displayModelName(modelId)
   return {
-    id: providerModelId(provider.id, modelId),
+    // Registry ids compose via providerModelId; custom ids are not in the
+    // registry's id table, so compose directly — the row is aggregate-lane
+    // by construction and the pair came from this very provider.
+    id: providerModelId(provider.id, modelId) ?? `${provider.id}/${modelId}`,
     name: `${provider.name} ${label}`,
     channel: AGGREGATE_CHANNEL,
     providerId: provider.id,
@@ -239,7 +282,7 @@ export function buildAggregateCatalog(config) {
   const entries = []
   for (const [key, setting] of Object.entries(providers)) {
     if (!isRecord(setting) || setting.enabled !== true) continue
-    const provider = getProvider(key)
+    const provider = providerRecord(config, key)
     if (provider === null) continue
     if (!authUsable(provider, setting)) continue
     // A row whose endpoint cannot be composed is a picker entry that can never
@@ -271,7 +314,7 @@ export function isAggregateEntry(entry) {
  */
 export function resolveProvider(config, providerId) {
   const id = text(providerId)
-  const provider = id === '' ? null : getProvider(id)
+  const provider = id === '' ? null : providerRecord(config, id)
   if (provider === null) {
     throw new UpstreamError(`the aggregate lane has no provider "${id === '' ? String(providerId ?? '') : id}"`, CODE.client)
   }
@@ -284,7 +327,8 @@ export function resolveProvider(config, providerId) {
   }
   const apiKey = text(setting?.apiKey)
   if (provider.auth.kind === 'apiKey' && apiKey === '') {
-    throw new UpstreamError(`"${provider.name}" needs an API key: paste one in the aggregate settings (the provider issues them at ${provider.auth.url})`, CODE.credential)
+    const issuer = provider.auth.url === '' ? '' : ` (the provider issues them at ${provider.auth.url})`
+    throw new UpstreamError(`"${provider.name}" needs an API key: paste one in the aggregate settings${issuer}`, CODE.credential)
   }
   const baseUrl = effectiveBaseUrl(provider, setting)
   if (baseUrl === '') {

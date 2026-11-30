@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Network, Search, ShieldCheck } from 'lucide-react'
+import type { ReactNode } from 'react'
+import { Search } from 'lucide-react'
 import { providers } from 'ofm-provider-list'
 import { shared } from 'ofm-shared-client'
-import { showError } from './feedback'
+import { showError, showSuccess } from './feedback'
+import { ConfirmDialog } from './confirm-dialog'
 import type { Summary } from '../types'
 
 interface Status { closed?: boolean; accounts?: { total: number; enabled: number }; models?: { total: number; disabled: number } }
@@ -24,6 +26,14 @@ export function ChannelBrowser({ rpc, summary }: { rpc: Rpc; summary: Summary & 
   const [auto, setAuto] = useState<{ enabled: boolean; running?: boolean; ranToday?: boolean }>()
   const [busy, setBusy] = useState(false)
   const [query, setQuery] = useState('')
+  const [credit, setCredit] = useState('')
+  const [headActions, setHeadActions] = useState<ReactNode>(null)
+  const [backupBusy, setBackupBusy] = useState(false)
+  const [pendingImport, setPendingImport] = useState<File | null>(null)
+  const backupFile = useRef<HTMLInputElement>(null)
+  const onCredit = useCallback((value: string) => setCredit(value), [])
+  const onHeadActions = useCallback((node: ReactNode) => setHeadActions(node), [])
+  useEffect(() => { setCredit(''); setHeadActions(null) }, [selected])
   const mounted = useRef(false)
   const sequence = useRef(0)
   const detailHeading = useRef<HTMLHeadingElement>(null)
@@ -66,10 +76,48 @@ export function ChannelBrowser({ rpc, summary }: { rpc: Rpc; summary: Summary & 
 
   const onError = useCallback((_provider: unknown, failure: Error) => { if (mounted.current) showError('渠道操作失败', failure.message) }, [])
 
-  const connected = providers.filter(provider => statuses?.[provider.id]?.accounts?.enabled && !statuses[provider.id].closed).length
-  const accounts = Object.values(statuses ?? {}).reduce((sum, row) => sum + (row.accounts?.total ?? 0), 0)
+  /* 全局备份：原「供应商与备份」页搬来，导出/导入覆盖所有渠道而非当前渠道。 */
+  const exportBackup = useCallback(async () => {
+    setBackupBusy(true)
+    try {
+      const value = await rpc('backup.export', {})
+      const blob = new Blob([JSON.stringify(value.payload, null, 2)], { type: 'application/json' })
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = `ofm-channels-${new Date().toISOString().slice(0, 10)}.json`
+      link.click()
+      setTimeout(() => URL.revokeObjectURL(url), 60000)
+      showSuccess('备份已导出。')
+    } catch (failure) {
+      showError('导出失败', (failure as Error).message)
+    } finally { setBackupBusy(false) }
+  }, [rpc])
+
+  const importBackupFile = useCallback((event: { target: HTMLInputElement }) => {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+    if (file.size > 8 * 1024 * 1024) { showError('导入失败', '备份文件不能超过 8MB。'); return }
+    setPendingImport(file)
+  }, [])
+
+  const confirmImport = useCallback(async () => {
+    const file = pendingImport
+    setPendingImport(null)
+    if (!file) return
+    setBackupBusy(true)
+    try {
+      const payload = JSON.parse(await file.text())
+      await rpc('backup.import', { payload })
+      showSuccess('备份已导入。')
+      onChanged()
+    } catch (failure) {
+      showError('导入失败', (failure as Error).message)
+    } finally { setBackupBusy(false) }
+  }, [pendingImport, rpc, onChanged])
+
   const selectedProvider = providers.find(row => row.id === selected) ?? providers[0]
-  const selectedIndex = Math.max(0, providers.findIndex(row => row.id === selectedProvider?.id))
 
   const visible = useMemo(() => {
     const needle = query.trim().toLowerCase()
@@ -79,35 +127,20 @@ export function ChannelBrowser({ rpc, summary }: { rpc: Rpc; summary: Summary & 
       || (row.org ?? '').toLowerCase().includes(needle))
   }, [query])
 
-  const checkinText = auto?.running ? '签到进行中' : auto?.ranToday ? '今日签到已执行' : '每日自动签到'
+  const checkinStatus = !auto ? '读取中…' : auto.running ? '签到进行中' : !auto.enabled ? '已关闭' : auto.ranToday ? '今日已执行' : '待执行'
   const selectedStatus = selectedProvider ? statuses?.[selectedProvider.id] : undefined
   const badge = selectedStatus?.closed === true
     ? { label: '已停用', tone: 'off' }
     : selectedStatus?.accounts?.enabled ? { label: '已连接', tone: 'on' } : { label: '未连接', tone: '' }
 
   return <>
-    {/* ── 仪表条 ─────────────────────────────────────────────────────────── */}
-    <section className="sd-instrument" aria-label="渠道概览">
-      <div className="sd-metric">
-        <span className="sd-metric-icon"><Network size={17} strokeWidth={1.7} /></span>
-        <div className="sd-metric-body">
-          <span className="sd-metric-label">已接入渠道</span>
-          <strong className="sd-metric-value">{statuses ? connected : <span className="sd-skeleton" />}<small> / {providers.length}</small></strong>
-        </div>
-      </div>
-      <div className="sd-metric">
-        <span className="sd-metric-icon"><ShieldCheck size={17} strokeWidth={1.7} /></span>
-        <div className="sd-metric-body">
-          <span className="sd-metric-label">本机账号</span>
-          <strong className="sd-metric-value">{statuses ? accounts : <span className="sd-skeleton" />}</strong>
-        </div>
-      </div>
-      <div className="sd-checkin">
-        <div className="sd-checkin-text">
-          <small>AUTO CHECK-IN</small>
-          <strong>{checkinText}</strong>
-        </div>
-        <div className="sd-checkin-control">
+    {/* ── 工作区：渠道索引 + 详情 ────────────────────────────────────────── */}
+    {selectedProvider ? <section className="sd-workspace" data-testid="provider-detail">
+      <aside className="sd-index" aria-label="渠道列表">
+        {/* 自动签到是仪表条精简后唯一保留的控件：贴近账号池本身，不占页面级空间 */}
+        <div className="sd-pool-checkin">
+          <span className="sd-pool-checkin-label">自动签到</span>
+          <span className={`sd-pool-checkin-status ${auto?.running ? 'busy' : auto?.ranToday && auto.enabled ? 'done' : ''}`}>{checkinStatus}</span>
           <button type="button" role="switch" aria-label="每日自动签到" aria-checked={auto?.enabled === true}
             className="sd-switch" disabled={!auto || busy} onClick={() => {
               setBusy(true)
@@ -115,13 +148,6 @@ export function ChannelBrowser({ rpc, summary }: { rpc: Rpc; summary: Summary & 
                 .catch(failure => { if (mounted.current) showError('自动签到设置失败', failure.message) }).finally(() => { if (mounted.current) setBusy(false) })
             }}><span /></button>
         </div>
-      </div>
-    </section>
-
-
-    {/* ── 工作区：渠道索引 + 详情 ────────────────────────────────────────── */}
-    {selectedProvider ? <section className="sd-workspace" data-testid="provider-detail">
-      <aside className="sd-index" aria-label="渠道列表">
         <div className="sd-index-head">
           <h2>渠道索引</h2>
           <span>{pad2(visible.length)} / {pad2(providers.length)}</span>
@@ -149,14 +175,35 @@ export function ChannelBrowser({ rpc, summary }: { rpc: Rpc; summary: Summary & 
       <div className="sd-detail">
         <header className="sd-detail-head">
           <div>
-            <div className="sd-detail-kicker">CHANNEL / {pad2(selectedIndex + 1)}</div>
-            <h2 tabIndex={-1} ref={detailHeading}>{selectedProvider.name}</h2>
-            <p>{selectedProvider.org}</p>
+            <div className="sd-detail-title">
+              <h2 tabIndex={-1} ref={detailHeading}>{selectedProvider.name}</h2>
+            </div>
+            <p className="sd-detail-meta">
+              <span>{selectedProvider.org}</span>
+              <span className="sd-detail-tags">
+                {credit && <span className="sd-detail-credit">{credit}</span>}
+                <span className="sd-detail-badge">
+                  <span className={`sd-index-dot ${badge.tone}`} />{badge.label}
+                </span>
+              </span>
+            </p>
           </div>
-          <span className="sd-detail-badge"><span className={`sd-index-dot ${badge.tone}`} />{badge.label}</span>
+          <div className="sd-detail-head-side">
+            {headActions}
+          </div>
         </header>
-        <shared.ChannelCard key={selectedProvider.id} channel={selectedProvider} status={selectedStatus} rpc={rpc} t={t} onChanged={onChanged} onError={onError} />
-        <div className="sd-security-note"><ShieldCheck size={15} /><span>沿用原渠道的登录、续期与额度规则。账号凭据保存在本机独立目录，备份与供应商设置位于「供应商与备份」。</span></div>
+        <shared.ChannelCard key={selectedProvider.id} channel={selectedProvider} status={selectedStatus} rpc={rpc} t={t} onChanged={onChanged} onError={onError} onCredit={onCredit} onHeadActions={onHeadActions}
+          onExportBackup={() => void exportBackup()} onImportBackup={() => backupFile.current?.click()} />
+        <input ref={backupFile} type="file" hidden accept=".json,application/json" onChange={importBackupFile} />
+        {pendingImport && <ConfirmDialog
+          title="导入账号备份"
+          message="导入会合并备份中的账号凭据、模型开关和积分锁定设置，确认继续吗？"
+          detail="同名账号会被备份里的设置覆盖，备份中没有的账号保持不变。"
+          confirmLabel="确认导入"
+          busy={backupBusy}
+          onCancel={() => setPendingImport(null)}
+          onConfirm={() => { void confirmImport() }}
+        />}
       </div>
     </section> : null}
   </>

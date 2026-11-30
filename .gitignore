@@ -57,6 +57,7 @@ _audit/
 .trae-html-share-packages/
 .arts/
 .security/
+.zcode/
 
 # 本地调试残留（curl 调试输出、页面快照等），jar.txt 含会话 Cookie 严禁提交。
 body.txt

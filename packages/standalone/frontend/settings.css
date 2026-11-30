@@ -220,7 +220,7 @@ label.settings-field { cursor: pointer; }
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 6px;
   row-gap: 8px;
   margin-bottom: 0;
 }
@@ -236,7 +236,7 @@ label.settings-field { cursor: pointer; }
 .connection-card-heading > div { min-width: 0; flex: 1; }
 /* 跟在卡片后面的标题行（如「快速开始」）：与上一张卡片拉开更多距离 */
 .connection-card + .connection-card-heading { margin-top: 10px; }
-.connection-card-heading h2 { font-size: 13.5px; line-height: 1.35; }
+.connection-card-heading h2 { margin: 0; font-size: 13.5px; line-height: 1.35; }
 /* 说明文字已移入卡片内部，作为卡片首行 */
 .connection-card-note {
   margin: 0 0 10px;
@@ -251,9 +251,6 @@ label.settings-field { cursor: pointer; }
   width: 22px;
   height: 22px;
   flex: none;
-  border: 1px solid var(--line-1);
-  border-radius: var(--r-sm);
-  background: var(--bg-2);
   color: var(--fg-1);
 }
 

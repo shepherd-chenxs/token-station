@@ -457,6 +457,23 @@ const sharedFactory = require => {
         'chan.act.claim': '一键领取',
         'chan.fold.accounts': '账号',
         'chan.fold.models': '模型',
+        'chan.models.empty': '该渠道还没有模型。',
+        'chan.models.other': '其他',
+        'chan.models.all': '全选',
+        'chan.models.none': '全不选',
+        'chan.models.onlyOk': '只选可用',
+        'chan.models.test': '测试',
+        'chan.models.stop': '停止',
+        'chan.models.free': '免费',
+        'chan.models.dead': '失效',
+        'chan.models.disabled': '已停用',
+        'chan.models.clickEnable': '点击启用',
+        'chan.models.clickDisable': '点击停用',
+        'chan.models.testing': '测试中',
+        'chan.models.testok': '可用',
+        'chan.models.testfail': '不可用',
+        'chan.models.noEnabled': '没有已启用的模型可测试。',
+        'chan.models.testDone': '测试完成：{ok} 个可用，{fail} 个不可用。不可用：',
         'chan.noAccount': '还没有账号——点「添加账号」开始登录。',
         'chan.enabled': '已启用',
         'chan.act.enable': '启用',
@@ -1265,6 +1282,23 @@ const sharedFactory = require => {
         'chan.act.claim': 'Claim daily',
         'chan.fold.accounts': 'Accounts',
         'chan.fold.models': 'Models',
+        'chan.models.empty': 'No models on this channel yet.',
+        'chan.models.other': 'Other',
+        'chan.models.all': 'Select all',
+        'chan.models.none': 'Select none',
+        'chan.models.onlyOk': 'Keep tested OK',
+        'chan.models.test': 'Test',
+        'chan.models.stop': 'Stop',
+        'chan.models.free': 'Free',
+        'chan.models.dead': 'Dead',
+        'chan.models.disabled': 'Disabled',
+        'chan.models.clickEnable': 'Click to enable',
+        'chan.models.clickDisable': 'Click to disable',
+        'chan.models.testing': 'Testing',
+        'chan.models.testok': 'OK',
+        'chan.models.testfail': 'Failed',
+        'chan.models.noEnabled': 'No enabled model to test.',
+        'chan.models.testDone': 'Done: {ok} OK, {fail} failed. Failed: ',
         'chan.noAccount': 'No account yet — press “Add account” to sign in.',
         'chan.enabled': 'Enabled',
         'chan.act.enable': 'Enable',
@@ -4564,6 +4598,9 @@ const sharedFactory = require => {
       gemini: { unit: 'quota', quota: true },
     }
 
+    /** 只有这些供应商提供「永久积分锁定」开关。 */
+    const LOCKED_PROVIDERS = new Set(['loomy'])
+
     /**
      * The host RPC the pack registered at `/api/channel-pack`.
      *
@@ -4629,6 +4666,55 @@ const sharedFactory = require => {
     }
 
     const ZCODE_PROVIDER_KEY = 'ofm:zcode:login-provider'
+
+    /* 模型按厂商分组：渠道目录只有 id/name，没有厂商字段，按模型名前缀识别。
+       未识别的归入「其他」，分组保持首次出现的顺序。 */
+    const MODEL_VENDOR_PATTERNS = [
+      ['DeepSeek', /^deepseek/i],
+      ['月之暗面', /^(kimi|moonshot)/i],
+      ['智谱', /^(glm|zhipu|chatglm|zai)/i],
+      ['MiniMax', /^(minimax|abab)/i],
+      ['阶跃星辰', /^step/i],
+      ['豆包', /^doubao/i],
+      ['通义千问', /^qwen/i],
+      ['文心', /^ernie/i],
+      ['腾讯混元', /^(hunyuan|hy\d)/i],
+      ['OpenAI', /^gpt/i],
+      ['Anthropic', /^claude/i],
+      ['Google', /^gemini/i],
+      ['xAI', /^grok/i],
+    ]
+    function vendorOf(model) {
+      const text = `${model.name ?? ''} ${model.id ?? ''}`
+      for (const [vendor, pattern] of MODEL_VENDOR_PATTERNS) {
+        if (pattern.test(text)) return vendor
+      }
+      return null
+    }
+    function groupModelsByVendor(models, otherLabel) {
+      const groups = []
+      const indexOf = new Map()
+      let other = null
+      for (const model of models) {
+        const vendor = vendorOf(model)
+        if (vendor === null) {
+          /* 「其他」组始终放最后，不按出现顺序插队。 */
+          if (other === null) { other = { vendor: otherLabel, items: [] } }
+          other.items.push(model)
+          continue
+        }
+        let group = indexOf.get(vendor)
+        if (group === undefined) {
+          group = { vendor, items: [] }
+          indexOf.set(vendor, group)
+          groups.push(group)
+        }
+        group.items.push(model)
+      }
+      if (other !== null) groups.push(other)
+      return groups
+    }
+
     function closeLoginPopup(popup) {
       try { if (popup && !popup.closed) popup.close() } catch { /* best effort */ }
     }
@@ -4640,10 +4726,11 @@ const sharedFactory = require => {
     }
 
     function ChannelCard(props) {
-      const { channel, status, rpc, t, onError, onChanged, compact = false, pending = false } = props
-      const [open, setOpen] = useState(null)
+      const { channel, status, rpc, t, onError, onChanged, onCredit, onHeadActions, onExportBackup, onImportBackup, compact = false, pending = false } = props
+      const [open, setOpen] = useState('accounts')
       const [accounts, setAccounts] = useState(undefined)
       const [models, setModels] = useState(undefined)
+      const [modelTests, setModelTests] = useState({})
       const [credits, setCredits] = useState(undefined)
       // 实时积分：每个账号的剩余余额（credits.balances），卡片汇总 + 账号行
       // 逐条展示；随账号列表与领积分动作刷新，另有一个慢轮询兜底。
@@ -4656,7 +4743,14 @@ const sharedFactory = require => {
       const [balanceLoading, setBalanceLoading] = useState(false)
       const balancePending = useRef(null)
       const balanceGeneration = useRef(0)
+      const lastCreditText = useRef('')
       const claimPending = useRef(false)
+      /* 原「供应商与备份」页的渠道级/账号级设置收进当前渠道卡片，避免多跳一页。 */
+      const [settingsOpen, setSettingsOpen] = useState(false)
+      const [accountMenu, setAccountMenu] = useState('')
+      const [nicknameDraft, setNicknameDraft] = useState('')
+      const [nicknameEdit, setNicknameEdit] = useState(null)
+      const [lock, setLock] = useState(undefined)
       const creditCapability = CHANNEL_CREDITS[channel.id]
       const [zcodeProvider, setZcodeProvider] = useState(() => {
         try { return window.localStorage?.getItem(ZCODE_PROVIDER_KEY) === 'zai' ? 'zai' : 'bigmodel' } catch { return 'bigmodel' }
@@ -4691,6 +4785,102 @@ const sharedFactory = require => {
           setModels(value?.models ?? [])
         } catch (error) { setModels([]); onError(channel, error) }
       }, [rpc, channel.id, onError])
+      /* 模型胶囊点击即切换启用/停用；选中的模型才是启用的。 */
+      const toggleModel = model => accountAction('model:' + model.id, model.id, async () => {
+        await rpc('model.setDisabled', { provider: channel.id, modelId: model.id, disabled: model.disabled !== true })
+        onChanged(); await loadModels()
+      })
+      const setModelsDisabled = disabled => accountAction('models-all', channel.id, async () => {
+        const ids = (models ?? []).map(model => model.id)
+        if (ids.length === 0) return
+        await rpc('model.setDisabledMany', { provider: channel.id, modelIds: ids, disabled })
+        onChanged(); await loadModels()
+      })
+      /* 只保留测试可用的模型：可用组保持启用，其余停用。 */
+      const keepTestedOk = () => accountAction('models-ok', channel.id, async () => {
+        const okIds = (models ?? []).filter(model => modelTests[model.id] === 'ok').map(model => model.id)
+        const restIds = (models ?? []).filter(model => modelTests[model.id] !== 'ok').map(model => model.id)
+        if (okIds.length === 0) return
+        if (restIds.length > 0) await rpc('model.setDisabledMany', { provider: channel.id, modelIds: restIds, disabled: true })
+        await rpc('model.setDisabledMany', { provider: channel.id, modelIds: okIds, disabled: false })
+        onChanged(); await loadModels()
+      })
+      /* 实测模型可用性：走本地网关发一条 1 token 的对话请求。网关与页面同源，
+         不受 CSP connect-src 限制。并发 3 路，结果落在胶囊上并汇总 toast。
+         测试中途可点「停止」：中断在途请求并跳过剩余队列。 */
+      const modelTestStop = useRef(false)
+      const modelTestControllers = useRef(new Set())
+      const stopModelTest = () => {
+        modelTestStop.current = true
+        for (const controller of modelTestControllers.current) controller.abort()
+        modelTestControllers.current = new Set()
+      }
+      const probeModel = async (url, key, modelId, controllers) => {
+        const controller = new AbortController()
+        controllers.add(controller)
+        const timer = setTimeout(() => controller.abort(), 45_000)
+        try {
+          const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` },
+            body: JSON.stringify({ model: modelId, messages: [{ role: 'user', content: 'ping' }], max_tokens: 1, stream: false }),
+            signal: controller.signal,
+          })
+          if (!res.ok) return false
+          const data = await res.json().catch(() => null)
+          return Array.isArray(data?.choices) && data.choices.length > 0
+        } catch { return false } finally { clearTimeout(timer); controllers.delete(controller) }
+      }
+      const testModels = async () => {
+        const enabled = (models ?? []).filter(model => model.disabled !== true)
+        if (enabled.length === 0) {
+          showToast({ title: channel.name, body: t('chan.models.noEnabled'), holdMs: 5000 })
+          return
+        }
+        modelTestStop.current = false
+        const controllers = modelTestControllers.current = new Set()
+        setBusy('models-test'); setModelTests({})
+        try {
+          const gateway = await rpc('gateway.getEnabled')
+          const base = `http://${gateway?.address?.host ?? '127.0.0.1'}:${gateway?.address?.port}/v1/chat/completions`
+          const key = String(gateway?.apiKey?.value ?? '')
+          const queue = [...enabled]
+          let okCount = 0
+          let testedCount = 0
+          const failed = []
+          const worker = async () => {
+            while (queue.length > 0 && !modelTestStop.current) {
+              const model = queue.shift()
+              if (model === undefined) return
+              setModelTests(current => ({ ...current, [model.id]: 'testing' }))
+              // 网关按「渠道/模型」的复合 ID 路由，裸 ID 会 404。
+              const ok = await probeModel(base, key, `${channel.id}/${model.id}`, controllers)
+              testedCount++
+              if (ok) okCount++; else failed.push(model.name || model.id)
+              setModelTests(current => ({ ...current, [model.id]: ok ? 'ok' : 'fail' }))
+            }
+          }
+          await Promise.all([worker(), worker(), worker()])
+          if (!modelTestStop.current) {
+            showToast({
+              title: channel.name,
+              body: failed.length === 0
+                ? t('chan.models.testDone').replace('{ok}', String(okCount)).replace('{fail}', '0')
+                : `${t('chan.models.testDone').replace('{ok}', String(okCount)).replace('{fail}', String(failed.length))}${failed.slice(0, 5).join('、')}${failed.length > 5 ? '…' : ''}`,
+              tone: failed.length === 0 ? undefined : 'warn',
+              holdMs: 8000,
+            })
+          } else {
+            showToast({ title: channel.name, body: `已停止：完成 ${testedCount}/${enabled.length} 个。`, holdMs: 6000 })
+          }
+        } catch (error) {
+          showToast({ title: channel.name, body: `测试失败：${String(error?.message ?? error)}`, tone: 'urgent', holdMs: 8000 })
+        } finally { setModelTests(current => {
+          const next = { ...current }
+          for (const [id, state] of Object.entries(next)) if (state === 'testing') delete next[id]
+          return next
+        }); setBusy('') }
+      }
       const loadCredits = useCallback(async () => {
         if (!CHANNEL_CREDITS[channel.id]?.status) return
         try {
@@ -4756,12 +4946,23 @@ const sharedFactory = require => {
         return () => window.removeEventListener('ofm:channels', onEvent)
       }, [open, loadAccounts, loadModels, loadCredits, loadBalances])
 
-      const toggle = async fold => {
-        if (open === fold) { setOpen(null); return }
-        setOpen(fold)
-        if (fold === 'accounts') { setAccounts(undefined); await loadAccounts(); void loadCredits(); void loadBalances() }
-        if (fold === 'models') { setModels(undefined); await loadModels() }
+      /* 视图状态保留 open 字段供目录卡使用；数据加载统一交给下面按 open
+         触发的 effect，这样首次进入账号视图也能正常取数（折叠时代是点开才取）。 */
+      const toggle = fold => {
+        if (open !== fold) setOpen(fold)
       }
+      const loadedTab = useRef(null)
+      useEffect(() => {
+        if (open === loadedTab.current) return
+        loadedTab.current = open
+        if (open === 'accounts') {
+          setAccounts(undefined)
+          void loadAccounts(); void loadCredits(); void loadBalances()
+        } else if (open === 'models') {
+          setModels(undefined)
+          void loadModels()
+        }
+      }, [open, loadAccounts, loadCredits, loadModels, loadBalances])
 
       // The pack's login is two-phase: `account.create` returns the URL to open
       // *immediately* (a popup opened after a 30-second await is blocked), then
@@ -4795,7 +4996,14 @@ const sharedFactory = require => {
         // Reserve inside the click; a delayed RPC would lose transient activation.
         try {
           attempt.popup = window.open('about:blank', '_blank')
-          if (attempt.popup) attempt.popup.opener = null
+          if (attempt.popup) {
+            /* 先画一个轻量加载页，避免登录地址返回前弹出纯白窗口造成闪屏。 */
+            try {
+              attempt.popup.document.write('<!doctype html><meta charset="utf-8"><title>正在打开登录页…</title><style>html,body{margin:0;height:100%}body{display:grid;place-items:center;background:#f7f8fa;color:#4b5563;font:14px/1.5 system-ui,-apple-system,sans-serif}</style><body>正在打开登录页…</body>')
+              attempt.popup.document.close()
+            } catch { /* popup 已跳转或不可用 */ }
+            attempt.popup.opener = null
+          }
         } catch { closeLoginPopup(attempt.popup); attempt.popup = null }
         try {
           const value = await rpc('account.create', {
@@ -4877,6 +5085,13 @@ const sharedFactory = require => {
         try { await fn() } catch (error) { onError(channel, error) } finally { setBusy('') }
       }
 
+      const renewAll = () => accountAction('refreshAll', '', async () => {
+        for (const row of accounts ?? await rpc('account.list', { provider: channel.id }).then(v => v?.accounts ?? [])) {
+          try { await rpc('account.refresh', { accountId: row.id }, 90_000) } catch (error) { onError(channel, error) }
+        }
+        onChanged(); await loadAccounts(); void loadBalances(true)
+      })
+
       const setAllModels = async disabled => {
         if (busy !== '' || modelBatchPending.current || !rpc || !models?.length) return
         modelBatchPending.current = true
@@ -4899,6 +5114,64 @@ const sharedFactory = require => {
         })
       }
 
+      /* 原「供应商与备份」页操作：渠道级配置与账号级管理。 */
+      useEffect(() => {
+        if (compact || !rpc || !LOCKED_PROVIDERS.has(channel.id)) { setLock(undefined); return undefined }
+        let alive = true
+        void rpc('credits.permanentLock', { provider: channel.id })
+          .then(value => { if (alive) setLock(value) })
+          .catch(() => { if (alive) setLock(null) })
+        return () => { alive = false }
+      }, [compact, rpc, channel.id])
+
+      useEffect(() => {
+        if (!settingsOpen && accountMenu === '') return undefined
+        const closeOnOutside = event => {
+          const target = event.target
+          if (!(target instanceof Element)) return
+          if (target.closest('.sd-more-menu') || target.closest('.sd-more-wrap') || target.closest('.sd-settings-btn')
+            || target.closest('.ofm_acctmenu') || target.closest('.ofm_acctmenu-btn')) return
+          setSettingsOpen(false); setAccountMenu('')
+        }
+        document.addEventListener('mousedown', closeOnOutside)
+        return () => document.removeEventListener('mousedown', closeOnOutside)
+      }, [settingsOpen, accountMenu])
+
+      const channelSettingAction = async (key, fn) => {
+        await accountAction(key, '', async () => {
+          await fn()
+          onChanged(); await loadAccounts()
+        })
+      }
+      const toggleProvider = () => channelSettingAction('provider', () =>
+        rpc('provider.setEnabled', { provider: channel.id, enabled: status?.closed === true }))
+      const toggleLock = () => channelSettingAction('lock', async () => {
+        await rpc('credits.permanentLock', { provider: channel.id, locked: lock?.locked !== true })
+        const value = await rpc('credits.permanentLock', { provider: channel.id })
+        setLock(value)
+      })
+      const openAccountMenu = row => {
+        setAccountMenu(current => current === row.id ? '' : row.id)
+      }
+      const openNicknameModal = row => {
+        setAccountMenu('')
+        setNicknameDraft(row.nickname ?? '')
+        setNicknameEdit(row)
+      }
+      const saveNickname = row => accountAction('nick:' + row.id, row.id, async () => {
+        await rpc('account.update', { accountId: row.id, patch: { nickname: nicknameDraft } })
+        onChanged(); await loadAccounts(); setAccountMenu(''); setNicknameEdit(null)
+      })
+      const prioritizeAccount = row => accountAction('reorder:' + row.id, row.id, async () => {
+        const orderedIds = [row.id, ...(accounts ?? []).filter(item => item.id !== row.id).map(item => item.id)]
+        await rpc('account.reorder', { provider: channel.id, orderedIds })
+        onChanged(); await loadAccounts(); setAccountMenu('')
+      })
+      const resetAccountThrottle = row => accountAction('reset:' + row.id, row.id, async () => {
+        await rpc('account.reset', { accountId: row.id })
+        onChanged(); await loadAccounts(); setAccountMenu('')
+      })
+
       const claim = async () => {
         if (!creditCapability?.claim || busy !== '' || claimPending.current) return
         claimPending.current = true
@@ -4919,6 +5192,102 @@ const sharedFactory = require => {
 
       const creditFor = accountId => (credits ?? []).find(row => row.accountId === accountId)?.status ?? null
       const [expanded, setExpanded] = useState(false)
+      /* 余额胶囊由父组件渲染到详情页标题区；这里只把同源数据报上去，
+         compact 目录卡片不走这条路径。 */
+      const creditValue = !creditCapability ? '' : balanceLoading ? '…' : balancesKnown
+        ? creditCapability.quota ? t('chan.credits.loaded').replace('{count}', String((balances ?? []).filter(row => Number.isFinite(row.balance?.total)).length)) : balanceText(balancesTotal, creditCapability, t.locale)
+        : balances === undefined ? '…' : '—'
+      useEffect(() => {
+        if (compact || typeof onCredit !== 'function') return
+        const text = creditValue === '' ? '' : `${balanceLabel} ${creditValue}`
+        const placeholder = text.endsWith('…') || text.endsWith('—')
+        /* 刷新余额时保留上一次读数，避免胶囊在「1.9K → … → 1.9K」之间跳动。 */
+        if (text !== '' && !placeholder) lastCreditText.current = text
+        onCredit(placeholder && lastCreditText.current !== '' ? lastCreditText.current : text)
+      }, [compact, creditValue, balanceLabel, onCredit])
+
+      /* 所有渠道级操作放到详情页标题区：把按钮元素交给父组件挂载，逻辑仍留在本卡片。
+         用 ref 转发每次渲染重建的闭包，避免写进 useMemo 依赖造成重渲染循环。 */
+      const claimRef = useRef(null)
+      claimRef.current = claim
+      const startLoginRef = useRef(null)
+      startLoginRef.current = startLogin
+      const renewAllRef = useRef(null)
+      renewAllRef.current = renewAll
+      /* 「添加账号 / 一键获取」不再放页头：挪到账号 tab 内容区顶部（账号列表上方）。
+         页头只保留供应商启停开关与「⋯」更多菜单。 */
+      const accountActions = useMemo(() => {
+        if (compact) return null
+        return h('div', { className: 'ofm_acctactions' },
+          h('button', {
+            type: 'button', className: 'ofm_btn primary', disabled: busy !== '' || !rpc,
+            'aria-busy': busy === 'add' ? 'true' : undefined,
+            'data-busy': busy === 'add' ? 'true' : undefined,
+            onClick: () => void startLoginRef.current?.(),
+          }, t('chan.act.add')),
+          creditCapability?.claim ? h('button', {
+            type: 'button', className: 'ofm_btn ghost', disabled: busy !== '' || !rpc,
+            'aria-busy': busy === 'claim' ? 'true' : undefined,
+            'data-busy': busy === 'claim' ? 'true' : undefined,
+            onClick: () => void claimRef.current?.(),
+          }, t('chan.act.claim')) : null)
+      }, [compact, creditCapability, busy, rpc, t])
+      const headActions = useMemo(() => {
+        if (compact) return null
+        const closeAnd = fn => () => { setSettingsOpen(false); fn() }
+        return h('div', { className: 'sd-headactions' },
+          /* 供应商启停开关从菜单里拿出来，直接放在标题区。 */
+          h('button', {
+            type: 'button', role: 'switch', className: 'sd-switch sd-provider-switch',
+            'aria-label': '启用供应商', title: '启用供应商',
+            'aria-checked': status?.closed === true ? 'false' : 'true',
+            disabled: busy !== '' || !rpc,
+            onClick: () => void toggleProvider(),
+          }, h('span')),
+          h('span', { className: 'sd-more-wrap' },
+            h('button', {
+              type: 'button', className: 'ofm_btn ghost sd-settings-btn', disabled: !rpc,
+              'aria-label': '更多操作', title: '更多操作',
+              'aria-expanded': settingsOpen ? 'true' : undefined,
+              onClick: () => setSettingsOpen(value => !value),
+            }, '⋯'),
+            settingsOpen ? h('div', { className: 'sd-more-menu', role: 'menu', 'aria-label': '更多操作' },
+              typeof onImportBackup === 'function' ? h('button', {
+                type: 'button', disabled: busy !== '' || !rpc,
+                onClick: closeAnd(() => onImportBackup()),
+              }, '导入账号备份') : null,
+              typeof onExportBackup === 'function' ? h('button', {
+                type: 'button', disabled: busy !== '' || !rpc,
+                onClick: closeAnd(() => onExportBackup()),
+              }, '导出账号备份') : null,
+              accountsCount > 0 ? h('button', {
+                type: 'button', disabled: busy !== '' || !rpc,
+                onClick: closeAnd(() => void renewAllRef.current?.()),
+              }, t('chan.act.refresh')) : null,
+              creditCapability ? h('button', {
+                type: 'button', disabled: busy !== '' || !rpc,
+                onClick: closeAnd(() => void loadBalances(true)),
+              }, t('chan.credits.refresh')) : null,
+              LOCKED_PROVIDERS.has(channel.id) && lock ? h(Fragment, null,
+                h('div', { className: 'sd-more-divider' }),
+                h('label', { className: 'ofm_chanmenu-check' },
+                  h('input', {
+                    type: 'checkbox', checked: lock.locked === true, disabled: busy !== '' || !rpc,
+                    onChange: () => void toggleLock(),
+                  }), '锁定永久积分'),
+                lock?.windowDays ? h('p', { className: 'ofm_note' }, `锁定后仅使用 ${lock.windowDays} 天内到期的积分；免费模型沿用原有豁免规则。`) : null) : null) : null))
+      }, [compact, creditCapability, busy, rpc, loadBalances, accountsCount, settingsOpen, status?.closed, lock, onExportBackup, onImportBackup, t])
+      useEffect(() => {
+        if (!compact && typeof onHeadActions === 'function') onHeadActions(headActions)
+      }, [compact, headActions, onHeadActions])
+      /* 操作提示改为右下角 toast 弹出（参考 bandi 的做法），不再内联渲染。
+         同文案去重：连点同一操作不糊屏。 */
+      const noticeShown = useRef('')
+      useEffect(() => {
+        if (notice === '' || noticeShown.current === notice) return
+        noticeShown.current = notice
+        showToast({ title: channel.name, body: notice, holdMs: 6000 })
+      }, [notice, channel.name])
 
       const card = h('article', {
         className: `ofm_chan ${compact ? 'compact' : 'ofm_glass'}${status?.closed === true ? ' off' : ''}`,
@@ -4938,14 +5307,16 @@ const sharedFactory = require => {
             h('span', { className: `ofm_dot ${connected ? 'ok' : status?.closed === true ? 'err' : ''}` }),
             stateText)),
         h('p', { className: 'ofm_note' }, channel.note),
-        h('div', { className: 'ofm_chanmeta' },
-          h('span', null, `${t('chan.meta.accounts')} `, h('b', null, `${enabledCount}/${accountsCount}`)),
-          h('span', null, `${t('chan.meta.models')} `, h('b', null, modelsTotal === 0 ? '—' : `${modelsTotal - modelsOff}/${modelsTotal}`)),
-          creditCapability ? h('span', { className: 'ofm_credittotal' },
-            `${balanceLabel} `,
-            h('b', null, balanceLoading ? '…' : balancesKnown
-              ? creditCapability.quota ? t('chan.credits.loaded').replace('{count}', String((balances ?? []).filter(row => Number.isFinite(row.balance?.total)).length)) : balanceText(balancesTotal, creditCapability, t.locale)
-              : balances === undefined ? '…' : '—')) : null),
+        /* 登录账号池（非 compact）：账号/模型数量已在下方 tab 上，余额由父组件
+           显示为标题胶囊；渠道目录（compact）仍保留原来的三列概览。 */
+        compact ? h('div', { className: 'ofm_chanmeta' },
+            h('span', null, `${t('chan.meta.accounts')} `, h('b', null, `${enabledCount}/${accountsCount}`)),
+            h('span', null, `${t('chan.meta.models')} `, h('b', null, modelsTotal === 0 ? '—' : `${modelsTotal - modelsOff}/${modelsTotal}`)),
+            creditCapability ? h('span', { className: 'ofm_credittotal' },
+              `${balanceLabel} `,
+              h('b', null, balanceLoading ? '…' : balancesKnown
+                ? creditCapability.quota ? t('chan.credits.loaded').replace('{count}', String((balances ?? []).filter(row => Number.isFinite(row.balance?.total)).length)) : balanceText(balancesTotal, creditCapability, t.locale)
+                : balances === undefined ? '…' : '—')) : null) : null,
         compact ? h('div', { className: 'ofm_directoryactions' },
           h('span', { className: 'ofm_id' }, channel.id),
           h('button', {
@@ -4962,8 +5333,9 @@ const sharedFactory = require => {
         !compact || expanded ? h('div', {
           className: compact ? 'ofm_directorydetail' : undefined, id: `ofm-channel-${channel.id}`,
         },
-        h('div', { className: 'ofm_chanacts' },
-          channel.id === 'zcode' ? h('div', { className: 'ofm_seg', role: 'group', 'aria-label': t('chan.zcode.provider') },
+        /* 这里只保留 ZCode 特有的 provider 切换。 */
+        channel.id === 'zcode' ? h('div', { className: 'ofm_chanacts' },
+          h('div', { className: 'ofm_seg', role: 'group', 'aria-label': t('chan.zcode.provider') },
             h('button', {
               type: 'button', disabled: busy !== '' || !rpc,
               'aria-pressed': zcodeProvider === 'bigmodel',
@@ -4973,37 +5345,24 @@ const sharedFactory = require => {
               type: 'button', disabled: busy !== '' || !rpc,
               'aria-pressed': zcodeProvider === 'zai',
               onClick: () => chooseZcodeProvider('zai'),
-            }, t('chan.zcode.zai'))) : null,
-          h('button', { type: 'button', className: 'ofm_btn', disabled: busy !== '' || !rpc, 'aria-busy': busy === 'add' ? 'true' : undefined, onClick: startLogin }, busy === 'add' ? '…' : t('chan.act.add')),
-          accountsCount > 0 ? h('button', {
-            type: 'button', className: 'ofm_btn ghost', disabled: busy !== '' || !rpc, 'aria-busy': busy === 'refreshAll' ? 'true' : undefined,
-            onClick: () => accountAction('refreshAll', '', async () => {
-              for (const row of accounts ?? await rpc('account.list', { provider: channel.id }).then(v => v?.accounts ?? [])) {
-                try { await rpc('account.refresh', { accountId: row.id }, 90_000) } catch (error) { onError(channel, error) }
-              }
-              onChanged(); await loadAccounts(); void loadBalances(true)
-            }),
-          }, busy === 'refreshAll' ? '…' : t('chan.act.refresh')) : null,
-          creditCapability ? h('button', {
-            type: 'button', className: 'ofm_btn ghost', disabled: balanceLoading || busy !== '' || !rpc,
-            'aria-busy': balanceLoading ? 'true' : undefined, onClick: () => void loadBalances(true),
-          }, balanceLoading ? t('chan.credits.loading') : t('chan.credits.refresh')) : null,
-          creditCapability?.claim ? h('button', {
-            type: 'button', className: 'ofm_btn ghost', disabled: busy !== '' || !rpc, 'aria-busy': busy === 'claim' ? 'true' : undefined,
-            onClick: claim,
-          }, busy === 'claim' ? '…' : t('chan.act.claim')) : null,
-          h('button', { type: 'button', className: 'ofm_foldtoggle', disabled: !rpc, 'data-open': open === 'accounts' ? 'true' : 'false', onClick: () => void toggle('accounts') },
-            h('svg', { viewBox: '0 0 12 12', 'aria-hidden': 'true' }, h('path', { d: 'M3 1.5l6 4.5-6 4.5z' })),
-            t('chan.fold.accounts'), accounts === undefined ? null : ` (${accounts.length})`),
-          h('button', { type: 'button', className: 'ofm_foldtoggle', disabled: !rpc, 'data-open': open === 'models' ? 'true' : 'false', onClick: () => void toggle('models') },
-            h('svg', { viewBox: '0 0 12 12', 'aria-hidden': 'true' }, h('path', { d: 'M3 1.5l6 4.5-6 4.5z' })),
-            t('chan.fold.models'), models === undefined ? null : ` (${models.length})`)),
-        notice !== '' ? h('p', { className: 'ofm_note' }, notice) : null,
+            }, t('chan.zcode.zai')))) : null,
+        /* 账号 / 模型 两个 tab：模型为只读清单，启用/停用操作仍在「模型清单」页。 */
+        h('div', { className: 'ofm_detailtabs', role: 'tablist' },
+          h('button', {
+            type: 'button', role: 'tab', 'aria-selected': open === 'accounts' ? 'true' : 'false',
+            onClick: () => toggle('accounts'),
+          }, t('chan.fold.accounts'), accounts === undefined ? null : ` (${accounts.length})`),
+          h('button', {
+            type: 'button', role: 'tab', 'aria-selected': open === 'models' ? 'true' : 'false',
+            onClick: () => toggle('models'),
+          }, t('chan.fold.models'), models === undefined ? null : ` (${models.length})`)),
         balanceError !== '' ? h('p', { className: 'ofm_balanceerror', role: 'alert' },
           t('chan.credits.failed').replace('{reason}', balanceError))
           : balanceFailures > 0 ? h('p', { className: 'ofm_balanceerror', role: 'status' },
             t('chan.credits.partial').replace('{count}', String(balanceFailures))) : null,
         open === 'accounts' ? h('div', { className: 'ofm_chanfold' },
+          /* 添加账号 / 一键获取：贴着账号列表顶部（仅详情页，compact 目录卡片不渲染） */
+          compact ? null : accountActions,
           accounts === undefined ? h('div', { className: 'ofm_skel', style: { minHeight: 44 } })
             : accounts.length === 0 ? h('p', { className: 'ofm_note' }, t('chan.noAccount'))
               : h('div', { className: 'ofm_acctlist' }, accounts.map(row => {
@@ -5061,52 +5420,56 @@ const sharedFactory = require => {
                     h('button', {
                       type: 'button', className: 'ofm_minibtn danger', disabled: busy !== '' || !rpc,
                       onClick: () => void removeAccount(row.id),
-                    }, t('chan.act.delete'))))
+                    }, t('chan.act.delete')),
+                    h('button', {
+                      type: 'button', className: 'ofm_minibtn ofm_acctmenu-btn', disabled: busy !== '' || !rpc,
+                      'aria-label': '更多账号操作', title: '更多账号操作',
+                      'aria-expanded': accountMenu === row.id ? 'true' : undefined,
+                      onClick: () => openAccountMenu(row),
+                    }, '⋯'),
+                    accountMenu === row.id ? h('div', { className: 'ofm_acctmenu', role: 'group', 'aria-label': '更多账号操作' },
+                      h('button', { type: 'button', disabled: busy !== '' || !rpc, onClick: () => openNicknameModal(row) }, '编辑昵称'),
+                      h('button', { type: 'button', disabled: busy !== '' || !rpc, onClick: () => void prioritizeAccount(row) }, '优先使用'),
+                      h('button', { type: 'button', disabled: busy !== '' || !rpc, onClick: () => void resetAccountThrottle(row) }, '重置限流标记')) : null))
               }))) : null,
         open === 'models' ? h('div', { className: 'ofm_chanfold' },
+          /* 工具栏：全选 / 全不选 / 测试。测试只测启用的模型。 */
+          models === undefined || models.length === 0 ? null : h('div', { className: 'ofm_modeltools' },
+            h('button', { type: 'button', className: 'ofm_minibtn', disabled: busy !== '' || !rpc,
+              onClick: () => void setModelsDisabled(false) }, t('chan.models.all')),
+            h('button', { type: 'button', className: 'ofm_minibtn', disabled: busy !== '' || !rpc,
+              onClick: () => void setModelsDisabled(true) }, t('chan.models.none')),
+            h('button', { type: 'button', className: 'ofm_minibtn', disabled: busy !== '' || !rpc
+                || !(models ?? []).some(model => modelTests[model.id] === 'ok'),
+              onClick: () => void keepTestedOk() }, t('chan.models.onlyOk')),
+            busy === 'models-test'
+              ? h('button', { type: 'button', className: 'ofm_minibtn', onClick: stopModelTest }, t('chan.models.stop'))
+              : h('button', { type: 'button', className: 'ofm_minibtn', disabled: busy !== '' || !rpc
+                  || (models ?? []).every(model => model.disabled === true),
+                onClick: () => void testModels() }, t('chan.models.test'))),
           models === undefined ? h('div', { className: 'ofm_skel', style: { minHeight: 44 } })
-            : models.length === 0 ? h('p', { className: 'ofm_note' }, '—')
-              : h(Fragment, null,
-                h('div', { className: 'ofm_row' },
-                  h('span', { className: 'ofm_note' }, t('chan.model.enabledCount')
-                    .replace('{enabled}', String(models.filter(model => model.disabled !== true).length))
-                    .replace('{total}', String(models.length))),
-                  h('button', {
-                    type: 'button', className: 'ofm_btn ghost', disabled: busy !== '' || !rpc,
-                    title: t('chan.model.allScope'), 'aria-busy': busy === 'models:show' ? 'true' : undefined,
-                    onClick: () => void setAllModels(false),
-                  }, t('chan.model.enableAll')),
-                  h('button', {
-                    type: 'button', className: 'ofm_btn ghost', disabled: busy !== '' || !rpc,
-                    title: t('chan.model.allScope'), 'aria-busy': busy === 'models:hide' ? 'true' : undefined,
-                    onClick: () => void setAllModels(true),
-                  }, t('chan.model.disableAll'))),
-                h('div', { className: 'ofm_modellist' }, models.map(model => h('div', {
-                className: 'ofm_modelrow' + (model.disabled === true ? ' off' : ''),
-                key: model.id,
-              },
-                h('span', { className: 'ofm_id', title: model.id }, model.name ?? model.id),
-                model.isFree === true ? h('span', { className: 'ofm_tagpill free' }, t('chan.model.free')) : null,
-                model.dead === true ? h('span', { className: 'ofm_tagpill dead' }, t('chan.model.dead')) : null,
-                model.disabled === true ? h('span', { className: 'ofm_tagpill' }, t('chan.model.hidden')) : null,
-                model.dead === true
-                  ? h('button', {
-                    type: 'button', className: 'ofm_minibtn', disabled: busy !== '' || !rpc,
-                    onClick: () => accountAction('model:' + model.id, '', async () => {
-                      await rpc('model.clearDead', { provider: channel.id, modelId: model.id })
-                      await loadModels(); onChanged()
-                    }),
-                  }, t('chan.model.restore'))
-                  : h('button', {
-                    type: 'button', className: 'ofm_switch', role: 'switch',
-                    'aria-label': model.disabled === true ? t('chan.model.on') : t('chan.model.off'),
-                    'aria-checked': model.disabled === true ? 'false' : 'true',
-                    disabled: busy !== '' || !rpc,
-                    onClick: () => accountAction('model:' + model.id, '', async () => {
-                      await rpc('model.setDisabled', { provider: channel.id, modelId: model.id, disabled: model.disabled !== true })
-                      await loadModels(); onChanged()
-                    }),
-                  }, h('i'))))))) : null) : null)
+            : models.length === 0 ? h('p', { className: 'ofm_note' }, t('chan.models.empty'))
+              : h('div', { className: 'ofm_modellist' }, groupModelsByVendor(models, t('chan.models.other')).flatMap(group => [
+                  h('p', { className: 'ofm_modelgroup', key: group.vendor }, group.vendor),
+                  ...group.items.map(model => {
+                    const test = modelTests[model.id]
+                    return h('div', {
+                      className: `ofm_modelrow${model.disabled === true ? ' off' : ' sel'}` + (busy !== '' ? ' lock' : ''),
+                      key: model.id, role: 'checkbox', 'aria-checked': model.disabled === true ? 'false' : 'true',
+                      title: model.disabled === true ? t('chan.models.clickEnable') : t('chan.models.clickDisable'),
+                      onClick: () => { if (busy === '' && rpc) void toggleModel(model) },
+                    },
+                    /* 勾号槽位常驻（未选中时隐形占位），切换选中时胶囊宽度不变。 */
+                    h('span', { className: 'ofm_modelcheck' + (model.disabled === true ? ' off' : '') }, '✓'),
+                    h('span', { className: 'ofm_id', title: model.id }, model.name || model.id),
+                    model.isFree === true ? h('span', { className: 'ofm_tagpill' }, t('chan.models.free')) : null,
+                    model.dead === true ? h('span', { className: 'ofm_tagpill' }, t('chan.models.dead')) : null,
+                    test === 'testing' ? h('span', { className: 'ofm_testdot wait' }) : null,
+                    test === 'ok' ? h('span', { className: 'ofm_testdot ok', title: t('chan.models.testok') }) : null,
+                    test === 'fail' ? h('span', { className: 'ofm_testdot fail', title: t('chan.models.testfail') }, '×') : null)
+                  }),
+                ])))
+        : null) : null)
 
       const modal = login === null ? null : h('div', { className: 'ofm_scrim' },
         h('div', { className: 'ofm_modal', role: 'dialog', 'aria-modal': 'true', 'aria-label': t('chan.login.title').replace('{name}', channel.name) },
@@ -5120,7 +5483,27 @@ const sharedFactory = require => {
             login.url === '' ? null : h('a', { className: 'ofm_btn primary', href: login.url, target: '_blank', rel: 'noreferrer noopener' }, t('chan.login.open')),
             h('button', { type: 'button', className: 'ofm_btn ghost', onClick: () => setLogin(null) }, t('chan.login.cancel')))))
 
-      return h(Fragment, null, card, modal)
+      const nicknameModal = nicknameEdit === null ? null : h('div', { className: 'ofm_scrim' },
+        h('div', { className: 'ofm_modal ofm_nickmodal', role: 'dialog', 'aria-modal': 'true', 'aria-label': '编辑昵称' },
+          h('div', { className: 'ofm_modalhead' }, '编辑昵称'),
+          h('div', { className: 'ofm_modalbody ofm_nickbody' },
+            h('p', { className: 'ofm_nickhint' }, '为账号设置一个便于识别的名称，仅用于界面显示，不会影响登录。'),
+            h('input', {
+              className: 'ofm_input ofm_nickinput', value: nicknameDraft, placeholder: '账号昵称', maxLength: 40,
+              disabled: busy !== '' || !rpc, autoFocus: true,
+              onChange: event => setNicknameDraft(event.target.value),
+              onKeyDown: event => {
+                if (event.key === 'Enter' && busy === '' && rpc) void saveNickname(nicknameEdit)
+                if (event.key === 'Escape') setNicknameEdit(null)
+              },
+            }),
+            h('p', { className: 'ofm_nickmeta' },
+              '当前昵称：', h('b', null, nicknameEdit.nickname || '（未设置）'))),
+          h('div', { className: 'ofm_modalfoot' },
+            h('button', { type: 'button', className: 'ofm_btn ghost', onClick: () => setNicknameEdit(null) }, '取消'),
+            h('button', { type: 'button', className: 'ofm_btn primary', disabled: busy !== '' || !rpc, onClick: () => void saveNickname(nicknameEdit) }, '保存'))))
+
+      return h(Fragment, null, card, modal, nicknameModal)
     }
 
     function ChannelsPage(props) {

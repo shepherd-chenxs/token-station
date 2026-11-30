@@ -4,6 +4,9 @@ import path from 'node:path'
 const fail = (message, statusCode = 400) => Object.assign(new Error(message), { statusCode })
 const object = value => value !== null && typeof value === 'object' && !Array.isArray(value)
 const SUPPORTED = new Set(['codex', 'claude', 'deepseek-harness'])
+/* 接入时「不指定模型」的哨兵值：由后端挑默认目标，前端因此可以在用户
+   一个模型都没选的情况下直接接入（模型之后随时能换）。 */
+const AUTO_MODEL = 'auto'
 const CODEX_HEADER = 'model_providers.ofm'
 /* Codex 接管的全部顶层键：旧版本快照可能缺新键，重连时回填 null 保证断开还原。 */
 const CODEX_TOP_KEYS = ['model_provider', 'model', 'model_catalog_json']
@@ -475,7 +478,12 @@ export function createAgentConfig({ home, env = process.env, dataDir, key, baseU
     if (text === null) return { version: 1, clients: {} }
     try {
       const value = JSON.parse(text)
-      return { version: 1, clients: object(value?.clients) ? value.clients : {} }
+      return {
+        version: 1,
+        clients: object(value?.clients) ? value.clients : {},
+        /* 「上次用过的模型」要跨断开/重新接入保留，读回时不能丢。 */
+        ...(object(value?.history) ? { history: value.history } : {}),
+      }
     } catch { return { version: 1, clients: {} } }
   }
   const writeState = state => privateWrite(stateFile, `${JSON.stringify(state, null, 2)}\n`)
@@ -497,6 +505,26 @@ export function createAgentConfig({ home, env = process.env, dataDir, key, baseU
   const validation = model => {
     if (typeof model !== 'string' || model.trim() === '' || model.length > 300 || /[\0\r\n]/.test(model)) throw fail('请选择接入后使用的模型或路由组')
     return model.trim()
+  }
+  /* 接入时的「自动目标」：模型是接入之后随时能换的一个属性，不该成为接入的
+     前置条件（magpie 的网关常驻，agent 指过来就能用，选模型只是改一个值）。
+     优先级：这个客户端上次接入用过的模型（断开后重新接入不会跳到别的）→
+     第一个启用的路由组 → 第一个可路由模型。 */
+  const autoModel = (id, state) => {
+    const list = rows()
+    const history = object(state?.history) ? state.history : {}
+    const remembered = typeof history[id] === 'string' ? history[id] : ''
+    if (remembered !== '' && list.some(row => row?.id === remembered)) return remembered
+    const enabled = new Set(comboRows().filter(row => row?.enabled !== false).map(row => row?.id).filter(value => typeof value === 'string'))
+    const group = list.find(entry => entry?.channel === 'combo' && (enabled.size === 0 || enabled.has(entry?.id)))
+    const model = list.find(entry => entry?.channel !== 'combo' && entry?.routable !== false)
+    const picked = group ?? model
+    if (typeof picked?.id !== 'string' || picked.id === '') throw fail('网关还没有可用模型，请先在模型清单中启用一个')
+    return picked.id
+  }
+  const resolveModel = (model, id, state) => {
+    const raw = typeof model === 'string' ? model.trim() : ''
+    return raw === '' || raw === AUTO_MODEL ? autoModel(id, state) : validation(raw)
   }
   function write(id, model, previous) {
     const { file, kind } = target(id)
@@ -668,9 +696,10 @@ export function createAgentConfig({ home, env = process.env, dataDir, key, baseU
     },
     connect(id, model) {
       if (!SUPPORTED.has(id)) throw fail('该客户端暂不支持写入配置')
-      const chosen = validation(model)
-      desiredModel(chosen)
       const state = readState()
+      /* 允许不传模型：resolveModel 会落到默认目标，接入这一步不再要求先做选择。 */
+      const chosen = resolveModel(model, id, state)
+      desiredModel(chosen)
       const existing = object(state.clients[id]) ? state.clients[id] : null
       const kind0 = target(id).kind
       const backups = kind0 === 'dsh'
@@ -682,6 +711,9 @@ export function createAgentConfig({ home, env = process.env, dataDir, key, baseU
         ...written, writtenAt: Date.now(),
         ...(backupName === '' ? {} : { backup: backupName }),
       }
+      /* 记住这个客户端上次用过的模型：断开（记录会被删除）后重新接入且
+         不指定模型时回到它，而不是又跳到清单里第一个模型。 */
+      state.history = { ...(object(state.history) ? state.history : {}), [id]: chosen }
       writeState(state)
       return this.status(id)
     },

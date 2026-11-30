@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Check, ChevronDown, Copy, Eye, EyeClosed, Info, KeyRound, Link2, LockKeyhole, Plus, RotateCcw, ShieldCheck, Terminal, Trash2, Wifi } from 'lucide-react'
+import { Check, ChevronDown, Copy, Eye, EyeClosed, Info, KeyRound, Link2, LockKeyhole, Plus, RotateCcw, Server, ShieldCheck, Terminal, Trash2, Wifi } from 'lucide-react'
 import { Badge, Button, Card, Input, Switch } from './components/ui'
 import { showError, showSuccess } from './components/feedback'
 import { ConfirmDialog } from './components/confirm-dialog'
@@ -266,7 +266,7 @@ export function Connection({ summary, host, active }: { summary: Summary; host: 
   }
 
   return <div className="connection-browser" data-testid="connection-ready">
-    <div className="connection-card-heading"><span className="cx-icon"><KeyRound size={13} /></span><h2>连接凭据</h2></div>
+    <div className="connection-card-heading"><span className="cx-icon"><Server size={13} /></span><h2>本地网关</h2></div>
     <Card className="connection-card">
       <p className="connection-card-note">管理会话与推理密钥相互独立，密钥用于客户端调用，请妥善保管。</p>
       <div className="connection-field">

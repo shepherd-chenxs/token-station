@@ -124,6 +124,36 @@ check('isAggregateEntry refuses other lanes\' rows',
   [isAggregateEntry({ channel: 'anonymous' }), isAggregateEntry({ id: 'x' }), isAggregateEntry(null)], [false, false, false])
 
 
+// ── 1b. custom (user-defined) providers ──────────────────────────────────────
+// Custom providers live entirely in the settings entry (`custom`, `name`,
+// `format`) and resolve through the same catalog/gateway path as presets, so
+// the checks mirror section 1 with a synthetic registry record.
+const customConfig = {
+  enabled: true,
+  providers: {
+    'custom-my-relay': { custom: true, enabled: true, apiKey: 'k-relay', name: '我的中转站', format: 'openai-chat', baseUrl: 'https://relay.example.com/v1', models: ['gpt-x', 'claude-y'] },
+    'custom-anthropic': { custom: true, enabled: true, apiKey: 'k-a', name: 'Anthropic 兼容网关', format: 'anthropic-messages', baseUrl: 'https://a.example.com', models: ['claude-z'] },
+    'custom-responses': { custom: true, enabled: true, apiKey: 'k-r', name: 'Responses 网关', format: 'openai-responses', baseUrl: 'https://r.example.com', models: ['resp-1'] },
+    'custom-no-name': { custom: true, enabled: true, apiKey: 'k', format: 'openai-chat', baseUrl: 'https://x.example.com' },
+    'custom-no-format': { custom: true, enabled: true, apiKey: 'k', name: '无协议', baseUrl: 'https://x.example.com' },
+    'custom-off': { custom: true, enabled: false, apiKey: 'k', name: '停用的', format: 'openai-chat', baseUrl: 'https://y.example.com' },
+  },
+}
+const customRows = buildAggregateCatalog(customConfig)
+const customRow = id => customRows.find(entry => entry.id === id)
+check('a custom provider contributes its roster models',
+  customRows.filter(entry => entry.providerId === 'custom-my-relay').map(entry => entry.id),
+  ['custom-my-relay/gpt-x', 'custom-my-relay/claude-y'])
+check('a custom row carries the user name, not the id',
+  customRow('custom-my-relay/gpt-x').name, '我的中转站 Gpt X')
+check('a custom openai-chat entry rides the chat wire', customRow('custom-my-relay/gpt-x').wire, 'chat')
+check('a custom anthropic entry rides the messages wire', customRow('custom-anthropic/claude-z').wire, 'messages')
+check('a custom responses entry rides the responses wire', customRow('custom-responses/resp-1').wire, 'responses')
+check('a custom entry without a name is skipped', customRows.some(entry => entry.id.startsWith('custom-no-name/')), false)
+check('a custom entry without a format is skipped', customRows.some(entry => entry.id.startsWith('custom-no-format/')), false)
+check('a disabled custom entry is skipped', customRows.some(entry => entry.id.startsWith('custom-off/')), false)
+
+
 // ── 2. provider resolution ───────────────────────────────────────────────────
 const unknown = thrown(() => resolveProvider({}, 'not-a-provider'))
 check('an unknown provider id throws an UpstreamError', unknown instanceof UpstreamError, true)
@@ -152,6 +182,19 @@ const messages = resolveProvider({ providers: { glm: { enabled: true, apiKey: 's
 check('an Anthropic-wire row resolves to x-api-key plus the version header',
   [messages.chatUrl, messages.headers['x-api-key'], messages.headers.authorization, messages.headers['anthropic-version'], messages.wire, messages.modelsUrl],
   ['https://api.z.ai/api/anthropic/v1/messages', 'sk-glm', undefined, '2023-06-01', 'messages', null])
+
+const resolvedRelay = resolveProvider(customConfig, 'custom-my-relay')
+check('a custom provider resolves with its settings base URL', resolvedRelay.baseUrl, 'https://relay.example.com/v1')
+check('...with the chat wire, composed endpoint and a derived listing URL',
+  [resolvedRelay.wire, resolvedRelay.chatUrl, resolvedRelay.modelsUrl],
+  ['chat', 'https://relay.example.com/v1/chat/completions', 'https://relay.example.com/v1/models'])
+check('...with a bearer header for its key', resolvedRelay.headers.authorization, 'Bearer k-relay')
+const resolvedMessagesCustom = resolveProvider(customConfig, 'custom-anthropic')
+check('a custom anthropic entry composes the messages endpoint and x-api-key',
+  [resolvedMessagesCustom.chatUrl, resolvedMessagesCustom.headers['x-api-key'], resolvedMessagesCustom.headers['anthropic-version'], resolvedMessagesCustom.modelsUrl],
+  ['https://a.example.com/messages', 'k-a', '2023-06-01', null])
+const unknownCustom = thrown(() => resolveProvider(customConfig, 'custom-missing'))
+check('an unknown custom id still throws an UpstreamError', unknownCustom instanceof UpstreamError, true)
 
 // ── 3. the turn, against a loopback provider ─────────────────────────────────
 const SILICONFLOW_KEY = 'sk-siliconflow-secret'
@@ -588,6 +631,31 @@ await checkAsync('fetchProviderModels stays null where there is nothing to fetch
     providers: { siliconflow: { enabled: true, apiKey: 'k-refused', baseUrl: `http://127.0.0.1:${port}/siliconflow` } },
   }
   assert.equal(await fetchProviderModels(refusedConfig, 'siliconflow'), null)
+})
+
+await checkAsync('testProvider verifies a custom provider against its own base URL', async () => {
+  script = (req, res) => {
+    res.writeHead(200, { 'content-type': 'application/json' })
+    res.end(JSON.stringify({ data: [{ id: 'relay-1' }, { id: 'relay-2' }, { id: 'relay-3' }] }))
+  }
+  const answer = await testProvider({
+    providers: { 'custom-relay': { custom: true, enabled: true, apiKey: 'k-custom', name: '我的中转站', format: 'openai-chat', baseUrl: `${base}/relay` } },
+  }, 'custom-relay')
+  assert.equal(answer.ok, true)
+  assert.equal(answer.modelCount, 3)
+  const request = lastGet('/relay/models')
+  assert.equal(request.headers.authorization, 'Bearer k-custom')
+})
+
+await checkAsync('fetchProviderModels reads a custom provider listing', async () => {
+  script = (req, res) => {
+    res.writeHead(200, { 'content-type': 'application/json' })
+    res.end(JSON.stringify({ data: [{ id: 'live-relay-a' }, { id: 'live-relay-b' }] }))
+  }
+  const ids = await fetchProviderModels({
+    providers: { 'custom-relay': { custom: true, enabled: true, apiKey: 'k-custom', name: '我的中转站', format: 'openai-chat', baseUrl: `${base}/relay` } },
+  }, 'custom-relay')
+  assert.deepEqual(ids, ['live-relay-a', 'live-relay-b'])
 })
 
 // ── teardown ─────────────────────────────────────────────────────────────────

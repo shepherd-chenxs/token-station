@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { defaultRangeExtractor, useWindowVirtualizer, type Range } from '@tanstack/react-virtual'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { defaultRangeExtractor, useVirtualizer, type Range } from '@tanstack/react-virtual'
 import { Boxes, Check, Copy, Eye, EyeOff, LoaderCircle, Play, RefreshCw, Search, SlidersHorizontal, Square, X } from 'lucide-react'
 import { providers } from 'ofm-provider-list'
 import { Badge, Button, Input } from './components/ui'
@@ -31,10 +31,9 @@ export function Models({ summary, host, active }: { summary: Summary; host: Host
   const [focusedId, setFocusedId] = useState<string>()
   const [visibilitySaving, setVisibilitySaving] = useState(false)
   const visibilityPending = useRef(false)
-  // 虚拟列表跟随页面（window）滚动：scrollMargin 是列表在文档中的起始位置，
-  // 供 window 虚拟化把滚动偏移换算成行偏移，随上方内容（横幅/筛选）变化重新测量。
-  const listRef = useRef<HTMLDivElement>(null)
-  const [scrollMargin, setScrollMargin] = useState(0)
+  // 行列表在自身容器内滚动（.model-scroll），筛选栏/渠道导航/表头保持不动；
+  // 虚拟化直接以该容器为滚动元素，无需再做文档偏移换算。
+  const scrollRef = useRef<HTMLDivElement>(null)
   const pending = useRef<AbortController | undefined>(undefined)
   const activeRef = useRef(active)
   activeRef.current = active
@@ -51,22 +50,16 @@ export function Models({ summary, host, active }: { summary: Summary; host: Host
     const visible = defaultRangeExtractor(range)
     return focusedIndex >= 0 ? [...new Set([...visible, focusedIndex])].sort((a, b) => a - b) : visible
   }, [focusedIndex])
-  const virtual = useWindowVirtualizer({
+  const virtual = useVirtualizer({
     count: models.length,
-    estimateSize: () => 112, overscan: 5, enabled: active, scrollMargin,
+    getScrollElement: () => scrollRef.current,
+    estimateSize: () => 72, overscan: 5, enabled: active,
     getItemKey: index => models[index].id, rangeExtractor,
-  })
-  useLayoutEffect(() => {
-    const measure = () => {
-      if (listRef.current) setScrollMargin(listRef.current.getBoundingClientRect().top + window.scrollY)
-    }
-    measure()
-    window.addEventListener('resize', measure)
-    return () => window.removeEventListener('resize', measure)
   })
   const changeFilters = (patch: Partial<typeof initialFilters>) => {
     setFilters(previous => ({ ...previous, ...patch }))
     setFocusedId(undefined)
+    scrollRef.current?.scrollTo({ top: 0 })
   }
   useEffect(() => {
     if (!active) {
@@ -157,6 +150,11 @@ export function Models({ summary, host, active }: { summary: Summary; host: Host
       <select aria-label="筛选可用状态" value={filters.availability} onChange={event => changeFilters({ availability: event.target.value })}>
         <option value="all">全部状态</option>{Object.entries(availabilityNames).map(([id, name]) => <option value={id} key={id}>{name}</option>)}
       </select>
+      <div className="channel-filters" role="group" aria-label="筛选公开范围">
+        {([['all', '全部模型'], ['routable', '可接入'], ['hidden', '未公开']] as const).map(([id, name]) =>
+          <button key={id} aria-pressed={filters.access === id} onClick={() => changeFilters({ access: id })}>{name}</button>)}
+      </div>
+      {filtered && <Button variant="outline" onClick={() => changeFilters(initialFilters)}><X size={14} />清空筛选</Button>}
       <div className="actions">
         <Button variant="outline" disabled={!!operation} onClick={() => { void run('refresh') }}>
           <RefreshCw size={15} className={operation === 'refresh' ? 'spinning' : ''} />{operation === 'refresh' ? '正在刷新' : '刷新清单'}
@@ -180,14 +178,6 @@ export function Models({ summary, host, active }: { summary: Summary; host: Host
         </div>
       </aside>
       <section className="model-main" aria-label="模型列表">
-    <div className="model-list-toolbar">
-      <div className="channel-filters" role="group" aria-label="筛选公开范围">
-        {([['all', '全部模型'], ['routable', '可接入'], ['hidden', '未公开']] as const).map(([id, name]) =>
-          <button key={id} aria-pressed={filters.access === id} onClick={() => changeFilters({ access: id })}>{name}</button>)}
-      </div>
-      <span role="status" data-testid="model-result-count">{number(models.length)} / {number(summary.catalog.length)} 个模型</span>
-      {filtered && <Button variant="ghost" onClick={() => changeFilters(initialFilters)}><X size={14} />清空筛选</Button>}
-    </div>
     {test && <section className={`model-test-result model-test-${test.state}`} aria-label="模型测试结果" aria-live="polite">
       <div className="model-test-heading"><div><strong>
         {test.state === 'pending' ? '正在测试' : test.state === 'success' ? '测试完成' : test.state === 'cancelled' ? '测试已取消' : '测试失败'}
@@ -202,9 +192,9 @@ export function Models({ summary, host, active }: { summary: Summary; host: Host
       <div className="model-table-header" role="row"><span role="columnheader">模型 / ID</span><span role="columnheader">渠道与能力</span>
         <span role="columnheader">上下文 / 输出</span><span role="columnheader">可用状态</span><span role="columnheader">操作</span></div>
       <div className="model-table-body">
-      {/* 行列表本身不再独立滚动，跟随页面滚动条；Home/End 走浏览器原生页面滚动 */}
-      <div className="model-scroll" role="rowgroup" aria-label="滚动模型列表">
-        <div ref={listRef} className="model-virtual-content" style={{ height: virtual.getTotalSize() }}>
+      {/* 行列表在自身容器内滚动；筛选栏与表头保持固定，不随行滚动 */}
+      <div ref={scrollRef} className="model-scroll" role="rowgroup" aria-label="滚动模型列表">
+        <div className="model-virtual-content" style={{ height: virtual.getTotalSize() }}>
           {virtual.getVirtualItems().map(item => {
             const model = models[item.index]
             const state = model.availabilitySource === 'listing' ? 'listed' : model.availability ?? 'unknown'
@@ -214,7 +204,7 @@ export function Models({ summary, host, active }: { summary: Summary; host: Host
             const disabledReason = !summary.settings.enabled ? '推理服务已暂停' : !model.routable && !model.hiddenByUser ? '模型尚未公开，请检查渠道账号或模型设置' : operation ? '请等待当前操作完成' : ''
             return <div role="row" aria-rowindex={item.index + 2} key={item.key} data-index={item.index} data-model-id={model.id}
               className="model-table-row" ref={virtual.measureElement}
-              style={{ transform: `translateY(${item.start - virtual.options.scrollMargin}px)` }}
+              style={{ transform: `translateY(${item.start}px)` }}
               onFocusCapture={() => setFocusedId(model.id)} onBlurCapture={event => {
                 if (!event.currentTarget.contains(event.relatedTarget)) setFocusedId(undefined)
               }}>
@@ -264,6 +254,5 @@ export function Models({ summary, host, active }: { summary: Summary; host: Host
     </div>}
       </section>
     </div>
-    <p className="footnote">清单收录不代表实时可用。免费模型可能记录提示词，请勿发送敏感内容。</p>
   </div>
 }

@@ -20,11 +20,12 @@ interface Client {
 interface Workbench { clients: Client[] }
 
 
-function ClientRow({ client, index, catalog, routes, busy, onConnect, onDisconnect }: {
+function ClientRow({ client, index, catalog, routes, busy, onConnect, onDisconnect, onFixTargets }: {
   client: Client; index: number
   catalog: Model[]; routes: RouteGroup[]; busy: boolean
   onConnect(id: string, model: string): void
   onDisconnect(id: string): void
+  onFixTargets(): void
 }) {
   const connection = client.connection ?? null
   const connected = connection !== null
@@ -40,10 +41,16 @@ function ClientRow({ client, index, catalog, routes, busy, onConnect, onDisconne
     ?? catalog.find(model => model.id === id)?.name ?? id
   const validSelection = !!selected && (routes.some(route => route.id === selected) || catalog.some(model => model.id === selected))
   const ready = client.installed && client.supported !== false
+  /* 与模型选择弹窗同一套可选性判断：未隐藏、可路由、且不是 combo 伪渠道。
+     没有任何可选目标时不能把开关点亮（后端会拒绝写入），改为引导去配模型清单。 */
+  const hasTarget = routes.length > 0
+    || catalog.some(model => model.routable !== false && !model.hiddenByUser && model.channel !== 'combo')
   const pick = (model: string) => {
     setPicking(false)
-    if (connected) { onConnect(client.id, model); return }
     setChoice(model)
+    /* 选择即接入（对齐 magpie 的 Agents 交互）：选中就写配置，不再让用户
+       回头补点一次开关。「必须先选才能接入」那条死路就是被这一步取消的。 */
+    onConnect(client.id, model)
   }
   return <div className="wb-client" style={{ '--i': String(index) } as React.CSSProperties}>
   <div className="wb-client-row">
@@ -54,16 +61,25 @@ function ClientRow({ client, index, catalog, routes, busy, onConnect, onDisconne
       ? <Badge tone={client.installed ? 'success' : 'neutral'}>{client.installed ? '已安装' : '未安装'}</Badge>
       : <div className="wb-client-actions">
         <div className="wb-client-pick">
-          <Button variant="outline" className="wb-picker-trigger" disabled={busy} aria-label={`${client.name} 接入的模型或路由组`}
-            aria-haspopup="dialog" onClick={() => setPicking(true)}>
-            <span className={validSelection ? '' : 'wb-picker-trigger-raw'}>{selected ? nameOf(selected) : '选择模型或路由组'}</span>
+          <Button variant="outline" className="wb-picker-trigger" disabled={busy}
+            title={hasTarget ? '接入时自动使用路由组或第一个可用模型；点这里可以指定具体模型' : '网关还没有可用模型，先去模型清单启用一个'}
+            aria-label={hasTarget ? `${client.name} 接入的模型或路由组` : '前往模型清单启用模型'}
+            aria-haspopup={hasTarget ? 'dialog' : undefined}
+            onClick={() => { if (hasTarget) setPicking(true); else onFixTargets() }}>
+            <span className={validSelection ? '' : 'wb-picker-trigger-raw'}>{validSelection ? nameOf(selected) : hasTarget ? '自动选择' : '先启用模型'}</span>
             <ChevronDown size={14} />
           </Button>
           {connected && broken && <span className="wb-client-warn">{connection.missing ? '配置已丢失' : connection.drift ? '配置已被修改' : '路由组已不存在'}</span>}
         </div>
         {connected && broken && <Button variant="outline" disabled={busy || !ready} onClick={() => onConnect(client.id, connection.model)}>重新接入</Button>}
-        <Switch checked={connected} disabled={busy || !validSelection} aria-label={`${connected ? '断开' : '接入'} ${client.name} 网关`}
-          onCheckedChange={next => next ? onConnect(client.id, selected) : onDisconnect(client.id)} />
+        <Switch checked={connected} disabled={busy || !hasTarget} aria-label={`${connected ? '断开' : '接入'} ${client.name} 网关`}
+          onCheckedChange={next => {
+            if (!next) { onDisconnect(client.id); return }
+            /* 开关就是「接入」本身：没指定模型也一样能接，由后端挑默认目标
+               （路由组 > 第一个可用模型）。要指定具体模型再点左边的按钮，
+               接入前后都行 —— 选模型不再是接入的前置条件。 */
+            onConnect(client.id, validSelection ? selected : 'auto')
+          }} />
       </div>}
   </div>
   {picking && <ModelPickerDialog title={`选择 ${client.name} 接入的模型或路由组`} catalog={catalog} routes={routes} current={selected} busy={busy}
@@ -104,7 +120,8 @@ export function Agents({ summary, active, host }: { summary: Summary; active: bo
     <section className="wb-client-list m-reveal" ref={clientReveal} aria-label="客户端列表" aria-busy={workbench.loading}>
       {workbench.data?.clients.map((client, index) => <ClientRow key={client.id} client={client} index={index} catalog={summary.catalog} routes={routes} busy={!!connecting}
         onConnect={(id, model) => void wire('/workbench/connect', { id, model }, id, '客户端已接入本机网关。')}
-        onDisconnect={id => void wire('/workbench/disconnect', { id }, id, '已断开客户端与网关的接入。')} />)}
+        onDisconnect={id => void wire('/workbench/disconnect', { id }, id, '已断开客户端与网关的接入。')}
+        onFixTargets={() => host.navigate('models')} />)}
       {!workbench.data && workbench.loading && <div className="wb-empty" role="status"><RefreshCw size={22} /><strong>正在检测客户端</strong></div>}
       {workbench.data?.clients.length === 0 && <div className="wb-empty"><Terminal size={24} /><strong>服务未返回可配置的客户端</strong><Button variant="outline" onClick={() => void workbench.reload()}>重新检测</Button></div>}
     </section>

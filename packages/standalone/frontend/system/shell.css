@@ -69,6 +69,11 @@ button { font: inherit; color: inherit; }
 .app-shell {
   display: grid;
   grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+  /* 两栏直接相接，靠侧边栏的 1px 右边线分隔。
+     此前这里留了 --shell-gap 的透空带：顶栏是白色、分隔带是画布灰，
+     顶栏左上角因此像被切掉一块（#缺角）。分隔带已经归零，
+     顶栏与侧边栏边缘严丝合缝。窄屏单列布局下列间距本就不生效。 */
+  column-gap: var(--shell-gap);
   /* stretch 而不是 start：让 main 与侧边栏同高，内容短时不会露出
      侧边栏背景一直延伸到底部的大片空白。侧边栏自身仍是 100vh + sticky。 */
   align-items: stretch;
@@ -92,6 +97,23 @@ button { font: inherit; color: inherit; }
   z-index: 2;
 }
 
+/* ── 浅灰栏 ────────────────────────────────────────────────────────────────
+   浅色主题下，侧边栏与桌面标题栏（ui/titlebar.css）用同一浅灰
+   （#ECECEE，用户指定色值），内容区保持纸白 —— 靠明度差分层。
+
+   实现方式：只在 .sidebar 作用域内重定义背景令牌。文字、线条、
+   强调色、焦点环、滚动条全部沿用全局浅色令牌（深色前景在浅灰上
+   对比度足够）。--bg-3/--bg-4（悬停与徽标底）必须比栏底色更深一
+   档：默认令牌里它们比白底更浅，在灰底上会形成「悬停变亮」的
+   倒置层级。暗色主题本来就是深栏，不需要这套覆盖。 */
+:root:not([data-theme="dark"]) .sidebar {
+  --bg-0: #ececee;
+  --bg-1: #ececee;
+  --bg-3: #e1e1e4;
+  --bg-4: #d5d5d9;
+  background: var(--bg-0);
+}
+
 .app-shell > main {
   display: flex;
   flex-direction: column;
@@ -108,7 +130,7 @@ button { font: inherit; color: inherit; }
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  height: 52px;
+  height: 40px;
   padding: 0 26px;
   border-bottom: 1px solid var(--line-1);
   background: var(--bg-1);
@@ -208,6 +230,12 @@ button { font: inherit; color: inherit; }
   transition: height var(--dur-base) var(--ease-spring);
 }
 .console-nav-item.selected .console-nav-indicator { height: 16px; }
+
+/* 二级页激活时的父项：弱选中态 —— 有底色但不出指示条，指示条只落在真正的子页上 */
+.console-nav-item.child-active { background: var(--bg-3); color: var(--fg-0); }
+/* 二级导航项：缩进对齐，不显示序号 */
+.console-nav-item.console-nav-sub { min-height: 30px; padding: 5px 10px 5px 36px; font-size: 12px; gap: 8px; }
+.console-nav-sub.selected { font-weight: 480; }
 
 .count-badge {
   margin-left: auto;
@@ -838,10 +866,11 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--f
   .nav-group-label { display: none; }
   /* flex:none 是关键：默认 flex-shrink:1 会把文字压到互相重叠 */
   .console-nav-item { width: auto; min-height: 30px; padding: 5px 10px; white-space: nowrap; flex: none; scroll-snap-align: center; }
+  .console-nav-item.console-nav-sub { padding-left: 10px; }
   .console-nav-item span:not(.console-nav-indicator):not(.count-badge) { display: inline; white-space: nowrap; }
   .console-nav-indicator { display: none; }
   .count-badge { display: none; }
-  .topbar { height: 46px; }
+  .topbar { height: 40px; }
   .app-shell > main { min-height: auto; }
 }
 

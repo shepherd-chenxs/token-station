@@ -324,4 +324,33 @@ check('a legacy snapshot without the catalog key is backfilled on reconnect', ()
   assert.equal(fs.existsSync(catalogFile), false)
 })
 
+check('connecting without a model picks a default target instead of failing', () => {
+  /* 接入不该被「先选模型」卡住：不传模型时后端自己挑 —— 优先第一个启用的
+     路由组，没有路由组就第一个可路由模型。 */
+  const withGroup = path.join(scratch, 'auto-group')
+  const groupAgent = createAgentConfig({
+    home: withGroup, env: {}, dataDir: path.join(scratch, 'auto-group-data'),
+    key: () => 'auto-key', baseUrl: () => 'http://127.0.0.1:9971',
+    models: () => [{ id: 'plain-model', channel: 'deepseek', routable: true }, { id: 'group-a', channel: 'combo' }],
+    combos: () => [{ id: 'group-a', enabled: true }],
+  })
+  assert.equal(groupAgent.connect('codex').model, 'group-a', '有路由组时自动用路由组')
+  assert.equal(groupAgent.connect('codex', 'auto').model, 'group-a', 'auto 哨兵等价于不传')
+  assert.equal(groupAgent.connect('codex', '').model, 'group-a', '空字符串同样落到默认目标')
+
+  // 手动指定过一次之后，断开再自动接入应回到那个模型，而不是又跳回默认路由组。
+  assert.equal(groupAgent.connect('codex', 'plain-model').model, 'plain-model')
+  groupAgent.disconnect('codex')
+  assert.equal(groupAgent.connect('codex').model, 'plain-model', '断开后自动接入沿用上次用过的模型')
+
+  const noGroup = path.join(scratch, 'auto-plain')
+  const plainAgent = createAgentConfig({
+    home: noGroup, env: {}, dataDir: path.join(scratch, 'auto-plain-data'),
+    key: () => 'auto-key', baseUrl: () => 'http://127.0.0.1:9972',
+    models: () => [{ id: 'plain-model', channel: 'deepseek', routable: true }],
+    combos: () => [],
+  })
+  assert.equal(plainAgent.connect('claude').model, 'plain-model', '没有路由组时用第一个可路由模型')
+})
+
 console.log(`agent config: ${checks} groups passed`)

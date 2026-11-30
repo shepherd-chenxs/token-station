@@ -16,13 +16,15 @@ export function ModelPickerDialog({ title, hint, catalog, routes, current, busy,
   busy: boolean; onClose(): void; onPick(model: string): void
 }) {
   const [query, setQuery] = useState('')
-  const [category, setCategory] = useState('combo')
   const selectable = useMemo(() => catalog.filter(model => model.routable !== false && !model.hiddenByUser && model.channel !== 'combo'), [catalog])
   const providerRows = useMemo(() => {
     const counts = new Map<string, number>()
     for (const model of selectable) counts.set(model.channel, (counts.get(model.channel) ?? 0) + 1)
     return [...counts.entries()].sort((a, b) => providerName(a[0]).localeCompare(providerName(b[0]), 'zh-CN'))
   }, [selectable])
+  /* 没有路由组时默认落到第一个有模型的供应商 —— 否则弹窗一打开就是
+     「尚无路由组」的空列表，用户还得自己点左侧图标才知道该去哪找模型。 */
+  const [category, setCategory] = useState(routes.length > 0 ? 'combo' : providerRows[0]?.[0] ?? 'combo')
   const keyword = query.trim().toLowerCase()
   const models = selectable.filter(model => model.channel === category
     && `${model.id} ${model.name}`.toLowerCase().includes(keyword))
@@ -66,7 +68,7 @@ export function ModelPickerDialog({ title, hint, catalog, routes, current, busy,
             </>}
         </div>
       </div>
-      <p className="wb-picker-hint"><Info size={13} /><span>{hint ?? '选择后客户端将以该模型或路由组接入本机网关；路由组的成员增减会自动跟随。'}</span></p>
+      <p className="wb-picker-hint"><Info size={13} /><span>{hint ?? '选中即接入本机网关；路由组的成员增减会自动跟随。'}</span></p>
     </div>
   </WorkbenchDialog>
 }

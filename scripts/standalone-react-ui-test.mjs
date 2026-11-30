@@ -49,6 +49,10 @@ try {
     ] })
     if (endpoint === '/key/rotate') { key = 'ofm-ui-rotated-key'; return answer({ key }) }
     if (endpoint === '/logout') { loggedIn = false; return answer({ ok: true }) }
+    if (endpoint === '/providers') return answer({ registry: [
+      { id: 'deepseek', name: 'DeepSeek', category: 'apikey', format: 'openai-chat', authKind: 'apiKey', baseUrl: 'https://api.deepseek.com', modelCount: 8, models: [], website: '', notes: '', credentialUrl: '', local: false },
+      { id: 'kimi', name: 'Kimi', category: 'apikey', format: 'openai-chat', authKind: 'apiKey', baseUrl: 'https://api.moonshot.ai/v1', modelCount: 1, models: [], website: '', notes: '', credentialUrl: '', local: false },
+    ], configured: {} })
     if (endpoint === '/channels/rpc') {
       const value = body.method === 'provider.status' ? { statuses: Object.fromEntries(body.payload.providers.map(id => [id, { accounts: { total: 0, enabled: 0 } }])) }
         : body.method === 'usage.autoCheckin' ? { autoCheckin: { enabled: false } }
@@ -122,16 +126,36 @@ try {
     fs.mkdirSync(process.env.OFM_UI_SCREENSHOT_DIR, { recursive: true })
     await page.screenshot({ path: path.join(process.env.OFM_UI_SCREENSHOT_DIR, 'agents-warning.png') })
   }
+  // 供应商页：列表改为用户自建 —— 空态给出引导，「添加供应商」入口常在
+  // （排除二级子项：「供应商与备份」同样包含「供应商」三个字）
+  await page.locator('.console-nav-item:not(.console-nav-sub)').filter({ hasText: '供应商' }).click()
+  await page.getByRole('button', { name: '添加供应商' }).waitFor()
+  await page.getByText('还没有添加供应商').waitFor()
+  // 点添加 → 单屏对话框：左侧厂家列表（含自定义），右侧待选择提示
+  await page.getByRole('button', { name: '添加供应商' }).click()
+  await page.getByRole('heading', { name: '添加供应商' }).waitFor()
+  await page.getByLabel('搜索厂家').waitFor()
+  await page.getByRole('button', { name: /自定义.*任意名称与地址/ }).waitFor()
+  await page.getByText('从左侧选择一个厂家').waitFor()
+  // 选中厂家后右侧直接出现配置表单（不再需要「下一步」）
+  await page.locator('.pd-picker-item').filter({ hasText: 'DeepSeek' }).first().click()
+  await page.getByText('API Key', { exact: true }).waitFor()
+  await page.keyboard.press('Escape')
   await nav('免费账号渠道'); await page.getByTestId('provider-detail').waitFor()
-  const logsTab = page.getByRole('tab', { name: /请求日志/ })
-  await logsTab.click()
+  // 渠道的四个分节是侧边栏二级页：点击子项切节，面包屑跟随，轮询不得重置当前子页。
+  assert.equal(await page.locator('.console-breadcrumb-current').textContent(), '登录账号池', '进入渠道父级默认落在登录账号池')
+  await nav('请求日志'); await page.getByText('运行日志', { exact: true }).first().waitFor()
+  assert.equal(await page.locator('.console-breadcrumb-current').textContent(), '请求日志', '面包屑应显示当前子页')
+  const logsItem = page.locator('.console-nav-sub').filter({ hasText: '请求日志' })
+  assert.equal(await logsItem.getAttribute('aria-current'), 'page', '子项应标记为当前页')
   // 等待轮询真实执行；刷新不应重置渠道子页。
   const previousReads = summaryReads
   await page.waitForFunction(() => true)
   const deadline = Date.now() + 20000
   while (summaryReads === previousReads && Date.now() < deadline) await new Promise(resolve => setTimeout(resolve, 250))
   assert.ok(summaryReads > previousReads, '15 秒自动轮询应执行')
-  assert.equal(await logsTab.getAttribute('aria-selected'), 'true', '刷新不得重置渠道子页')
+  assert.equal(await page.getByText('运行日志', { exact: true }).count() > 0, true, '轮询后仍在请求日志子页')
+  assert.equal(await logsItem.getAttribute('aria-current'), 'page', '刷新不得重置渠道子页')
   await nav('网关')
   const imageDir = process.env.OFM_UI_SCREENSHOT_DIR
   if (imageDir) fs.mkdirSync(imageDir, { recursive: true })

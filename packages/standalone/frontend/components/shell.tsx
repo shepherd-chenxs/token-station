@@ -1,7 +1,7 @@
 import { Activity, Boxes, Cable, ChevronRight, LayoutDashboard, LogOut, Moon, Monitor, Network, PanelsTopLeft, Route, RotateCw, Settings2, Sun } from 'lucide-react'
-import { useEffect, useState, useRef } from 'react'
+import { Fragment, useEffect, useState, useRef } from 'react'
 import type { ComponentType } from 'react'
-import { flushSync } from 'react-dom'
+import { createPortal, flushSync } from 'react-dom'
 import { BrandMark } from './brand-mark'
 import { Button } from './ui'
 import { useMotionField } from '../motion/field'
@@ -9,7 +9,9 @@ import type { Host, Page, Summary } from '../types'
 import { hasDesktopBridge } from '../desktop-update'
 
 type NavIcon = ComponentType<{ size?: number | string; strokeWidth?: number | string; className?: string }>
-interface NavItem { id: Page; name: string; icon: NavIcon }
+/** 二级页没有图标，用序号（延续旧渠道标签栏的 01/02 标尺风格）。 */
+interface NavChild { id: Page; name: string }
+interface NavItem { id: Page; name: string; icon: NavIcon; children?: NavChild[] }
 interface NavGroup { label: string; items: NavItem[] }
 
 const CORE_NAVIGATION: NavGroup[] = [
@@ -21,7 +23,11 @@ const CORE_NAVIGATION: NavGroup[] = [
   ] },
   { label: '渠道与连接', items: [
     { id: 'providers', name: '供应商', icon: PanelsTopLeft },
-    { id: 'channels', name: '免费账号渠道', icon: Network },
+    { id: 'channels', name: '免费账号渠道', icon: Network, children: [
+      { id: 'channels-accounts', name: '登录账号池' },
+      { id: 'channels-ledger', name: '渠道用量' },
+      { id: 'channels-logs', name: '请求日志' },
+    ] },
     { id: 'routing', name: '路由组', icon: Route },
     { id: 'connection', name: '网关', icon: Cable },
   ] },
@@ -43,7 +49,7 @@ const CORE_NAVIGATION: NavGroup[] = [
  * `includes` 短路（#678）。从侧边栏**推导**而不是重述，是让两份永远不可能再
  * 漂移的唯一办法。
  */
-export const navigationPages: Page[] = CORE_NAVIGATION.flatMap(group => group.items.map(item => item.id))
+export const navigationPages: Page[] = CORE_NAVIGATION.flatMap(group => group.items.flatMap(item => [item.id, ...(item.children ?? []).map(child => child.id)]))
 
 type Origin = { x: number; y: number }
 
@@ -88,10 +94,41 @@ export function ThemeToggle() {
   </Button>
 }
 
-export const pageNames: Record<string, string> = Object.fromEntries(CORE_NAVIGATION.flatMap(group => group.items.map(item => [item.id, item.name])))
+export const pageNames: Record<string, string> = Object.fromEntries(CORE_NAVIGATION.flatMap(group => group.items.flatMap(item => [[item.id, item.name] as const, ...(item.children ?? []).map(child => [child.id, child.name] as const)])))
 
 export function pageLabel(page: Page): string {
   return pageNames[page] ?? ''
+}
+
+/** 顶栏面包屑：二级页返回 [父级名, 子页名]，顶级页返回 [页名]。 */
+export function pageTrail(page: Page): string[] {
+  for (const group of CORE_NAVIGATION) for (const item of group.items) {
+    if (item.id === page) return [item.name]
+    const child = item.children?.find(entry => entry.id === page)
+    if (child) return [item.name, child.name]
+  }
+  return []
+}
+
+/**
+ * 二级页与父级共用一个舞台键：切换子页不重挂载页面舞台。
+ * 渠道模块在自己的嵌套根容器里换节，这样模块级状态（RPC 通道等）得以保留。
+ */
+export function pageScope(page: Page): Page {
+  for (const group of CORE_NAVIGATION) for (const item of group.items) {
+    if (item.id === page || item.children?.some(child => child.id === page)) return item.id
+  }
+  return page
+}
+
+/** 渠道二级页 → 渠道模块内部分节；父级 id（不带子页后缀）视作默认的账号池。 */
+export type ChannelSection = 'accounts' | 'ledger' | 'logs'
+export function channelSectionOf(page: Page): ChannelSection {
+  switch (page) {
+    case 'channels-ledger': return 'ledger'
+    case 'channels-logs': return 'logs'
+    default: return 'accounts'
+  }
 }
 
 export function Sidebar({ page, summary, host }: { page: Page; summary?: Summary; host: Host }) {
@@ -131,16 +168,50 @@ export function Sidebar({ page, summary, host }: { page: Page; summary?: Summary
 
     <nav className="console-nav" aria-label="管理导航" ref={navRef}>{groups.map(group => <div className="nav-group" key={group.label}>
       <span className="nav-group-label">{group.label}</span>
-      {group.items.filter(item => item.id !== 'updates' || hasDesktopBridge()).map(item => <button key={item.id} className={`console-nav-item ${page === item.id ? 'selected' : ''}`}
-        aria-current={page === item.id ? 'page' : undefined} onClick={() => host.navigate(item.id)}>
-        <span className="console-nav-indicator" aria-hidden="true" />
-        <item.icon size={16} strokeWidth={1.7} /><span>{item.name}</span>
-        {item.id === 'models' && <span className="count-badge">{summary?.catalog.length ?? '—'}</span>}
-      </button>)}
+      {group.items.filter(item => item.id !== 'updates' || hasDesktopBridge()).map(item => {
+        const children = item.children ?? []
+        const childActive = children.some(child => child.id === page)
+        const exact = page === item.id
+        return <Fragment key={item.id}>
+          <button className={`console-nav-item ${exact ? 'selected' : ''} ${childActive ? 'child-active' : ''}`}
+            aria-current={exact ? 'page' : undefined}
+            // 有二级页的父项是「入口」：点击落到默认子页，而不是一个独立页面。
+            onClick={() => host.navigate(children[0]?.id ?? item.id)}>
+            <span className="console-nav-indicator" aria-hidden="true" />
+            <item.icon size={16} strokeWidth={1.7} /><span>{item.name}</span>
+            {item.id === 'models' && <span className="count-badge">{summary?.catalog.length ?? '—'}</span>}
+          </button>
+          {children.map(child => <button key={child.id}
+            className={`console-nav-item console-nav-sub ${page === child.id ? 'selected' : ''}`}
+            aria-current={page === child.id ? 'page' : undefined} onClick={() => host.navigate(child.id)}>
+            <span className="console-nav-indicator" aria-hidden="true" />
+            <span>{child.name}</span>
+          </button>)}
+        </Fragment>
+      })}
     </div>)}</nav>
   </>
 }
 export function Topbar({ page, host }: { page: Page; host: Host }) {
-  return <><div className="console-breadcrumb"><span>工作空间</span><ChevronRight size={13} /><strong key={page} className="console-breadcrumb-current">{pageLabel(page)}</strong></div>
+  const trail = pageTrail(page)
+  const content = <><div className="console-breadcrumb"><span>工作空间</span>{trail.map((label, index) => <Fragment key={label}>
+    <ChevronRight size={13} />
+    {index === trail.length - 1
+      ? <strong key={page} className="console-breadcrumb-current">{label}</strong>
+      : <span>{label}</span>}
+  </Fragment>)}</div>
     <div className="console-topbar-actions"><ThemeToggle /><Button variant="ghost" aria-label="退出管理" title="退出管理" onClick={() => { void host.logout().catch(host.error) }}><LogOut size={15} /></Button></div></>
+  // 桌面端：面包屑与主题/退出按钮挂进原生标题栏，与窗口三键同排 —— 单行布局，
+  // 内容区从拖拽带下直接开始。浏览器端没有注入的标题栏，自己渲染 40px 顶栏。
+  // 注意本组件必须无条件渲染（由这里决定挂载方式）；若外层按平台条件跳过，
+  // 桌面端的 portal 就不存在了。
+  const titlebar = document.getElementById('ofm-titlebar')
+  if (!titlebar) return <header className="topbar">{content}</header>
+  let mount = titlebar.querySelector<HTMLElement>('#ofm-tb-app')
+  if (!mount) {
+    mount = document.createElement('div')
+    mount.id = 'ofm-tb-app'
+    titlebar.insertBefore(mount, titlebar.querySelector('.ofm-tb-actions'))
+  }
+  return createPortal(content, mount)
 }
