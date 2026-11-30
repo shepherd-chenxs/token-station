@@ -81,11 +81,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' 2>/dev/null | while read -r name; do
-            if [ -n "$name" ]; then
-              gh release delete-asset "$GITHUB_REF_NAME" "$name" --repo "$GITHUB_REPOSITORY" --yes
-            fi
-          done
+          # Release 尚不存在时 gh release view 会失败（bash 以 -eo pipefail 运行），
+          # 必须吞掉该错误，全新版本首次打包才有机会走到发布步骤。
+          assets=$(gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' 2>/dev/null || true)
+          if [ -n "$assets" ]; then
+            while read -r name; do
+              if [ -n "$name" ]; then
+                gh release delete-asset "$GITHUB_REF_NAME" "$name" --repo "$GITHUB_REPOSITORY" --yes
+              fi
+            done <<< "$assets"
+          fi
 
       - name: Publish GitHub release
         if: startsWith(github.ref, 'refs/tags/')
