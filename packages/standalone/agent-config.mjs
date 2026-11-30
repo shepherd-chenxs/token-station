@@ -475,6 +475,110 @@ function dshPatchProbe(text) {
   return text.split('\n').slice(range.start, range.end).map(line => bare(line)).join('\n')
 }
 
+/* ── 断开预览（magpie 风格确认框的数据源）：只读，不改任何文件 ─────────────
+   对比「当前配置」与「接入前快照」，列出断开时会被还原的键。
+   密钥类值统一打码；restore 为 null 表示该键断开时会被删除。 */
+const SECRET_HINT = /TOKEN|KEY|SECRET|AUTH/i
+const maskValue = (key, value) => value === null || value === undefined || value === ''
+  ? null : /^(?:true|false)$/.test(String(value)) ? String(value)
+  : SECRET_HINT.test(key) ? '••••••••' : String(value)
+
+function displayPath(home, file) {
+  const base = home.replace(/\\/g, '/').replace(/\/+$/, '')
+  const uniform = file.replace(/\\/g, '/')
+  if (uniform === base || uniform.startsWith(`${base}/`)) return `~${uniform.slice(base.length)}`
+  return uniform
+}
+
+function claudePreview(home, env, record) {
+  const file = claudeFilePath(home, env)
+  const text = readFile(file)
+  let parsed = null
+  try { parsed = text === null ? null : JSON.parse(text) } catch { /* 损坏的配置只列快照键 */ }
+  const envValues = object(parsed?.env) ? parsed.env : {}
+  const recorded = object(record.previous?.env) ? record.previous.env : {}
+  const entries = []
+  for (const key of [...CLAUDE_KEYS, ...CLAUDE_ALIAS_KEYS, ...CLAUDE_CLEARED]) {
+    const current = Object.hasOwn(envValues, key) ? envValues[key] : null
+    const restore = Object.hasOwn(recorded, key) ? recorded[key] : null
+    if (JSON.stringify(current) === JSON.stringify(restore)) continue
+    entries.push({ key, current: maskValue(key, current), restore: maskValue(key, restore) })
+  }
+  const pickerNow = object(parsed) && Object.hasOwn(parsed, CLAUDE_PICKER_KEY) ? parsed[CLAUDE_PICKER_KEY] : null
+  const pickerWas = record.previous?.pickerExisted === true ? record.previous.picker ?? null : null
+  if (JSON.stringify(pickerNow) !== JSON.stringify(pickerWas)) {
+    const summary = value => Array.isArray(value?.options) ? `${value.options.length} 个候选` : value === null ? null : '自定义内容'
+    entries.push({ key: CLAUDE_PICKER_KEY, current: summary(pickerNow), restore: summary(pickerWas) })
+  }
+  return { files: [{ path: displayPath(home, file), entries }], note: null }
+}
+
+function codexPreview(home, env, record) {
+  const file = codexFilePath(home, env)
+  const text = readFile(file)
+  const lines = text === null ? [] : text.split('\n')
+  const topFirst = topRange(lines)
+  const value = key => {
+    const index = lines.slice(0, topFirst).findIndex(line => readKey(line, key) !== null)
+    return index < 0 ? null : readKey(lines[index], key).raw
+  }
+  const range = sectionRange(lines, CODEX_HEADER)
+  const sectionValue = key => {
+    if (range === null) return null
+    const index = lines.slice(range.start + 1, range.end).findIndex(line => readKey(line, key) !== null)
+    return index < 0 ? null : readKey(lines[range.start + 1 + index], key).raw
+  }
+  const previous = object(record.previous) ? record.previous : {}
+  const recorded = {
+    top: object(previous.top) ? previous.top : {},
+    section: object(previous.section) ? previous.section : {},
+  }
+  const entries = []
+  const push = (key, current, restore) => {
+    if (current === restore) return
+    entries.push({ key, current: maskValue(key, current), restore: maskValue(key, restore) })
+  }
+  for (const key of CODEX_TOP_KEYS) push(key, value(key), Object.hasOwn(recorded.top, key) ? recorded.top[key] : null)
+  for (const key of [...CODEX_SECTION_KEYS, ...CODEX_CLEARED]) {
+    push(key, sectionValue(key), Object.hasOwn(recorded.section, key) ? recorded.section[key] : null)
+  }
+  return {
+    files: [{ path: displayPath(home, file), entries }],
+    note: previous.catalogFileCreated === true ? '接入时生成的模型目录文件（ofm-models.json）会一并删除。' : null,
+  }
+}
+
+function dshPreview(home, env, record) {
+  const previous = object(record.previous) ? record.previous : {}
+  const patchFile = dshPatchFile(home, env)
+  const probe = dshPatchProbe(readFile(patchFile) ?? '')
+  const patchWas = Array.isArray(previous.entry) ? previous.entry.join('\n') : ''
+  const files = [{ path: displayPath(home, patchFile), entries: [] }]
+  if (probe !== patchWas) {
+    const summary = text => {
+      if (text.trim() === '') return null
+      const baseURL = /baseURL:\s*(\S+)/.exec(text)?.[1] ?? ''
+      const model = /-\s+id:\s*(\S+)/.exec(text)?.[1] ?? ''
+      return [baseURL, model].filter(Boolean).join(' · ') || '自定义内容'
+    }
+    files[0].entries.push({
+      key: DSH_ROW_ID,
+      current: summary(probe),
+      restore: previous.existed === true ? '还原为原内容' : null,
+    })
+  }
+  const credentialsFile = typeof previous.credentialsFile === 'string' ? previous.credentialsFile : dshCredentialsFile(home, env)
+  const credentialNow = dshCredentialsValue(readFile(credentialsFile))
+  const credentialWas = typeof previous.creds?.value === 'string' && previous.creds.value !== '' ? previous.creds.value : null
+  if (credentialNow !== credentialWas) {
+    files.push({
+      path: displayPath(home, credentialsFile),
+      entries: [{ key: DSH_CREDENTIAL, current: maskValue(DSH_CREDENTIAL, credentialNow), restore: maskValue(DSH_CREDENTIAL, credentialWas) }],
+    })
+  }
+  return { files, note: null }
+}
+
 function readFile(file) {
   try { return fs.readFileSync(file, 'utf8') } catch (reason) {
     if (reason?.code === 'ENOENT') return null
@@ -726,6 +830,16 @@ export function createAgentConfig({ home, env = process.env, dataDir, key, baseU
   }
   return {
     supported: id => SUPPORTED.has(id),
+    preview(id) {
+      if (!SUPPORTED.has(id)) throw fail('该客户端暂不支持写入配置')
+      const state = readState()
+      const record = state.clients[id]
+      if (!object(record)) return null
+      const kind = target(id).kind
+      return kind === 'toml'
+        ? codexPreview(home, env, record)
+        : kind === 'dsh' ? dshPreview(home, env, record) : claudePreview(home, env, record)
+    },
     status(id) {
       const state = readState()
       const record = state.clients[id]

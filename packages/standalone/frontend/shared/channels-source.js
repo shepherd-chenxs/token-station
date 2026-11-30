@@ -5214,11 +5214,24 @@ const sharedFactory = require => {
       startLoginRef.current = startLogin
       const renewAllRef = useRef(null)
       renewAllRef.current = renewAll
-      /* 「添加账号 / 一键获取」不再放页头：挪到账号 tab 内容区顶部（账号列表上方）。
+      const importBackupRef = useRef(null)
+      importBackupRef.current = onImportBackup
+      const exportBackupRef = useRef(null)
+      exportBackupRef.current = onExportBackup
+      /* 「添加账号 / 一键获取 / 导入·导出账号备份」放在账号 tab 内容区顶部（账号列表上方）。
          页头只保留供应商启停开关与「⋯」更多菜单。 */
       const accountActions = useMemo(() => {
         if (compact) return null
         return h('div', { className: 'ofm_acctactions' },
+          /* 备份按钮靠左，添加账号 / 一键领取靠右（primary 上的 margin-left:auto 分隔）。 */
+          typeof onImportBackup === 'function' ? h('button', {
+            type: 'button', className: 'ofm_btn ghost', disabled: busy !== '' || !rpc,
+            onClick: () => void importBackupRef.current?.(),
+          }, '导入账号备份') : null,
+          typeof onExportBackup === 'function' ? h('button', {
+            type: 'button', className: 'ofm_btn ghost', disabled: busy !== '' || !rpc,
+            onClick: () => void exportBackupRef.current?.(),
+          }, '导出账号备份') : null,
           h('button', {
             type: 'button', className: 'ofm_btn primary', disabled: busy !== '' || !rpc,
             'aria-busy': busy === 'add' ? 'true' : undefined,
@@ -5231,12 +5244,25 @@ const sharedFactory = require => {
             'data-busy': busy === 'claim' ? 'true' : undefined,
             onClick: () => void claimRef.current?.(),
           }, t('chan.act.claim')) : null)
-      }, [compact, creditCapability, busy, rpc, t])
+      }, [compact, creditCapability, busy, rpc, onImportBackup, onExportBackup, t])
       const headActions = useMemo(() => {
         if (compact) return null
-        const closeAnd = fn => () => { setSettingsOpen(false); fn() }
         return h('div', { className: 'sd-headactions' },
-          /* 供应商启停开关从菜单里拿出来，直接放在标题区。 */
+          /* 「续期 / 刷新余额」从菜单里拿出来，直接放在标题区（供应商开关前面）。 */
+          accountsCount > 0 ? h('button', {
+            type: 'button', className: 'ofm_btn ghost', disabled: busy !== '' || !rpc,
+            'aria-busy': busy === 'renew' ? 'true' : undefined,
+            'data-busy': busy === 'renew' ? 'true' : undefined,
+            onClick: () => void renewAllRef.current?.(),
+          }, t('chan.act.refresh')) : null,
+          creditCapability ? h('button', {
+            type: 'button', className: 'ofm_btn ghost', disabled: busy !== '' || !rpc,
+            'aria-busy': busy === 'balance' ? 'true' : undefined,
+            'data-busy': busy === 'balance' ? 'true' : undefined,
+            onClick: () => void loadBalances(true),
+          }, t('chan.credits.refresh')) : null,
+          /* 供应商启停开关直接放在标题区。菜单里只剩「锁定永久积分」等供应商设置，
+             没有可显示项（非锁定供应商）时整个「⋯」按钮一并隐藏。 */
           h('button', {
             type: 'button', role: 'switch', className: 'sd-switch sd-provider-switch',
             'aria-label': '启用供应商', title: '启用供应商',
@@ -5244,7 +5270,7 @@ const sharedFactory = require => {
             disabled: busy !== '' || !rpc,
             onClick: () => void toggleProvider(),
           }, h('span')),
-          h('span', { className: 'sd-more-wrap' },
+          LOCKED_PROVIDERS.has(channel.id) && lock ? h('span', { className: 'sd-more-wrap' },
             h('button', {
               type: 'button', className: 'ofm_btn ghost sd-settings-btn', disabled: !rpc,
               'aria-label': '更多操作', title: '更多操作',
@@ -5252,31 +5278,14 @@ const sharedFactory = require => {
               onClick: () => setSettingsOpen(value => !value),
             }, '⋯'),
             settingsOpen ? h('div', { className: 'sd-more-menu', role: 'menu', 'aria-label': '更多操作' },
-              typeof onImportBackup === 'function' ? h('button', {
-                type: 'button', disabled: busy !== '' || !rpc,
-                onClick: closeAnd(() => onImportBackup()),
-              }, '导入账号备份') : null,
-              typeof onExportBackup === 'function' ? h('button', {
-                type: 'button', disabled: busy !== '' || !rpc,
-                onClick: closeAnd(() => onExportBackup()),
-              }, '导出账号备份') : null,
-              accountsCount > 0 ? h('button', {
-                type: 'button', disabled: busy !== '' || !rpc,
-                onClick: closeAnd(() => void renewAllRef.current?.()),
-              }, t('chan.act.refresh')) : null,
-              creditCapability ? h('button', {
-                type: 'button', disabled: busy !== '' || !rpc,
-                onClick: closeAnd(() => void loadBalances(true)),
-              }, t('chan.credits.refresh')) : null,
-              LOCKED_PROVIDERS.has(channel.id) && lock ? h(Fragment, null,
-                h('div', { className: 'sd-more-divider' }),
+              h(Fragment, null,
                 h('label', { className: 'ofm_chanmenu-check' },
                   h('input', {
                     type: 'checkbox', checked: lock.locked === true, disabled: busy !== '' || !rpc,
                     onChange: () => void toggleLock(),
                   }), '锁定永久积分'),
-                lock?.windowDays ? h('p', { className: 'ofm_note' }, `锁定后仅使用 ${lock.windowDays} 天内到期的积分；免费模型沿用原有豁免规则。`) : null) : null) : null))
-      }, [compact, creditCapability, busy, rpc, loadBalances, accountsCount, settingsOpen, status?.closed, lock, onExportBackup, onImportBackup, t])
+                lock?.windowDays ? h('p', { className: 'ofm_note' }, `锁定后仅使用 ${lock.windowDays} 天内到期的积分；免费模型沿用原有豁免规则。`) : null)) : null) : null)
+      }, [compact, creditCapability, busy, rpc, loadBalances, accountsCount, settingsOpen, status?.closed, lock, t])
       useEffect(() => {
         if (!compact && typeof onHeadActions === 'function') onHeadActions(headActions)
       }, [compact, headActions, onHeadActions])

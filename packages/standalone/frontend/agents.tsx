@@ -4,6 +4,7 @@ import { Badge, Button, Switch } from './components/ui'
 import { ProviderIcon } from './components/provider-icon'
 import { ModelPickerDialog } from './components/model-picker-dialog'
 import type { RouteGroup } from './components/model-picker-dialog'
+import { WorkbenchDialog } from './components/workbench-dialog'
 import { showError, showSuccess } from './components/feedback'
 import { failureMessage, management, useManagementResource } from './management'
 import { useReveal } from './motion/hooks'
@@ -18,6 +19,65 @@ interface Client {
 }
 
 interface Workbench { clients: Client[] }
+
+/* 断开预览：后端只读对比当前配置与接入前快照，供确认框逐项展示。 */
+interface PreviewEntry { key: string; current: string | null; restore: string | null }
+interface PreviewFile { path: string; entries: PreviewEntry[] }
+interface DisconnectPreview { files: PreviewFile[]; note: string | null }
+
+const PREVIEW_VISIBLE_ROWS = 7
+
+/* magpie 风格的断开确认框：列出将被还原的配置项（快照对比），确认后才真正断开。 */
+function DisconnectDialog({ name, preview, loading, error, busy, onCancel, onConfirm }: {
+  name: string; preview: DisconnectPreview | null; loading: boolean; error: boolean; busy: boolean
+  onCancel(): void; onConfirm(): void
+}) {
+  const [expanded, setExpanded] = useState(false)
+  const files = (preview?.files ?? []).filter(file => file.entries.length > 0)
+  const total = files.reduce((sum, file) => sum + file.entries.length, 0)
+  /* 未展开时全局截到前 7 行（跨文件），余量折叠进「还有 N 行」。 */
+  const groups: { path: string; rows: PreviewEntry[] }[] = []
+  let budget = expanded ? Number.POSITIVE_INFINITY : PREVIEW_VISIBLE_ROWS
+  for (const file of files) {
+    if (budget <= 0) break
+    const rows = file.entries.slice(0, budget)
+    budget -= rows.length
+    groups.push({ path: file.path, rows })
+  }
+  const hidden = Math.max(0, total - (expanded ? total : PREVIEW_VISIBLE_ROWS))
+  return <WorkbenchDialog title={`断开 ${name} 和 词元驿站？`} onClose={onCancel} busy={busy}>
+    <div className="wb-disconnect">
+      <p className="fb-confirm-message">{name} 将恢复接入前的设置，以下为更改过的项。</p>
+      {loading && <div className="wb-disconnect-loading" role="status"><RefreshCw size={15} className="wb-spin" />正在读取配置快照…</div>}
+      {!loading && error && <p className="fb-confirm-detail">无法读取配置快照，将直接断开；客户端配置也可以稍后重新接入来还原。</p>}
+      {!loading && !error && files.length === 0
+        ? <p className="fb-confirm-detail">没有记录到需要还原的配置项，断开后客户端配置保持不变。</p>
+        : groups.map(group => <div key={group.path} className="wb-disconnect-file">
+          <code className="wb-disconnect-path">{group.path}</code>
+          <div className="wb-disconnect-lines">
+            {group.rows.map(entry => <div key={entry.key} className="wb-disconnect-row">
+              <code>{entry.key}: <span className="wb-disconnect-val">{entry.current ?? '（无）'}</span></code>
+              {entry.restore === null
+                ? <span className="wb-disconnect-badge is-remove">删除</span>
+                : <span className="wb-disconnect-badge">接入前的值</span>}
+            </div>)}
+          </div>
+        </div>)}
+      {hidden > 0 && <Button variant="ghost" className="wb-disconnect-more" disabled={busy} onClick={() => setExpanded(true)}>
+        还有 {hidden} 行</Button>}
+      <div className="wb-disconnect-foot">
+        <div className="wb-disconnect-notes">
+          <p className="wb-disconnect-note">正在运行的 {name} 重启后生效。</p>
+          {preview?.note && <p className="wb-disconnect-note">{preview.note}</p>}
+        </div>
+        <div className="fb-confirm-actions">
+          <Button variant="outline" disabled={busy} onClick={onCancel}>取消</Button>
+          <Button className="wb-danger" busy={busy} disabled={busy || loading} onClick={onConfirm}>断开并还原</Button>
+        </div>
+      </div>
+    </div>
+  </WorkbenchDialog>
+}
 
 
 function ClientRow({ client, index, catalog, routes, busy, onConnect, onDisconnect, onFixTargets }: {
@@ -111,6 +171,26 @@ export function Agents({ summary, active, host }: { summary: Summary; active: bo
     } catch (reason) { if (live.current) showError('客户端操作失败', failureMessage(reason)) }
     finally { lock.current = false; if (live.current) setConnecting('') }
   }
+  /* 断开前先弹 magpie 风格确认框：预览只读，拿不到快照也允许直接断开。 */
+  const [pending, setPending] = useState<{ id: string; name: string } | null>(null)
+  const [preview, setPreview] = useState<DisconnectPreview | null>(null)
+  const [previewLoading, setPreviewLoading] = useState(false)
+  const [previewError, setPreviewError] = useState(false)
+  const requestDisconnect = (id: string) => {
+    const client = workbench.data?.clients.find(row => row.id === id)
+    if (!client) return
+    setPending({ id, name: client.name })
+    setPreview(null); setPreviewError(false); setPreviewLoading(true)
+    management<{ preview: DisconnectPreview | null }>('/workbench/disconnect/preview', { id })
+      .then(data => { if (live.current) setPreview(data?.preview ?? null) })
+      .catch(() => { if (live.current) setPreviewError(true) })
+      .finally(() => { if (live.current) setPreviewLoading(false) })
+  }
+  const confirmDisconnect = async () => {
+    if (!pending) return
+    await wire('/workbench/disconnect', { id: pending.id }, pending.id, '已断开客户端与网关的接入。')
+    setPending(null)
+  }
   // 客户端列表入场：容器进视口后逐项错峰升起
   const clientReveal = useReveal<HTMLElement>(workbench.data?.clients.length ?? 0)
   return <div className="wb-page">
@@ -120,11 +200,14 @@ export function Agents({ summary, active, host }: { summary: Summary; active: bo
     <section className="wb-client-list m-reveal" ref={clientReveal} aria-label="客户端列表" aria-busy={workbench.loading}>
       {workbench.data?.clients.map((client, index) => <ClientRow key={client.id} client={client} index={index} catalog={summary.catalog} routes={routes} busy={!!connecting}
         onConnect={(id, model) => void wire('/workbench/connect', { id, model }, id, '客户端已接入本机网关。')}
-        onDisconnect={id => void wire('/workbench/disconnect', { id }, id, '已断开客户端与网关的接入。')}
+        onDisconnect={requestDisconnect}
         onFixTargets={() => host.navigate('models')} />)}
       {!workbench.data && workbench.loading && <div className="wb-empty" role="status"><RefreshCw size={22} /><strong>正在检测客户端</strong></div>}
       {workbench.data?.clients.length === 0 && <div className="wb-empty"><Terminal size={24} /><strong>服务未返回可配置的客户端</strong><Button variant="outline" onClick={() => void workbench.reload()}>重新检测</Button></div>}
     </section>
+
+    {pending && <DisconnectDialog name={pending.name} preview={preview} loading={previewLoading} error={previewError} busy={!!connecting}
+      onCancel={() => setPending(null)} onConfirm={() => void confirmDisconnect()} />}
 
   </div>
 }

@@ -75,6 +75,7 @@
   --warn-soft: rgb(138 90 18 / 9%);
   --warn-line: rgb(138 90 18 / 26%);
   --err: #b02a37;
+  --err-hover: #92222c;
   --err-soft: rgb(176 42 55 / 9%);
   --err-line: rgb(176 42 55 / 26%);
 
@@ -217,6 +218,7 @@
   --warn-soft: rgb(224 176 98 / 11%);
   --warn-line: rgb(224 176 98 / 30%);
   --err: #ef6b7a;
+  --err-hover: #f28592;
   --err-soft: rgb(239 107 122 / 11%);
   --err-line: rgb(239 107 122 / 30%);
 

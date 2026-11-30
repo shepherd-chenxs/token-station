@@ -122,14 +122,22 @@ body:has(#channel-root) #ofm-motion-field { display: none !important; }
 #channel-root .sd-switch[aria-checked="true"] > span { transform: translateX(19px); }
 #channel-root .sd-switch:disabled { opacity: .55; cursor: default; }
 
+/* 渠道页的页面底部间隙比其它页小：工作区框本身高，底部留白不需要 36px。 */
+.page:has(#channel-root) { padding-bottom: 12px; }
+
 /* ═══════════════════════════════════════════════════════════════════════════
    3 · 工作区 WORKSPACE — 索引 / 详情
    ═══════════════════════════════════════════════════════════════════════════ */
 #channel-root .sd-workspace {
   display: grid;
   grid-template-columns: 246px minmax(0, 1fr);
+  /* 行轨道 minmax(0,1fr) + 固定高度：账号 / 模型 tab 内容多少不同，
+     容器高度也保持不变，内容超出时在各自列内滚动。
+     77px = 面包屑区高度(62) + 底部呼吸(15)。 */
+  grid-template-rows: minmax(0, 1fr);
+  height: calc(100dvh - 77px);
   gap: 0;
-  align-items: start;
+  align-items: stretch;
   border: 1px solid var(--sd-rule);
   background: var(--sd-surface);
 }
@@ -137,6 +145,9 @@ body:has(#channel-root) #ofm-motion-field { display: none !important; }
 /* ── 3a · 渠道索引 ───────────────────────────────────────────────────────── */
 #channel-root .sd-index {
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
   border-right: 1px solid var(--sd-rule);
   background: var(--sd-surface);
 }
@@ -190,6 +201,9 @@ body:has(#channel-root) #ofm-motion-field { display: none !important; }
   list-style: none;
   margin: 0;
   padding: 0 0 8px;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
 }
 #channel-root .sd-index-item {
   position: relative;
@@ -250,6 +264,9 @@ body:has(#channel-root) #ofm-motion-field { display: none !important; }
 /* ── 3b · 详情面板 ───────────────────────────────────────────────────────── */
 #channel-root .sd-detail {
   min-width: 0;
+  min-height: 0;
+  /* 详情内容超过工作区限高时（如长模型清单）在列内滚动，不撑破边框。 */
+  overflow-y: auto;
   padding: 14px 26px 26px;
 }
 #channel-root .sd-detail-head {
@@ -577,10 +594,23 @@ body:has(#channel-root) #ofm-motion-field { display: none !important; }
   gap: 10px;
 }
 /* 账号列表上方的操作行（添加账号 / 一键获取）：靠右，与账号卡片同宽 */
+/* 账号列表上方的操作行：导入/导出备份靠左，添加账号 / 一键领取靠右
+   （auto 外边距挂在 primary「添加账号」上，把右侧一组推到行尾）。 */
 #channel-root .ofm_acctactions {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
+}
+#channel-root .ofm_acctactions .ofm_btn.primary {
+  margin-left: auto;
+}
+/* 账号列表上方的「添加账号 / 一键获取」：比通用按钮小一号 */
+#channel-root .ofm_acctactions .ofm_btn {
+  min-height: 28px;
+  padding: 4px 11px !important;
+  font-size: 11.5px !important;
+  /* 这一行是低频工具按钮，文字不加粗（通用 ofm_btn 是 560） */
+  font-weight: 400 !important;
 }
 #channel-root .ofm_acctlist,
 #channel-root .ofm_modellist { gap: 6px; }
@@ -593,6 +623,12 @@ body:has(#channel-root) #ofm-motion-field { display: none !important; }
   align-items: center;
   gap: 8px;
   max-height: min(75vh, 600px);
+}
+/* 详情页由 sd-detail 统一滚动：模型清单不再自设限高，否则窗口一矮
+   详情列就出现内外两条滚动条。 */
+#channel-root .sd-detail .ofm_modellist {
+  max-height: none;
+  overflow-y: visible;
 }
 #channel-root .ofm_acct {
   position: relative;
@@ -614,19 +650,15 @@ body:has(#channel-root) #ofm-motion-field { display: none !important; }
 #channel-root .ofm_acctacts .ofm_minibtn { opacity: .62; }
 #channel-root .ofm_acct:hover .ofm_acctacts .ofm_minibtn,
 #channel-root .ofm_acct:focus-within .ofm_acctacts .ofm_minibtn { opacity: 1; }
+/* 「今日已领」徽章用暖色（琥珀）：与绿色「剩余积分」区分，领取动作更醒目 */
 #channel-root .ofm_creditbadge {
-  border: 1px solid #0891b2;
-  background: rgb(8 145 178 / 12%);
-  color: #0891b2;
+  border: 1px solid var(--warn-line);
+  background: var(--warn-soft);
+  color: var(--warn);
   border-radius: 999px;
   padding: 2px 9px;
   font-family: var(--sd-monofont);
   font-size: 10.5px;
-}
-[data-theme="dark"] #channel-root .ofm_creditbadge {
-  border-color: #22d3ee;
-  background: rgb(34 211 238 / 14%);
-  color: #22d3ee;
 }
 #channel-root .ofm_creditbadge.strong {
   border-color: color-mix(in srgb, var(--sd-ok) 45%, transparent);
@@ -798,11 +830,16 @@ body:has(#channel-root) #ofm-motion-field { display: none !important; }
 /* ═══════════════════════════════════════════════════════════════════════════
    5 · 子标签页（用量 / 日志 / 备份）沿用新表单语言
    ═══════════════════════════════════════════════════════════════════════════ */
-#channel-root .ofm_hero,
-#channel-root .ofm_page {
+#channel-root .ofm_hero {
   border: 1px solid var(--sd-rule);
   background: var(--sd-surface);
   padding: 20px;
+}
+/* 外层页容器不再做卡：hero / KPI / 表格各自成卡，避免卡片套卡片 */
+#channel-root .ofm_page {
+  border: none;
+  background: none;
+  padding: 0;
 }
 #channel-root .ofm_hero h3,
 #channel-root .ofm_pagehead h2 { margin-top: 0; font-size: 18px; font-weight: 660; }
@@ -854,14 +891,17 @@ body:has(#channel-root) #ofm-motion-field { display: none !important; }
   #channel-root .sd-detail { padding: 18px 20px 22px; }
 }
 @media (max-width: 720px) {
-  #channel-root .sd-workspace { grid-template-columns: minmax(0, 1fr); }
+  /* 单列布局恢复文档流：工作区高度自适应内容，索引行横向滚动 */
+  #channel-root .sd-workspace { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; height: auto; }
   #channel-root .sd-index {
+    display: block;
     border-right: 0;
     border-bottom: 1px solid var(--sd-rule);
   }
   #channel-root .sd-index-list {
     display: flex;
     overflow-x: auto;
+    overflow-y: hidden;
     padding: 0 8px 10px;
     scrollbar-width: none;
   }

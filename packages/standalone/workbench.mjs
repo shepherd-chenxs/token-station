@@ -91,6 +91,11 @@ export function createWorkbench({ home = os.homedir(), env = process.env, platfo
       if (agents === null) throw error('此部署不支持写入客户端配置')
       return agents.disconnect(id)
     },
+    /* 断开预览：只读快照对比，给前端 magpie 风格的确认框用。 */
+    disconnectPreview({ id } = {}) {
+      if (agents === null) throw error('此部署不支持写入客户端配置')
+      return agents.preview(id)
+    },
     async dispose() {},
   }
 }

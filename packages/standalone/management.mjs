@@ -308,6 +308,9 @@ export function createManagement({ stores, runtime, channels, subscriptions, gat
     } else if (pathname === `${PREFIX}/workbench/connect` && method === 'POST' && workbench) {
       const body = await readBody(req)
       json(res, 200, { connection: workbench.connect({ id: body.id, model: body.model }) })
+    } else if (pathname === `${PREFIX}/workbench/disconnect/preview` && method === 'POST' && workbench) {
+      const body = await readBody(req)
+      json(res, 200, { preview: workbench.disconnectPreview({ id: body.id }) })
     } else if (pathname === `${PREFIX}/workbench/disconnect` && method === 'POST' && workbench) {
       const body = await readBody(req)
       json(res, 200, { connection: workbench.disconnect({ id: body.id }) })

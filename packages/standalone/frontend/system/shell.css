@@ -98,15 +98,16 @@ button { font: inherit; color: inherit; }
 }
 
 /* ── 浅灰栏 ────────────────────────────────────────────────────────────────
-   浅色主题下，侧边栏与桌面标题栏（ui/titlebar.css）用同一浅灰
-   （#ECECEE，用户指定色值），内容区保持纸白 —— 靠明度差分层。
+   浅色主题下，侧边栏与顶部导航栏（及桌面标题栏 ui/titlebar.css）用同一
+   浅灰（#ECECEE，用户指定色值），内容区保持纸白 —— 靠明度差分层。
 
-   实现方式：只在 .sidebar 作用域内重定义背景令牌。文字、线条、
+   实现方式：只在 .sidebar / .topbar 作用域内重定义背景令牌。文字、线条、
    强调色、焦点环、滚动条全部沿用全局浅色令牌（深色前景在浅灰上
    对比度足够）。--bg-3/--bg-4（悬停与徽标底）必须比栏底色更深一
    档：默认令牌里它们比白底更浅，在灰底上会形成「悬停变亮」的
    倒置层级。暗色主题本来就是深栏，不需要这套覆盖。 */
-:root:not([data-theme="dark"]) .sidebar {
+:root:not([data-theme="dark"]) .sidebar,
+:root:not([data-theme="dark"]) .topbar {
   --bg-0: #ececee;
   --bg-1: #ececee;
   --bg-3: #e1e1e4;

@@ -33,7 +33,16 @@ export function ChannelBrowser({ rpc, summary }: { rpc: Rpc; summary: Summary & 
   const backupFile = useRef<HTMLInputElement>(null)
   const onCredit = useCallback((value: string) => setCredit(value), [])
   const onHeadActions = useCallback((node: ReactNode) => setHeadActions(node), [])
-  useEffect(() => { setCredit(''); setHeadActions(null) }, [selected])
+  /* 切换渠道时清空上一渠道的余额胶囊与页头操作。必须用「渲染期调整状态」
+     而不是 useEffect：子 ChannelCard 挂载 effect 会先推上本渠道的按钮，
+     父组件的 effect 随后执行会把刚推上来的按钮清掉（子组件依赖不变不会
+     重新推送），页头按钮就消失了。渲染期调整先于子 effect 执行，顺序正确。 */
+  const [prevSelected, setPrevSelected] = useState(selected)
+  if (prevSelected !== selected) {
+    setPrevSelected(selected)
+    setCredit('')
+    setHeadActions(null)
+  }
   const mounted = useRef(false)
   const sequence = useRef(0)
   const detailHeading = useRef<HTMLHeadingElement>(null)
