@@ -1,5 +1,6 @@
 import fs from 'node:fs'
 import path from 'node:path'
+import { readFileSync } from 'node:fs'
 
 const fail = (message, statusCode = 400) => Object.assign(new Error(message), { statusCode })
 const object = value => value !== null && typeof value === 'object' && !Array.isArray(value)
@@ -206,25 +207,59 @@ function claudePickerOptions(rows, combos) {
 }
 
 /* Codex 目录条目：路由组在前（· routing group 后缀），模型行在后。
-   reasoning 字段是新版 Codex（0.171.0+）目录 schema 的**必填项** —— 只写
-   slug + display_name 会让 CLI 起来就崩（"missing field supported_reasoning_levels"，
-   2026-11-30 班底侧实报）。取 low/medium/high + 默认 medium，与 CLI 无目录时的
-   自身默认一致；none/minimal/xhigh 也在合法枚举里，按需再加。 */
-const CODEX_REASONING_LEVELS = ['low', 'medium', 'high']
+   2026-11-30：新版 Codex（rust-v0.171.0，protocol/src/openai_models.rs 的 ModelInfo）
+   把下列字段定为**必填**，缺一个 CLI 起来就崩（班底侧实报：
+   "missing field supported_reasoning_levels" → 逐个收敛到全量 schema）：
+     · supported_reasoning_levels：ReasoningEffortPreset 结构数组 { effort, description }，
+       合法枚举 none/minimal/low/medium/high/xhigh（binary 里实测）；
+     · shell_type（实测接受 "default"）、visibility（list/hide/none）、
+       supported_in_api、priority、support_verbosity（布尔）、
+       truncation_policy（{ mode: bytes|tokens, limit }）、experimental_supported_tools；
+     · base_instructions：语义校验（deserialize_model_infos_with_legacy_base）要求
+       每个模型必须带它或 model_messages.instructions_template —— 纯文本系统提示词，
+       无占位符。取 codex 官方 models-manager/prompt.md（通用模型提示词，186 行），
+       随本目录版本同步。 */
+const CODEX_REASONING_LEVELS = [
+  { effort: 'low', description: '低推理力度' },
+  { effort: 'medium', description: '中推理力度' },
+  { effort: 'high', description: '高推理力度' },
+]
 const CODEX_DEFAULT_REASONING_LEVEL = 'medium'
+const CODEX_CATALOG_MODEL_BASE = {
+  shell_type: 'default',
+  visibility: 'list',
+  supported_in_api: true,
+  priority: 0,
+  support_verbosity: false,
+  truncation_policy: { mode: 'tokens', limit: 272000 },
+  experimental_supported_tools: [],
+}
+let codexBaseInstructionsCache = null
+
+function codexBaseInstructions() {
+  if (codexBaseInstructionsCache === null) {
+    codexBaseInstructionsCache = readFileSync(new URL('./codex-base-prompt.md', import.meta.url), 'utf8')
+  }
+  return codexBaseInstructionsCache
+}
 
 function codexCatalogEntries(rows, combos) {
   const entries = []
   const seen = new Set()
   const reasoning = () => ({
     default_reasoning_level: CODEX_DEFAULT_REASONING_LEVEL,
-    supported_reasoning_levels: [...CODEX_REASONING_LEVELS],
+    supported_reasoning_levels: CODEX_REASONING_LEVELS.map(level => ({ ...level })),
+  })
+  const base = () => ({
+    ...CODEX_CATALOG_MODEL_BASE,
+    ...reasoning(),
+    base_instructions: codexBaseInstructions(),
   })
   for (const route of Array.isArray(combos) ? combos : []) {
     if (!object(route) || typeof route.id !== 'string' || route.id === '' || route.enabled === false) continue
     if (seen.has(route.id)) continue
     seen.add(route.id)
-    entries.push({ slug: route.id, display_name: `${route.name || route.id} · routing group`, ...reasoning() })
+    entries.push({ slug: route.id, display_name: `${route.name || route.id} · routing group`, ...base() })
   }
   for (const row of Array.isArray(rows) ? rows : []) {
     if (!object(row) || typeof row.id !== 'string' || row.id === '' || row.routable === false) continue
@@ -233,7 +268,7 @@ function codexCatalogEntries(rows, combos) {
     entries.push({
       slug: row.id,
       display_name: row.name && row.channel ? `${row.name} · ${row.channel}` : row.name || row.id,
-      ...reasoning(),
+      ...base(),
     })
   }
   return entries

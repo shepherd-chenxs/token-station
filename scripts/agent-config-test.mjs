@@ -271,10 +271,30 @@ check('codex feeds the catalog file and points model_catalog_json at it', () => 
     slug: 'combo:never-stuck',
     display_name: '永不卡住 · routing group',
     default_reasoning_level: 'medium',
-    supported_reasoning_levels: ['low', 'medium', 'high'],
+    supported_reasoning_levels: [
+      { effort: 'low', description: '低推理力度' },
+      { effort: 'medium', description: '中推理力度' },
+      { effort: 'high', description: '高推理力度' },
+    ],
+    shell_type: 'default',
+    visibility: 'list',
+    supported_in_api: true,
+    priority: 0,
+    support_verbosity: false,
+    truncation_policy: { mode: 'tokens', limit: 272000 },
+    experimental_supported_tools: [],
+    base_instructions: catalog.models[0].base_instructions,
   })
-  assert.ok(catalog.models.every(row => Array.isArray(row.supported_reasoning_levels) && row.supported_reasoning_levels.length > 0),
-    '新版 Codex 必填 supported_reasoning_levels，缺了 CLI 起来就崩')
+  /* 新版 Codex（rust-v0.171.0）目录 schema 必填字段全要在，缺一个 CLI 起来就崩；
+     base_instructions 走语义校验（deserialize_model_infos_with_legacy_base）。 */
+  assert.ok(catalog.models.every(row =>
+    Array.isArray(row.supported_reasoning_levels) && row.supported_reasoning_levels.length > 0
+    && row.shell_type === 'default' && row.visibility === 'list'
+    && row.supported_in_api === true && row.support_verbosity === false
+    && row.truncation_policy?.mode === 'tokens' && row.truncation_policy?.limit > 0
+    && Array.isArray(row.experimental_supported_tools)
+    && typeof row.base_instructions === 'string' && row.base_instructions.includes('You are a coding agent'),
+  ), '0.171.0 必填字段必须齐全（含 base_instructions）')
   assert.ok(catalog.models.some(row => row.slug === 'workbuddy/glm-5.2' && row.display_name === 'GLM-5.2 · workbuddy'))
 })
 
