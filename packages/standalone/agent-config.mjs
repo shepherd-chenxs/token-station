@@ -206,16 +206,25 @@ function claudePickerOptions(rows, combos) {
 }
 
 /* Codex 目录条目：路由组在前（· routing group 后缀），模型行在后。
-   只写 slug + display_name 两个核心字段，其余全部走 Codex 默认值，
-   避免猜测 schema 里 reasoning/visibility 等字段造成解析失败。 */
+   reasoning 字段是新版 Codex（0.171.0+）目录 schema 的**必填项** —— 只写
+   slug + display_name 会让 CLI 起来就崩（"missing field supported_reasoning_levels"，
+   2026-11-30 班底侧实报）。取 low/medium/high + 默认 medium，与 CLI 无目录时的
+   自身默认一致；none/minimal/xhigh 也在合法枚举里，按需再加。 */
+const CODEX_REASONING_LEVELS = ['low', 'medium', 'high']
+const CODEX_DEFAULT_REASONING_LEVEL = 'medium'
+
 function codexCatalogEntries(rows, combos) {
   const entries = []
   const seen = new Set()
+  const reasoning = () => ({
+    default_reasoning_level: CODEX_DEFAULT_REASONING_LEVEL,
+    supported_reasoning_levels: [...CODEX_REASONING_LEVELS],
+  })
   for (const route of Array.isArray(combos) ? combos : []) {
     if (!object(route) || typeof route.id !== 'string' || route.id === '' || route.enabled === false) continue
     if (seen.has(route.id)) continue
     seen.add(route.id)
-    entries.push({ slug: route.id, display_name: `${route.name || route.id} · routing group` })
+    entries.push({ slug: route.id, display_name: `${route.name || route.id} · routing group`, ...reasoning() })
   }
   for (const row of Array.isArray(rows) ? rows : []) {
     if (!object(row) || typeof row.id !== 'string' || row.id === '' || row.routable === false) continue
@@ -224,6 +233,7 @@ function codexCatalogEntries(rows, combos) {
     entries.push({
       slug: row.id,
       display_name: row.name && row.channel ? `${row.name} · ${row.channel}` : row.name || row.id,
+      ...reasoning(),
     })
   }
   return entries

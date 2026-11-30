@@ -267,7 +267,14 @@ check('codex feeds the catalog file and points model_catalog_json at it', () => 
   const catalog = JSON.parse(read(catalogFile))
   assert.ok(Array.isArray(catalog.models), '目录根是 models 数组')
   assert.equal(catalog.models.length, 3)
-  assert.deepEqual(catalog.models[0], { slug: 'combo:never-stuck', display_name: '永不卡住 · routing group' })
+  assert.deepEqual(catalog.models[0], {
+    slug: 'combo:never-stuck',
+    display_name: '永不卡住 · routing group',
+    default_reasoning_level: 'medium',
+    supported_reasoning_levels: ['low', 'medium', 'high'],
+  })
+  assert.ok(catalog.models.every(row => Array.isArray(row.supported_reasoning_levels) && row.supported_reasoning_levels.length > 0),
+    '新版 Codex 必填 supported_reasoning_levels，缺了 CLI 起来就崩')
   assert.ok(catalog.models.some(row => row.slug === 'workbuddy/glm-5.2' && row.display_name === 'GLM-5.2 · workbuddy'))
 })
 
