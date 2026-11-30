@@ -89,6 +89,9 @@ const suites = [
   ['model-test-finish-integration', 'model-test-finish-integration-test.mjs', []],
 
   ['standalone-nav', 'standalone-nav-test.mjs', []],
+  ['magpie-policy', 'magpie-policy-test.mjs', []],
+  ['gemini-gateway', 'gemini-gateway-test.mjs', []],
+  ['private-file-permissions', 'private-file-permissions-test.mjs', []],
 ].filter(([name]) => only === null || name.startsWith(only))
 
 if (only !== null && suites.length === 0) {

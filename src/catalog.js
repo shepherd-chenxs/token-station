@@ -450,20 +450,6 @@ function number(value) {
   return typeof value === 'number' && Number.isFinite(value) && value > 0 ? Math.trunc(value) : undefined
 }
 
-/**
- * Parse the gateway's `{"data":[{"id":…}]}` listing.
- *
- * Rows are kept whole by default rather than reduced to ids: `buildCatalog`
- * reads each row's own `context_length`/`max_output`/`reasoning_efforts`, which
- * is what keeps the picker's numbers in step with the roster without a release.
- * Pass `{ idsOnly: true }` for a lane whose builder wants bare ids.
- */
-export function parseListing(payload, { idsOnly = false } = {}) {
-  const rows = Array.isArray(payload?.data) ? payload.data : Array.isArray(payload?.models) ? payload.models : Array.isArray(payload) ? payload : []
-  const kept = rows.filter(row => typeof row === 'string' ? row !== '' : typeof row?.id === 'string' && row.id !== '')
-  return idsOnly ? kept.map(row => (typeof row === 'string' ? row : row.id)) : kept
-}
-
 // ── the extension lane ─────────────────────────────────────────────────────────
 
 /** Catalog tag for models an installed extension serves. */

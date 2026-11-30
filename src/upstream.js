@@ -466,16 +466,6 @@ export function restoreToolName(name, map) {
   return map.get(name) ?? name
 }
 
-/** Session-scoped identity used to pick a decoy out of a real tool call. */
-export function declaredToolNames(body) {
-  const names = new Set()
-  for (const tool of Array.isArray(body.tools) ? body.tools : []) {
-    const n = declaredToolName(tool)
-    if (n) names.add(n)
-  }
-  return names
-}
-
 function truncateSession(value) {
   if (typeof value !== 'string') return ''
   const trimmed = value.trim()
@@ -485,7 +475,7 @@ function truncateSession(value) {
 /** The Anthropic API version the Messages lane sends. */
 const ANTHROPIC_API_VERSION = '2023-06-01'
 
-export { truncateSession, randomID, randomProjectId, MAX_TOOL_NAME_LEN, ANTHROPIC_API_VERSION }
+export { truncateSession, randomID, MAX_TOOL_NAME_LEN }
 
 /**
  * A fresh per-request project id, exposed for callers that want to pin the

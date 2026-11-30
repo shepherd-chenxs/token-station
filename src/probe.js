@@ -210,31 +210,3 @@ export async function detectEgress({ signal, timeoutMs = 8000 } = {}) {
   }
   return undefined
 }
-
-/**
- * Probe a whole catalog with a bounded fan-out.
- *
- * Concurrency stays low on purpose: this lane accounts quota per session and
- * answers 429 with growing retry-after, so a wide burst would throttle the very
- * user whose availability we are establishing. A round probes every model —
- * partial rounds leave verdicts stale and the picker half-explained — and the
- * periodic loop holds *whole rounds* off while a quota backoff window is open
- * (the caller's concern, see index.js) instead of truncating this one.
- */
-export async function probeCatalog(models, options = {}, onResult = () => {}, concurrency = 2) {
-  const results = {}
-  let cursor = 0
-  const workers = Array.from({ length: Math.max(1, Math.min(concurrency, models.length)) }, async () => {
-    while (cursor < models.length) {
-      const index = cursor++
-      const model = models[index]
-      // A late reply is still the sample that began before a newer manual test.
-      const startedAt = Date.now()
-      const result = { ...await probeModel(model, options), startedAt }
-      results[model.id] = result
-      onResult(model.id, result)
-    }
-  })
-  await Promise.all(workers)
-  return results
-}

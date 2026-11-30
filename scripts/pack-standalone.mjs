@@ -23,6 +23,7 @@ const sourceFiles = [
   'packages/standalone/service.mjs',
   'packages/standalone/management.mjs',
   'packages/standalone/desktop-update.mjs',
+  'packages/standalone/gateway-keys.mjs',
   'packages/standalone/login-terminal.mjs',
   'packages/standalone/open-external.mjs',
 
@@ -36,7 +37,7 @@ const sourceFiles = [
   'packages/standalone/web/assets.json',
   ...['adapter', 'aggregate', 'anthropic', 'catalog', 'channel', 'combos', 'effort',
     'egress', 'forward', 'gemini', 'http', 'local-optimize',
-    'loopback-fetch', 'magpie-policy', 'messages', 'model-test', 'open-external', 'probe', 'recovery',
+    'magpie-policy', 'messages', 'model-test', 'open-external', 'probe', 'recovery',
     'store', 'stream', 'subscriptions', 'subscription-completion', 'subscription-adapter', 'token-saver', 'trust', 'upstream']
     .map(name => `src/${name}.js`),
   ...['completion', 'runtime', 'stats'].map(name => `src/core/${name}.js`),
