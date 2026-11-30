@@ -17,6 +17,10 @@
  * 把 `关闭思考` 画到最右并点亮满格能量。
  */
 
+import fs from 'node:fs'
+import { registerHooks } from 'node:module'
+import { fileURLToPath } from 'node:url'
+
 const CASES = [
   // [说明, 输入模型, 期望的档位序]
   ['dfmodel 真实键序（high/max/low + 追加 none）',
@@ -94,4 +98,40 @@ export function verifyQoderEffortOrder(qoderEffortsFor, sortEffortsByStrength) {
   // ── 7. 边界 ───────────────────────────────────────────────────────────────
   eq(sortEffortsByStrength([]), [], '空数组 → 空数组')
   eq(sortEffortsByStrength(['none']), ['none'], '单档原样返回')
+}
+
+// ── 独立运行入口：node scripts/qoder-effort-order-test.mjs ──
+// 被测实现住在 vendor/channel-pack/src/qoder-adapter.ts，它用了构造函数
+// 参数属性（Node 的 strip-only 类型剥离不支持），与 auto-checkin-tick-test.mjs
+// 相同，用 typescript.transpileModule 转换后加载；`@deepseek-ai/*` 内核符号
+// 重定向到离线替身 channel-pack-kernel.mjs。
+const ts = (await import('typescript')).default
+const sourceRoot = new URL('../vendor/channel-pack/src/', import.meta.url).href
+const kernel = new URL('./lib/channel-pack-kernel.mjs', import.meta.url).href
+const hooks = registerHooks({
+  resolve(specifier, context, nextResolve) {
+    if (specifier.startsWith('@deepseek-ai/')) return { url: kernel, shortCircuit: true }
+    if (context.parentURL?.startsWith(sourceRoot) && specifier.startsWith('.') && specifier.endsWith('.js')) {
+      const target = new URL(specifier.slice(0, -3) + '.ts', context.parentURL)
+      if (fs.existsSync(target)) return { url: target.href, shortCircuit: true }
+    }
+    return nextResolve(specifier, context)
+  },
+  load(url, context, nextLoad) {
+    if (url.startsWith(sourceRoot) && url.endsWith('.ts')) return {
+      format: 'module', shortCircuit: true,
+      source: ts.transpileModule(fs.readFileSync(fileURLToPath(url), 'utf8'), {
+        compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
+        fileName: fileURLToPath(url),
+      }).outputText,
+    }
+    return nextLoad(url, context)
+  },
+})
+try {
+  const { qoderEffortsFor, sortEffortsByStrength } = await import('../vendor/channel-pack/src/qoder-adapter.ts')
+  verifyQoderEffortOrder(qoderEffortsFor, sortEffortsByStrength)
+  console.log('qoder-effort-order-test passed')
+} finally {
+  hooks.deregister()
 }

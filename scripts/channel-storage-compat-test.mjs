@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
+import { registerHooks } from 'node:module'
+import { fileURLToPath } from 'node:url'
 
 export async function verifyChannelStorageCompatibility() {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'ofm-storage-compat-'))
@@ -72,4 +74,39 @@ export async function verifyChannelStorageCompatibility() {
     for (const dispose of disposals.reverse()) dispose()
     fs.rmSync(home, { recursive: true, force: true })
   }
+}
+
+// ── 独立运行入口：node scripts/channel-storage-compat-test.mjs ──
+// 依赖链里的 channel-pack-store.ts 用了构造函数参数属性（Node 的 strip-only
+// 类型剥离不支持），与 auto-checkin-tick-test.mjs 相同，用
+// typescript.transpileModule 转换后加载；`@deepseek-ai/*` 内核符号重定向到
+// 离线替身 channel-pack-kernel.mjs。
+const ts = (await import('typescript')).default
+const sourceRoot = new URL('../vendor/channel-pack/src/', import.meta.url).href
+const kernel = new URL('./lib/channel-pack-kernel.mjs', import.meta.url).href
+const hooks = registerHooks({
+  resolve(specifier, context, nextResolve) {
+    if (specifier.startsWith('@deepseek-ai/')) return { url: kernel, shortCircuit: true }
+    if (context.parentURL?.startsWith(sourceRoot) && specifier.startsWith('.') && specifier.endsWith('.js')) {
+      const target = new URL(specifier.slice(0, -3) + '.ts', context.parentURL)
+      if (fs.existsSync(target)) return { url: target.href, shortCircuit: true }
+    }
+    return nextResolve(specifier, context)
+  },
+  load(url, context, nextLoad) {
+    if (url.startsWith(sourceRoot) && url.endsWith('.ts')) return {
+      format: 'module', shortCircuit: true,
+      source: ts.transpileModule(fs.readFileSync(fileURLToPath(url), 'utf8'), {
+        compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
+        fileName: fileURLToPath(url),
+      }).outputText,
+    }
+    return nextLoad(url, context)
+  },
+})
+try {
+  await verifyChannelStorageCompatibility()
+  console.log('channel-storage-compat-test passed')
+} finally {
+  hooks.deregister()
 }

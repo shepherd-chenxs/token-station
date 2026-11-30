@@ -92,6 +92,9 @@ const suites = [
   ['magpie-policy', 'magpie-policy-test.mjs', []],
   ['gemini-gateway', 'gemini-gateway-test.mjs', []],
   ['private-file-permissions', 'private-file-permissions-test.mjs', []],
+  ['channel-queue-policy', 'channel-queue-policy-test.mjs', []],
+  ['channel-storage-compat', 'channel-storage-compat-test.mjs', []],
+  ['qoder-effort-order', 'qoder-effort-order-test.mjs', []],
 ].filter(([name]) => only === null || name.startsWith(only))
 
 if (only !== null && suites.length === 0) {

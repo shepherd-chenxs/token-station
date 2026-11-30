@@ -1,4 +1,9 @@
 import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { registerHooks } from 'node:module'
+import { fileURLToPath } from 'node:url'
 
 /** 与实际适配器注册入口组合验证槽位资格和跨重试续期预算。 */
 export async function verifyChannelQueuePolicies({ makePool, collect, success, sse }) {
@@ -151,4 +156,131 @@ export async function verifyChannelQueuePolicies({ makePool, collect, success, s
   assert.deepEqual(refreshes.slice(previousRefreshes), [[undefined, undefined], [undefined, 'auth']])
   assert.equal(sends.get('expired'), 2)
   console.log('ok  queue refresh fallback: no-pool concurrent direct/prepared requests, stale expiry across queue restart')
+}
+
+// ── 独立运行入口：node scripts/channel-queue-policy-test.mjs ──
+// 被测适配器住在 vendor/channel-pack/src/*.ts，依赖链里的 channel-pack-store.ts
+// 用了构造函数参数属性（Node 的 strip-only 类型剥离不支持），与
+// auto-checkin-tick-test.mjs 相同，用 typescript.transpileModule 转换后加载；
+// `@deepseek-ai/*` 内核符号重定向到离线替身 channel-pack-kernel.mjs。
+const ts = (await import('typescript')).default
+const sourceRoot = new URL('../vendor/channel-pack/src/', import.meta.url).href
+const kernel = new URL('./lib/channel-pack-kernel.mjs', import.meta.url).href
+// 适配器按真实 dsh-llm 的契约以 `new LlmError(message, code, options)` 抛错，
+// 而 channel-pack-kernel.mjs 的替身是 `(code, message)` —— 与
+// channel-pack-test.mjs 相同，用 data: URL 覆写 dsh-llm 的 LlmError 与
+// createUserMessage。
+const llmKernel = `data:text/javascript,${encodeURIComponent(`
+export * from ${JSON.stringify(kernel)}
+export class LlmError extends Error {
+  constructor(message, code, options) {
+    super(message, options)
+    this.code = code
+    this.status = options?.status
+    // 与真实 dsh-llm 的 LlmError 对齐：渠道适配器会从 failure 上读
+    // providerRetryAfterMs（429/Retry-After 的冷却时长）。
+    this.failure = Object.freeze({
+      message, code,
+      ...(options?.status === undefined ? {} : { status: options.status }),
+      ...(options?.providerRetryAfterMs === undefined ? {} : { providerRetryAfterMs: options.providerRetryAfterMs }),
+    })
+  }
+}
+let nextMessage = 0
+export function createUserMessage(value) { return { id: 'fixture-message-' + ++nextMessage, ...value } }
+`)}`
+const hooks = registerHooks({
+  resolve(specifier, context, nextResolve) {
+    if (specifier === '@deepseek-ai/dsh-llm') return { url: llmKernel, shortCircuit: true }
+    if (specifier.startsWith('@deepseek-ai/')) return { url: kernel, shortCircuit: true }
+    if (context.parentURL?.startsWith(sourceRoot) && specifier.startsWith('.') && specifier.endsWith('.js')) {
+      const target = new URL(specifier.slice(0, -3) + '.ts', context.parentURL)
+      if (fs.existsSync(target)) return { url: target.href, shortCircuit: true }
+    }
+    return nextResolve(specifier, context)
+  },
+  load(url, context, nextLoad) {
+    if (url.startsWith(sourceRoot) && url.endsWith('.ts')) return {
+      format: 'module', shortCircuit: true,
+      source: ts.transpileModule(fs.readFileSync(fileURLToPath(url), 'utf8'), {
+        compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
+        fileName: fileURLToPath(url),
+      }).outputText,
+    }
+    return nextLoad(url, context)
+  },
+})
+
+// 被测适配器期望的离线辅助：
+// - collect 把整条流消费到结束，结果经 await / assert.rejects 观察；
+// - sse 把 [event, data] 对编成 SSE 帧。排队错误（HTTP 503 体或流内 error 帧，
+//   都是 `{error:{code:'model_queued',…}}`）由 model-queue 的
+//   throwIfModelQueued 统一识别为 ModelQueuedError，轮换层据此换槽/续期；
+// - success 按 provider 返回最小成功响应：OpenAI 兼容渠道消费 `choices` SSE，
+//   trae 消费 SOLO 事件流（output/done），gemini 消费 `candidates` SSE。
+const collect = async stream => { for await (const chunk of stream) { /* 消费到结束 */ } }
+const sse = frames => new Response(
+  frames.map(([event, data]) => `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`).join(''),
+  { status: 200, headers: { 'content-type': 'text/event-stream' } })
+const successBody = provider => {
+  if (provider === 'trae') {
+    return [
+      'event: output\ndata: {"response":"ok"}\n\n',
+      'event: done\ndata: {"finish_reason":"stop"}\n\n',
+    ].join('')
+  }
+  if (provider === 'gemini') {
+    return 'data: {"candidates":[{"content":{"parts":[{"text":"ok"}]},"finishReason":"STOP"}]}\n\n'
+  }
+  return [
+    'data: {"choices":[{"delta":{"content":"ok"}}]}\n\n',
+    'data: {"choices":[{"delta":{},"finish_reason":"stop"}]}\n\n',
+    'data: [DONE]\n\n',
+  ].join('')
+}
+const success = provider => new Response(successBody(provider),
+  { status: 200, headers: { 'content-type': 'text/event-stream' } })
+
+// makePool 用真实 AccountPool 预置账号：state.json 先行落盘（pool 懒加载，
+// 首次访问时读入），`rows` 暴露测试行对象，credentials.resolve 也从行对象
+// 读取 —— refresh 回调对 row.credential 的改写（续期后的 token）因此对
+// 适配器的整条凭据链立即可见。
+const { AccountPool } = await import('../vendor/channel-pack/src/account-pool.ts')
+const scratchRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'ofm-queue-policy-'))
+const homes = []
+const makePool = (provider, ids) => {
+  const home = path.join(scratchRoot, `${provider}-${ids.join('-')}`)
+  fs.mkdirSync(path.join(home, 'channel-pack'), { recursive: true })
+  homes.push(home)
+  process.env.DSH_CHANNEL_PACK_STATE_DIR = home
+  process.env.DSH_HOME = home
+  const rows = ids.map(id => ({
+    entry: { id, provider, nickname: `fixture-${id}`, enabled: true, refreshable: false,
+      credentialRef: `${provider}-account-${id}`, createdAt: 1 },
+    credential: {},
+  }))
+  fs.writeFileSync(path.join(home, 'channel-pack', 'state.json'),
+    JSON.stringify({ accounts: rows.map(row => row.entry), disabledModels: {} }))
+  const ctx = {
+    profileContext: { home },
+    credentials: { async resolve(ref) {
+      const row = rows.find(row => row.entry.credentialRef === ref)
+      if (row === undefined) throw new Error(`fixture credential missing: ${ref}`)
+      return { value: JSON.stringify(row.credential) }
+    } },
+    logger: { info() {}, warn() {}, error() {} },
+    get(name) { return this[name] },
+    effect(install) { const dispose = install(); if (typeof dispose === 'function') dispose() },
+  }
+  const pool = new AccountPool(ctx)
+  Object.defineProperty(pool, 'rows', { get: () => rows })
+  return pool
+}
+
+try {
+  await verifyChannelQueuePolicies({ makePool, collect, success, sse })
+  console.log('channel-queue-policy-test passed')
+} finally {
+  hooks.deregister()
+  fs.rmSync(scratchRoot, { recursive: true, force: true })
 }

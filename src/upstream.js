@@ -31,7 +31,6 @@ import {
   officialTool,
   phaseAgeMs,
   randomID,
-  randomProjectID,
   shapeToolSurface,
   renamableToolName,
   sessionPhaseMs,
@@ -257,23 +256,6 @@ export function gatewayHeaders(options) {
   return o2aGatewayHeaders(options)
 }
 
-/**
- * The name a tool declaration carries, whichever of the two wire shapes it uses.
- *
- * Chat puts it at `function.name`, Responses and the flat Anthropic shape put it at
- * the top level. A non-string or blank name is treated as absent rather than coerced,
- * because a blank tool name would be sent upstream as a declaration the model cannot
- * call and the caller would see a silent no-op instead of an error.
- */
-function declaredToolName(declaration) {
-  if (declaration === null || typeof declaration !== 'object') return ''
-  const candidates = [declaration.name, declaration.function?.name]
-  for (const candidate of candidates) {
-    if (typeof candidate === 'string' && candidate.trim() !== '') return candidate.trim()
-  }
-  return ''
-}
-
 /** The shape name one `style` argument speaks. */
 function shapeOf(style) {
   return style === true ? 'flat' : style === 'claude' ? 'claude' : 'chat'
@@ -472,15 +454,4 @@ function truncateSession(value) {
   return trimmed.length > MAX_SESSION_LENGTH ? trimmed.slice(0, MAX_SESSION_LENGTH) : trimmed
 }
 
-/** The Anthropic API version the Messages lane sends. */
-const ANTHROPIC_API_VERSION = '2023-06-01'
-
 export { truncateSession, randomID, MAX_TOOL_NAME_LEN }
-
-/**
- * A fresh per-request project id, exposed for callers that want to pin the
- * same id across a retried turn. The lane default is one per request.
- */
-function randomProjectId() {
-  return randomProjectID()
-}
