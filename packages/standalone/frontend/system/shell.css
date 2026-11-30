@@ -162,9 +162,7 @@ button { font: inherit; color: inherit; }
   height: 30px;
   flex: none;
   color: var(--fg-0);
-  transition: transform var(--dur-slow) var(--ease-spring);
 }
-.console-brand:hover .console-mark { transform: translateY(-1px) rotate(-3deg); }
 .console-brand small {
   display: block;
   font-size: 10.5px;
@@ -237,6 +235,27 @@ button { font: inherit; color: inherit; }
 /* 二级导航项：缩进对齐，不显示序号 */
 .console-nav-item.console-nav-sub { min-height: 30px; padding: 5px 10px 5px 36px; font-size: 12px; gap: 8px; }
 .console-nav-sub.selected { font-weight: 480; }
+
+/* 分组目录折叠：grid-rows 0fr/1fr 高度动画，内容层 overflow 裁切 */
+.console-nav-children {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows var(--dur-base) var(--ease-snap);
+}
+.console-nav-children-inner { min-height: 0; overflow: hidden; }
+.console-nav-children[data-collapsed] { grid-template-rows: 0fr; }
+
+/* 父项折叠指示箭头：收起指右、展开指下 */
+.console-nav-item .console-nav-chevron {
+  margin-left: auto;
+  opacity: .55;
+  transform: rotate(-90deg);
+  transition: transform var(--dur-base) var(--ease-spring), opacity var(--dur-fast) ease;
+}
+.console-nav-item[aria-expanded='true'] .console-nav-chevron { transform: rotate(0deg); }
+/* 覆盖通用 svg 悬停位移 —— 箭头只做透明度反馈，不跟着平移 */
+.console-nav-item:hover .console-nav-chevron { opacity: 1; transform: rotate(var(--chevron-rot, -90deg)); }
+.console-nav-item[aria-expanded='true']:hover .console-nav-chevron { --chevron-rot: 0deg; }
 
 .count-badge {
   margin-left: auto;
@@ -868,6 +887,10 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--f
   /* flex:none 是关键：默认 flex-shrink:1 会把文字压到互相重叠 */
   .console-nav-item { width: auto; min-height: 30px; padding: 5px 10px; white-space: nowrap; flex: none; scroll-snap-align: center; }
   .console-nav-item.console-nav-sub { padding-left: 10px; }
+  /* 窄屏横排条带：折叠组展平为普通兄弟项，收起时整组隐藏（不保留动画占位） */
+  .console-nav-children { display: contents; }
+  .console-nav-children[data-collapsed] { display: none; }
+  .console-nav-item .console-nav-chevron { display: none; }
   .console-nav-item span:not(.console-nav-indicator):not(.count-badge) { display: inline; white-space: nowrap; }
   .console-nav-indicator { display: none; }
   .count-badge { display: none; }

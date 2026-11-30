@@ -1,4 +1,4 @@
-import { Activity, Boxes, Cable, ChevronRight, LayoutDashboard, LogOut, Moon, Monitor, Network, PanelsTopLeft, Route, RotateCw, Settings2, Sun } from 'lucide-react'
+import { Activity, Boxes, Cable, ChevronDown, ChevronRight, LayoutDashboard, LogOut, Moon, Monitor, Network, PanelsTopLeft, Route, RotateCw, Settings2, Sun } from 'lucide-react'
 import { Fragment, useEffect, useState, useRef } from 'react'
 import type { ComponentType } from 'react'
 import { createPortal, flushSync } from 'react-dom'
@@ -160,6 +160,21 @@ export function Sidebar({ page, summary, host }: { page: Page; summary?: Summary
     return () => { window.clearTimeout(timer); window.removeEventListener('resize', scroll) }
   }, [page])
   const groups: NavGroup[] = CORE_NAVIGATION
+  // 分组目录（有二级页的父项）可折叠：点击父项只开合，不跳转。
+  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set())
+  // 从面包屑或其它入口跳到某个子页时，把所在分组自动展开，避免页面已切换而导航项被藏住。
+  useEffect(() => {
+    for (const group of CORE_NAVIGATION) for (const item of group.items) {
+      if (item.children?.some(child => child.id === page)) {
+        setCollapsed(prev => {
+          if (!prev.has(item.id)) return prev
+          const next = new Set(prev)
+          next.delete(item.id)
+          return next
+        })
+      }
+    }
+  }, [page])
   return <>
     <a className="console-brand" href="/" aria-label="词元驿站 首页">
       <BrandMark className="console-mark" size={30} />
@@ -172,21 +187,37 @@ export function Sidebar({ page, summary, host }: { page: Page; summary?: Summary
         const children = item.children ?? []
         const childActive = children.some(child => child.id === page)
         const exact = page === item.id
+        // 有二级页的父项是「目录」：点击只开合折叠，不跳转 —— 进入子页走
+        // 子项或面包屑。无子页的项保持原跳转行为。
+        const isGroup = children.length > 0
+        const open = !collapsed.has(item.id)
         return <Fragment key={item.id}>
           <button className={`console-nav-item ${exact ? 'selected' : ''} ${childActive ? 'child-active' : ''}`}
             aria-current={exact ? 'page' : undefined}
-            // 有二级页的父项是「入口」：点击落到默认子页，而不是一个独立页面。
-            onClick={() => host.navigate(children[0]?.id ?? item.id)}>
+            aria-expanded={isGroup ? open : undefined}
+            onClick={() => {
+              if (!isGroup) { host.navigate(item.id); return }
+              setCollapsed(prev => {
+                const next = new Set(prev)
+                if (open) next.add(item.id); else next.delete(item.id)
+                return next
+              })
+            }}>
             <span className="console-nav-indicator" aria-hidden="true" />
             <item.icon size={16} strokeWidth={1.7} /><span>{item.name}</span>
             {item.id === 'models' && <span className="count-badge">{summary?.catalog.length ?? '—'}</span>}
+            {isGroup && <ChevronDown size={13} className="console-nav-chevron" aria-hidden="true" />}
           </button>
-          {children.map(child => <button key={child.id}
-            className={`console-nav-item console-nav-sub ${page === child.id ? 'selected' : ''}`}
-            aria-current={page === child.id ? 'page' : undefined} onClick={() => host.navigate(child.id)}>
-            <span className="console-nav-indicator" aria-hidden="true" />
-            <span>{child.name}</span>
-          </button>)}
+          {isGroup && <div className="console-nav-children" data-collapsed={!open || undefined}>
+            <div className="console-nav-children-inner">
+              {children.map(child => <button key={child.id}
+                className={`console-nav-item console-nav-sub ${page === child.id ? 'selected' : ''}`}
+                aria-current={page === child.id ? 'page' : undefined} onClick={() => host.navigate(child.id)}>
+                <span className="console-nav-indicator" aria-hidden="true" />
+                <span>{child.name}</span>
+              </button>)}
+            </div>
+          </div>}
         </Fragment>
       })}
     </div>)}</nav>
