@@ -25,7 +25,7 @@ node scripts/build-standalone-ui.mjs
 npm run start:standalone
 ```
 
-The service uses `~/.our-free-model` and port `18900` by default, with its own
+The service uses `~/.our-free-model` and port `18063` by default, with its own
 management key and API key. Open the one-time management link printed in the
 terminal. If the port is busy, another free port is chosen automatically.
 

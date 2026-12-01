@@ -15,12 +15,12 @@ npm run start:standalone
 也可以指定端口和数据目录：
 
 ```powershell
-npm run start:standalone -- --port 18900 --data-dir F:\ofm-data
+npm run start:standalone -- --port 18063 --data-dir F:\ofm-data
 ```
 
 启动打印管理页面的一次性登录链接、实际 API 地址与密钥文件位置，不打印 API Key。
 在浏览器打开管理链接即可使用控制台，链接 10 分钟内有效且仅能兑换一次。
-默认端口是 `18900`；
+默认端口是 `18063`；
 端口被占用时沿用共享监听器的自动选端口逻辑。后续启动优先使用本产品上次保存的端口；
 `--port` 可以覆盖，`0` 表示由系统分配。
 
