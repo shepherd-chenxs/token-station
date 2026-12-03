@@ -7,7 +7,7 @@ import { JsonStore, SETTINGS_INITIAL, STATS_INITIAL, STATS_VERSION, buildModelVi
 import { STATE } from '../probe.js'
 import { CODE, UpstreamError } from '../http.js'
 import { runModelTest, modelAvailability } from '../model-test.js'
-import { DEFAULT_LEVEL } from '../effort.js'
+import { declaredDefaultLevel, hasDeclaredEffortMenu } from '../effort.js'
 import { createForwardCompletion, publicModelRows } from './completion.js'
 import { isSubscriptionEntry, subscriptionCatalog } from '../subscription-adapter.js'
 
@@ -164,14 +164,20 @@ export function createModelRuntime({
   })
 
   const latestTests = new Map()
-  async function testModel(id, effort = DEFAULT_LEVEL, { signal } = {}) {
+  async function testModel(id, effort, { signal } = {}) {
     if (disposed) throw new UpstreamError('Model runtime stopped', CODE.aborted)
     if (settings.get().enabled === false) throw new UpstreamError('Inference is paused', CODE.client)
     const entry = catalog.find(candidate => candidate.id === id)
     if (!entry) throw new UpstreamError('Unknown model "' + id + '"', CODE.client, { status: 404 })
     const token = {}
     latestTests.set(id, token)
-    const selectedEffort = effort === undefined || effort === '' ? DEFAULT_LEVEL : effort
+    // 目录没声明档位的模型，档位只在渠道那边知道：替它挑默认档（`balanced`）会被
+    // 上游按「不支持的档位」把整轮拒掉 —— 实测 2026-12-03，`workbuddy/hy4-preview`
+    // 只认 `high`，模型清单的「测试」因此永远显示实测失败。声明了菜单的模型用自己
+    // 的默认档；没声明的**不下发**，让模型自身的默认生效。
+    const selectedEffort = effort === undefined || effort === ''
+      ? hasDeclaredEffortMenu(entry) ? declaredDefaultLevel(entry) : undefined
+      : effort
     const linkedSignal = signal ? AbortSignal.any([signal, lifetime.signal]) : lifetime.signal
     const persist = row => {
       if (disposed || linkedSignal.aborted || latestTests.get(id) !== token) return false
@@ -184,7 +190,7 @@ export function createModelRuntime({
       const measured = await runModelTest(testSignal => adapter.stream({
         provider: ROUTE_MAIN, model: entry.id,
         messages: [{ role: 'user', content: 'Reply with exactly: OK' }],
-        reasoningEffort: selectedEffort, sessionId: 'bench:' + entry.id + ':' + selectedEffort,
+        reasoningEffort: selectedEffort, sessionId: 'bench:' + entry.id + ':' + (selectedEffort ?? 'default'),
         signal: testSignal,
       }, entry, state()), { signal: linkedSignal })
       if (linkedSignal.aborted || disposed) throw new UpstreamError('Text test cancelled', CODE.aborted)

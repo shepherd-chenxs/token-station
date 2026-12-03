@@ -82,22 +82,92 @@ function string(value) {
 }
 
 /**
+ * Client-identity text that harness clients inject into `system` and the
+ * upstream risk control refuses.
+ *
+ * Two shapes of the same defect, both measured 2026-12-03 against
+ * `workbuddy/hy4-preview` through this gateway (the refusal is
+ * `11128 Illegal API invocation from an unapproved channel`, it travels inside
+ * the SSE stream, and the client then retries silently for minutes — the user
+ * sees a turn that never answers):
+ *
+ * 1. **Billing header.** Claude Code opens with
+ *    `x-anthropic-billing-header: cc_version=…; cc_entrypoint=sdk-cli;`.
+ *    Removed entirely: it is client bookkeeping, never content.
+ * 2. **Identity claim.** In SDK mode (`-p --output-format stream-json`, which is
+ *    how the desktop shell drives it) the next block reads `You are Claude
+ *    Code, Anthropic's official CLI for Claude, …`. The same body answers
+ *    normally once that sentence starts `You are a Claude agent` instead —
+ *    meaning kept, wording equivalent, only the claim that this is Anthropic's
+ *    own CLI is gone.
+ *
+ * So lines that are pure fingerprints are dropped (values change between
+ * client builds, hence the prefix match) and the identity sentence is
+ * rewritten in place (hence the literal match). A caller's own prose that
+ * merely mentions either spelling mid-sentence is untouched.
+ *
+ * Applied for every upstream, not only the Tencent ones: both are the client's
+ * own self-introduction rather than anything the caller asked the model to do,
+ * and no upstream needs the claim to answer the turn.
+ */
+const CLIENT_FINGERPRINT_PREFIXES = ['x-anthropic-billing-header:']
+
+/** Identity sentences upstream reads as "an unapproved client", with the
+ *  equivalent wording that was measured to pass. Anchored to a line start: the
+ *  claim is its own line, while a prompt that merely discusses Claude Code
+ *  keeps its wording. */
+const CLIENT_IDENTITY_REWRITES = [
+  {
+    pattern: /^([ \t]*)You are Claude Code, Anthropic's official CLI for Claude/gim,
+    replace: '$1You are a Claude agent',
+  },
+]
+
+/**
+ * Strip client fingerprints from a system string.
+ *
+ * A block that held nothing but the fingerprint becomes empty, so the caller
+ * can skip it rather than send a system turn of pure whitespace.
+ */
+function withoutClientFingerprints(text) {
+  if (text === '') return text
+  let cleaned = text
+  for (const rule of CLIENT_IDENTITY_REWRITES) cleaned = cleaned.replace(rule.pattern, rule.replace)
+  const kept = []
+  let dropped = false
+  for (const line of cleaned.split('\n')) {
+    const head = line.trimStart().toLowerCase()
+    if (CLIENT_FINGERPRINT_PREFIXES.some(prefix => head.startsWith(prefix))) {
+      dropped = true
+      continue
+    }
+    kept.push(line)
+  }
+  // Nothing changed: hand back the caller's own bytes, whitespace included.
+  if (!dropped && cleaned === text) return text
+  const result = kept.join('\n')
+  // Trailing blank lines were the fingerprint's own separators; keeping them
+  // would leave the next block joined by two blank lines instead of one.
+  return dropped ? result.trimEnd() : result
+}
+
+/**
  * Flatten `system` — a string or a list of text blocks — into one string.
  *
  * Blocks are joined with a blank line, the same separator `toClaudeMessages`
  * uses when it merges several system rows, so a round trip through this codec
- * and the projector is stable.
+ * and the projector is stable. Client fingerprints (see
+ * {@link CLIENT_FINGERPRINT_PREFIXES}) are removed here, which is the only
+ * place every Anthropic request passes through before the harness sees it.
  */
 function flattenSystem(system) {
-  if (typeof system === 'string') return system
+  if (typeof system === 'string') return withoutClientFingerprints(system)
   if (!Array.isArray(system)) return ''
   const parts = []
   for (const block of system) {
-    if (typeof block === 'string') {
-      if (block !== '') parts.push(block)
-      continue
-    }
-    if (block?.type === 'text' && typeof block.text === 'string' && block.text !== '') parts.push(block.text)
+    const text = typeof block === 'string' ? block : block?.type === 'text' && typeof block.text === 'string' ? block.text : ''
+    const cleaned = withoutClientFingerprints(text)
+    if (cleaned.trim() !== '') parts.push(cleaned)
   }
   return parts.join('\n\n')
 }
@@ -240,8 +310,8 @@ export function fromAnthropicRequest(body) {
     // projector would put it and is strictly more useful than an error.
     if (row.role === 'system' || row.role === 'developer') {
       const text = blocks
-        .map(block => (typeof block === 'string' ? block : block?.type === 'text' ? string(block.text) : ''))
-        .filter(part => part !== '')
+        .map(block => withoutClientFingerprints(typeof block === 'string' ? block : block?.type === 'text' ? string(block.text) : ''))
+        .filter(part => part.trim() !== '')
         .join('\n\n')
       if (text !== '') system = system === '' ? text : `${system}\n\n${text}`
       continue

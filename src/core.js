@@ -195,7 +195,7 @@ import { JsonStore, SETTINGS_INITIAL, STATS_INITIAL, STATS_VERSION, buildModelVi
 import { STATE } from "./probe.js";
 import { CODE, UpstreamError } from "./http.js";
 import { runModelTest, modelAvailability } from "./model-test.js";
-import { DEFAULT_LEVEL } from "./effort.js";
+import { declaredDefaultLevel, hasDeclaredEffortMenu } from "./effort.js";
 import { isSubscriptionEntry, subscriptionCatalog } from "./subscription-adapter.js";
 function createRuntimeStores({ dataDir, logger = console }) {
   if (typeof dataDir !== "string" || !path.isAbsolute(dataDir)) {
@@ -330,14 +330,14 @@ function createModelRuntime({
     onRegionBlocked
   });
   const latestTests = /* @__PURE__ */ new Map();
-  async function testModel(id, effort = DEFAULT_LEVEL, { signal } = {}) {
+  async function testModel(id, effort, { signal } = {}) {
     if (disposed) throw new UpstreamError("Model runtime stopped", CODE.aborted);
     if (settings.get().enabled === false) throw new UpstreamError("Inference is paused", CODE.client);
     const entry = catalog.find((candidate) => candidate.id === id);
     if (!entry) throw new UpstreamError('Unknown model "' + id + '"', CODE.client, { status: 404 });
     const token = {};
     latestTests.set(id, token);
-    const selectedEffort = effort === void 0 || effort === "" ? DEFAULT_LEVEL : effort;
+    const selectedEffort = effort === void 0 || effort === "" ? hasDeclaredEffortMenu(entry) ? declaredDefaultLevel(entry) : void 0 : effort;
     const linkedSignal = signal ? AbortSignal.any([signal, lifetime.signal]) : lifetime.signal;
     const persist = (row) => {
       if (disposed || linkedSignal.aborted || latestTests.get(id) !== token) return false;
@@ -352,7 +352,7 @@ function createModelRuntime({
         model: entry.id,
         messages: [{ role: "user", content: "Reply with exactly: OK" }],
         reasoningEffort: selectedEffort,
-        sessionId: "bench:" + entry.id + ":" + selectedEffort,
+        sessionId: "bench:" + entry.id + ":" + (selectedEffort ?? "default"),
         signal: testSignal
       }, entry, state()), { signal: linkedSignal });
       if (linkedSignal.aborted || disposed) throw new UpstreamError("Text test cancelled", CODE.aborted);

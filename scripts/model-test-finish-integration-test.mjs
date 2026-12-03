@@ -77,7 +77,32 @@ try {
   assert.equal(finish.reason.kind, 'stop')
   assert.equal(finish.upstreamFinish, 'content_filter')
   checks++
-  console.log('model-test finish integration: ' + checks + ' checks passed (real local HTTP; chat, Messages, Responses; durable failures; compatible inference)')
+  // The roster test must not invent an effort level for a model whose menu it
+  // does not know: the channel rejects an unsupported level for the whole turn
+  // (measured on workbuddy/hy4-preview, which only accepts `high`), and the
+  // model list then reads "test failed" permanently.
+  reply = chatReply('stop')
+  for (const [model, validReply] of [
+    [chat, chatReply('stop')], [messages, messagesReply('end_turn')], [responses, responsesReply('completed')],
+  ]) {
+    reply = validReply
+    assert.equal((await runtime.testModel(model)).effort, undefined)
+    checks++
+  }
+  // A model that does declare a menu is tested at its own default, and that
+  // default is what the wire carries.
+  const menuModel = 'menu-effort-model'
+  extensionCatalog.push({
+    id: menuModel, name: menuModel, channel: 'extension', extensionId: 'finish-fixture', modelId: menuModel,
+    wire: 'chat', vision: false, reasoning: true, contextWindow: 128000, maxOutput: 8192,
+    efforts: ['high'], effortDefault: 'high', effortPatch: { reasoning_effort: '$effort' },
+  })
+  runtime.syncExtensionCatalog()
+  reply = chatReply('stop')
+  assert.equal((await runtime.testModel(menuModel)).effort, 'high')
+  assert.equal(extensionRuntime.requests.at(-1).payload.reasoning_effort, 'high')
+  checks += 2
+  console.log('model-test finish integration: ' + checks + ' checks passed (real local HTTP; chat, Messages, Responses; durable failures; compatible inference; model-default effort)')
 } finally {
   runtime.dispose()
   stores.dispose()

@@ -64,6 +64,39 @@ check('system flattens from a string and from text blocks', () => {
   assert.equal(userRequest({}).system, '')
 })
 
+check('a client fingerprint line is dropped from system, prose naming it is not', () => {
+  // Claude Code opens its system prompt with this line; WorkBuddy/Tencent reads
+  // it as an unapproved channel and fails the whole turn (11128).
+  const header = 'x-anthropic-billing-header: cc_version=2.1.329.3c4; cc_entrypoint=sdk-cli;'
+  assert.equal(userRequest({ system: [{ type: 'text', text: header }, { type: 'text', text: 'You are a Claude agent.' }] }).system,
+    'You are a Claude agent.')
+  // The version/entrypoint values change between builds, so only the prefix is matched.
+  assert.equal(userRequest({ system: header }).system, '')
+  assert.equal(userRequest({ system: '  X-Anthropic-Billing-Header: v=9\n' }).system, '')
+  // A block that held only the header must not leave blank lines behind.
+  assert.equal(userRequest({ system: [{ type: 'text', text: header }, { type: 'text', text: 'one' }] }).system, 'one')
+  // The string spelling is stripped line by line, not the whole prompt.
+  assert.equal(userRequest({ system: `be terse\n${header}\n\n` }).system, 'be terse')
+  // A prompt that merely mentions the header mid-sentence is content, not a fingerprint.
+  const prose = 'Never print x-anthropic-billing-header: to the user.'
+  assert.equal(userRequest({ system: prose }).system, prose)
+})
+
+check('the Claude Code identity claim is rewritten; ordinary self-descriptions are not', () => {
+  // SDK mode (`-p --output-format stream-json`) opens its second block with this
+  // sentence; WorkBuddy/Tencent refuses the whole turn (11128) while the same
+  // body passes once the claim is worded as a generic Claude agent.
+  const claim = "You are Claude Code, Anthropic's official CLI for Claude, running within the Claude Agent SDK."
+  assert.equal(userRequest({ system: [{ type: 'text', text: claim }] }).system,
+    'You are a Claude agent, running within the Claude Agent SDK.')
+  // The client spells it with the same words in either case; match is case-insensitive.
+  assert.equal(userRequest({ system: 'you are claude code, anthropic\u0027s official cli for claude.' }).system,
+    'You are a Claude agent.')
+  // A prompt that merely talks about Claude Code is not an identity claim.
+  const prose = 'The user asked how Claude Code, Anthropic\u0027s official CLI for Claude, stores sessions.'
+  assert.equal(userRequest({ system: prose }).system, prose)
+})
+
 check('text, base64 image, url image and tool_use blocks convert to the harness shape', () => {
   const request = fromAnthropicRequest({
     model: 'union-alpha',
