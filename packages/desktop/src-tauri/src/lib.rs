@@ -36,7 +36,7 @@ async fn install_desktop_update(app: tauri::AppHandle, window: tauri::WebviewWin
     if app.state::<ServiceState>().updating.compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst).is_err() { return Err("安装交接已在进行".into()); }
     let owned = app.clone();
     let result = tauri::async_runtime::spawn_blocking(move || {
-        let verified = update::prepare(&data_dir, env!("CARGO_PKG_VERSION"))?;
+        let verified = update::prepare(&data_dir, env!("APP_VERSION"))?;
         stop_service(&owned);
         if let Err(error) = update::handoff(verified) {
             if let Ok(address) = start_service(&owned) {

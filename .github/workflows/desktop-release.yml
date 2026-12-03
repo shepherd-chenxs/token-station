@@ -54,6 +54,22 @@ jobs:
       - name: Install desktop dependencies
         run: npm --prefix packages/desktop ci --ignore-scripts
 
+      - name: 校验版本号
+        # 版本真源唯一：仓库根目录 version.json。tag 只是发布信号，必须与它一致；
+        # tauri.conf.json 由 sync-version 同步，这里先确认仓库里的值没有落后。
+        shell: bash
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          node scripts/sync-version.mjs --check
+          version=$(node -p "require('./version.json').version")
+          if [ "$REF_TYPE" = "tag" ] && [ "$REF_NAME" != "v$version" ]; then
+            echo "tag 是 $REF_NAME，但 version.json 是 v$version —— 先改 version.json 再打 tag。" >&2
+            exit 1
+          fi
+          echo "版本 v$version"
+
       - name: Build desktop installer
         run: npm --prefix packages/desktop run build -- --bundles nsis
 

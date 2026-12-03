@@ -130,13 +130,15 @@ function collect(dir, root, out) {
 function main() {
   const repo = repositoryRoot
   const files = INCLUDE_DIRS.flatMap((d) => collect(path.join(repo, d), repo, []))
+  // 包根就是仓库结构；version.json 是服务端运行时的版本真源，必须一起打进去。
+  if (fs.existsSync(path.join(repo, 'version.json'))) files.push('version.json')
   if (fs.existsSync(path.join(repo, 'LICENSE'))) files.push('LICENSE')
   files.sort()
 
   const entries = files.map((rel) => ({ name: rel, data: fs.readFileSync(path.join(repo, rel)) }))
 
   /* 装完班底会自己校验这两样 —— 这里先拦一次，别让一个缺件的包发出去 */
-  const required = ['packages/standalone/cli.mjs', 'src/core/runtime.js', 'packages/standalone/service.mjs']
+  const required = ['packages/standalone/cli.mjs', 'src/core/runtime.js', 'packages/standalone/service.mjs', 'version.json']
   const missing = required.filter((rel) => !entries.some((e) => e.name === rel))
   if (missing.length) {
     console.error(`包里会缺 ${missing.join('、')} —— 清单不对劲，先别发。`)
@@ -149,7 +151,7 @@ function main() {
   const archive = path.join(dist, `${NAME}.zip`)
   fs.writeFileSync(archive, zipOf(entries))
 
-  const version = JSON.parse(fs.readFileSync(path.join(repo, 'packages/standalone/package.json'), 'utf8')).version
+  const version = JSON.parse(fs.readFileSync(path.join(repo, 'version.json'), 'utf8')).version
   const bytes = fs.statSync(archive).size
   console.log(`✓ ${path.relative(repo, archive)}`)
   console.log(`  ${entries.length} 个文件，${(bytes / 1048576).toFixed(2)} MB，版本 ${version}，不含 Node`)

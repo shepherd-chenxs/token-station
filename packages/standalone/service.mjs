@@ -19,7 +19,8 @@ import { createSubscriptionRuntime } from '../../src/subscription-completion.js'
 
 
 const PRODUCT = 'our-free-model-standalone'
-const VERSION = JSON.parse(fs.readFileSync(new URL('./package.json', import.meta.url), 'utf8')).version
+// 版本真源唯一：仓库根目录 version.json（安装版由打包流程摊到服务根目录）。
+const VERSION = JSON.parse(fs.readFileSync(new URL('../../version.json', import.meta.url), 'utf8')).version
 
 export function resolveStandaloneDataDir(env = process.env, home = os.homedir()) {
   const configured = typeof env.OFM_HOME === 'string' ? env.OFM_HOME.trim() : ''

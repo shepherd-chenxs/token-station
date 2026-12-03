@@ -73,7 +73,7 @@ impl ServiceProcess {
             .arg(&data_dir)
             .env_remove("NODE_OPTIONS")
             .env_remove("NODE_PATH")
-            .env("OFM_DESKTOP_VERSION", env!("CARGO_PKG_VERSION"))
+            .env("OFM_DESKTOP_VERSION", env!("APP_VERSION"))
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::null());

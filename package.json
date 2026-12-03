@@ -1,6 +1,6 @@
 {
   "name": "dsh-our-free-model",
-  "version": "1.0.0",
+  "version": "0.0.0",
   "private": true,
   "type": "module",
   "description": "Our Free Model — 本地模型控制台：统一接入匿名免费池与账号渠道，提供模型清单、可用性探测、用量统计与 OpenAI 兼容本地网关。",

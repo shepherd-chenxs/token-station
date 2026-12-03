@@ -35,6 +35,8 @@ export function stageDesktopService(destination) {
   }
   for (const name of ['index.html', 'splash.html', 'assets.json', ...assets]) copy(`${web}/${name}`)
   copy('packages/standalone/package.json')
+  // 服务端从 packages/standalone/service.mjs 往上两级读版本，安装目录里就是 service/version.json。
+  copy('version.json')
   copy('packages/desktop/service-host.mjs')
   for (const name of ['qoder-auth-wasm.wasm', 'LICENSE', 'NOTICE.md']) copy(`vendor/channel-pack/${name}`)
   copy('icon.svg', '../icon.svg')

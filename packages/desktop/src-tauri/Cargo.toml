@@ -1,6 +1,8 @@
 [package]
 name = "ofm-desktop"
-version = "1.0.0"
+# 占位值，不是版本真源。真源是仓库根目录 version.json；
+# build.rs 把它注入为 APP_VERSION，并同步给 tauri.conf.json。
+version = "0.0.0"
 description = "Our Free Model Desktop"
 authors = ["Ebony-Vinyl"]
 license = "MIT"
@@ -13,6 +15,7 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
+serde_json = "1.0"
 
 [dependencies]
 dirs = "5.0"

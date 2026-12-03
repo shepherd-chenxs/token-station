@@ -1,10 +1,12 @@
 {
   "name": "our-free-model-desktop",
-  "version": "1.0.0",
+  "version": "0.0.0",
   "description": "Our Free Model 独立服务的 Windows 桌面壳",
   "scripts": {
     "dev": "tauri dev",
+    "predev": "node ../../scripts/sync-version.mjs",
     "build": "tauri build",
+    "prebuild": "node ../../scripts/sync-version.mjs",
     "prepare": "node ../../scripts/prepare-desktop.mjs",
     "test": "node ../../scripts/desktop-test.mjs"
   },

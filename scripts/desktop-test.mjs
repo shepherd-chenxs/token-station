@@ -8,7 +8,7 @@ import { once } from 'node:events'
 import { pathToFileURL } from 'node:url'
 import { stageDesktopService, repositoryRoot } from './prepare-desktop.mjs'
 
-const desktopVersion = JSON.parse(fs.readFileSync(new URL('../packages/desktop/package.json', import.meta.url), 'utf8')).version
+const desktopVersion = JSON.parse(fs.readFileSync(new URL('../version.json', import.meta.url), 'utf8')).version
 const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'ofm desktop 测试 '))
 const serviceRoot = path.join(scratch, 'service')
 const dataDir = path.join(scratch, 'data')
@@ -72,8 +72,8 @@ try {
       fs.rmSync(orphan, { force: true })
     }
     fs.copyFileSync(process.execPath, path.join(scratch, process.platform === 'win32' ? 'node.exe' : 'node'))
-    assert.equal(JSON.parse(fs.readFileSync(path.join(serviceRoot, 'packages/standalone/package.json'), 'utf8')).version, desktopVersion,
-      '桌面包必须复制与安装程序相同版本的独立服务元数据')
+    assert.equal(JSON.parse(fs.readFileSync(path.join(serviceRoot, 'version.json'), 'utf8')).version, desktopVersion,
+      '桌面包必须复制版本真源 version.json')
     for (const file of ['src/providers/registry.json', 'src/core/runtime.js', 'packages/standalone/web/assets.json',
       'packages/standalone/management.mjs', 'packages/standalone/channels/worker.mjs', 'vendor/channel-pack/qoder-auth-wasm.wasm']) {
       assert.ok(fs.existsSync(path.join(serviceRoot, file)), file)

@@ -17,6 +17,7 @@ const hash = bytes => crypto.createHash('sha256').update(bytes).digest('hex')
 const json = value => `${JSON.stringify(value, null, 2)}\n`
 const sourceFiles = [
   'LICENSE',
+  'version.json',
   'scripts/standalone-third-party.txt',
   'packages/standalone/package.json',
   'packages/standalone/cli.mjs',
@@ -105,9 +106,10 @@ export function buildStandalonePackage({ nodeExecutable = process.execPath, node
   }
   const sources = standaloneSourceFiles().map(file => ({ file, bytes: regularBytes(path.join(repositoryRoot, file)) }))
   const product = JSON.parse(sources.find(item => item.file === 'packages/standalone/package.json').bytes)
+  const appVersion = JSON.parse(sources.find(item => item.file === 'version.json').bytes).version
   const sourceDigest = hash(Buffer.concat(sources.flatMap(({ file, bytes }) => [Buffer.from(`${file}\0${bytes.length}\0`), bytes])))
   const nodeDigest = hash(binary)
-  const name = outputName ?? `ofm-standalone-${product.version}-${node.platform}-${node.arch}-dev-${sourceDigest.slice(0, 10)}`
+  const name = outputName ?? `ofm-standalone-${appVersion}-${node.platform}-${node.arch}-dev-${sourceDigest.slice(0, 10)}`
   if (!/^[a-z0-9][a-z0-9.-]{0,150}$/.test(name)) throw new Error('Output name must be a single lowercase filename')
   const dist = path.join(repositoryRoot, 'dist')
   ensureDirectory(dist)
@@ -129,7 +131,7 @@ export function buildStandalonePackage({ nodeExecutable = process.execPath, node
     for (const { file, bytes } of sources) write(file === 'scripts/standalone-third-party.txt' ? 'THIRD_PARTY_NOTICES.txt' : file, bytes)
     write('runtime/node', binary, 0o755)
     write('runtime/LICENSE', license)
-    write('package.json', json({ name: product.name, version: product.version, private: true, type: 'module' }))
+    write('package.json', json({ name: product.name, version: appVersion, private: true, type: 'module' }))
     write('start.command', `#!/bin/sh
 set -eu
 ofm_package_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
@@ -137,7 +139,7 @@ exec "$ofm_package_dir/runtime/node" "$ofm_package_dir/packages/standalone/cli.m
 `, 0o755)
     write('README.txt', `词元驿站 独立服务：本地开发验证包
 
-产品版本：${product.version}
+产品版本：${appVersion}
 运行平台：macOS ${node.arch}
 内置 Node：${node.version}
 
@@ -159,7 +161,7 @@ exec "$ofm_package_dir/runtime/node" "$ofm_package_dir/packages/standalone/cli.m
 `)
     const manifest = {
       format: 'ofm-local-package/v1', purpose: 'development-validation-only',
-      product: { name: product.name, version: product.version },
+      product: { name: product.name, version: appVersion },
       source: {
         commit: execFileSync('git', ['rev-parse', 'HEAD'], { cwd: repositoryRoot, encoding: 'utf8' }).trim(),
         worktreeDirty: execFileSync('git', ['status', '--porcelain', '--untracked-files=normal'],
