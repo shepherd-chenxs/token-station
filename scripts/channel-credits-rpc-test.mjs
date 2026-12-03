@@ -67,6 +67,8 @@ export async function verifyChannelCreditsRpc({ ctx, call, creds, adapters, outl
     const freshQuota = await call('credits.balances', { provider: 'gemini', force: true })
     assert.equal(quotaRequests, 2, '手动重试必须真正查询上游替身')
     assert.equal(freshQuota.value.accounts[0].balance.total, 60)
+    await verifyTraeStatus({ ctx, call, creds })
+    await verifyCodeArtsStatus({ ctx, call, creds })
     await verifyGeminiQuotaUsesChannelFetcher({ call, outletState })
     await verifyRefreshDispatch({ ctx, call })
     for (const provider of ['qoder', 'qodercn']) {
@@ -104,6 +106,111 @@ export async function verifyChannelCreditsRpc({ ctx, call, creds, adapters, outl
       creds.delete(`FIXTURE_CREDITS_${provider.toUpperCase()}`)
     }
   }
+}
+
+/**
+ * issue：TRAE 能领到积分，账号行却不显示「今日已领 N」。
+ *
+ * 根因是 `credits.status` 的 TRAE 分支把状态写死成 `null` —— 而同一份
+ * `fetchTraeCheckinStatus` 早就在 `credits.claimAll` 的幂等预检里用着。
+ * 前端判据是 `todayCheckedIn && Number.isFinite(todayCredit)`，null 必然为假。
+ *
+ * 另一处坑：状态端点只回 `{checked_in, credits, enable}`，没有「今日已领」
+ * 字段，早前 `todayCredit` 写死 0；直接接线会显示「今日已领 0」，比不显示更
+ * 误导。故本例同时锁死「已签到 ⇒ todayCredit = credits」这条映射。
+ */
+async function verifyTraeStatus({ ctx, call, creds }) {
+  const originalFetch = globalThis.fetch
+  const accountId = 'fixture-trae-status', ref = 'FIXTURE_TRAE_STATUS'
+  const statusHits = []
+  let checkedIn = true
+  creds.set(ref, { value: JSON.stringify({ access_token: 'fixture-trae-token', uid: 'fixture-trae-user' }) })
+  await ctx.accountPool.addAccount({
+    id: accountId, provider: 'trae', nickname: 'TRAE 隔离账号',
+    credentialRef: ref, enabled: true, refreshable: false, createdAt: 1,
+  })
+  globalThis.fetch = async input => {
+    const pathname = new URL(String(input)).pathname
+    if (!pathname.endsWith('/checkin_credits/status')) throw new Error(`未预期的替身端点：${pathname}`)
+    statusHits.push(pathname)
+    return Response.json({ checked_in: checkedIn, credits: 150, enable: true })
+  }
+  try {
+    const rowOf = result => result.value.accounts.find(entry => entry.accountId === accountId)
+    const checked = await call('credits.status', { provider: 'trae' })
+    assert.equal(checked.ok, true)
+    assert.equal(statusHits.length, 1, 'TRAE 必须真查状态端点，不能像过去那样直接回 null')
+    assert.equal(rowOf(checked).status?.todayCheckedIn, true)
+    assert.equal(rowOf(checked).status?.todayCredit, 150, '已签到时今日所得取状态端点的 credits')
+    assert.equal(rowOf(checked).status?.dailyCredit, 150)
+
+    checkedIn = false
+    const pending = await call('credits.status', { provider: 'trae' })
+    assert.equal(rowOf(pending).status?.todayCheckedIn, false)
+    assert.equal(rowOf(pending).status?.todayCredit, 0, '未签到时今日所得必须是 0，不能沿用每日额度')
+  } finally {
+    globalThis.fetch = originalFetch
+    await ctx.accountPool.removeAccount(accountId)
+    creds.delete(ref)
+  }
+  console.log('ok  TRAE 签到状态：真查 checkin_credits/status，今日已领取 credits，未签到记 0')
+}
+
+/**
+ * CodeArts 能领到积分，账号行同样不显示「今日已领 N」。
+ *
+ * CodeArts **没有**独立的签到状态端点，但活动列表（`/v1/ops/delivery`）里的
+ * 每日签到项带着全部判据：`claimable` + `status` + `benefitAmount`。过去
+ * `credits.status` 直接回 null（"没有状态端点"），前端判据必然为假。
+ *
+ * 本例锁死三件事：
+ * 1. 状态来自活动列表，而不是伪造对象；
+ * 2. `claimable=false && status="CONFIRMED"` 才算出「今日已领取」，且额度取
+ *    `benefitAmount`（实测领取后不归零，若取 0 会重演 TRAE 的「今日已领 0」）；
+ * 3. 只查一次活动列表，**不额外查账户信息**（每账号一次签名 GET 的成本上限）。
+ */
+async function verifyCodeArtsStatus({ ctx, call, creds }) {
+  const originalFetch = globalThis.fetch
+  const accountId = 'fixture-codearts-status', ref = 'FIXTURE_CODEARTS_STATUS'
+  const hits = []
+  let daily = { claimable: false, status: 'CONFIRMED' }
+  creds.set(ref, { value: JSON.stringify({
+    access_key_id: 'fixture-ak', secret_access_key: 'fixture-sk', security_token: 'fixture-st',
+  }) })
+  await ctx.accountPool.addAccount({
+    id: accountId, provider: 'codearts', nickname: 'CodeArts 隔离账号',
+    credentialRef: ref, enabled: true, refreshable: false, createdAt: 1,
+  })
+  globalThis.fetch = async input => {
+    const pathname = new URL(String(input)).pathname
+    hits.push(pathname)
+    if (!pathname.endsWith('/v1/ops/delivery')) throw new Error(`未预期的替身端点：${pathname}`)
+    return Response.json({ code: 0, data: { items: [
+      { campaignId: 39, type: 'STUDENT_CERTIFIED', title: '学生专属福利', claimable: false, status: '', benefitAmount: 5000 },
+      { campaignId: 34, type: 'USER_LOGIN', title: '每日签到领100积分', ...daily, benefitAmount: 100 },
+    ] } })
+  }
+  try {
+    const rowOf = result => result.value.accounts.find(entry => entry.accountId === accountId)
+    const claimed = await call('credits.status', { provider: 'codearts' })
+    assert.equal(claimed.ok, true)
+    assert.deepEqual(hits, ['/v1/ops/delivery'], 'codearts 状态只查活动列表一次（不额外查账户信息）')
+    assert.equal(rowOf(claimed).status?.todayCheckedIn, true, '不可领取 + CONFIRMED 即今日已领取')
+    assert.equal(rowOf(claimed).status?.todayCredit, 100, '今日所得取活动项的 benefitAmount（领取后不归零）')
+    assert.equal(rowOf(claimed).status?.dailyCredit, 100)
+
+    daily = { claimable: true, status: '' }
+    hits.length = 0
+    const pending = await call('credits.status', { provider: 'codearts' })
+    assert.equal(rowOf(pending).status?.todayCheckedIn, false, 'claimable=true 说明今天还没领')
+    assert.equal(rowOf(pending).status?.todayCredit, 0, '未领取时今日所得必须是 0，不能沿用活动额度')
+    assert.deepEqual(hits, ['/v1/ops/delivery'])
+  } finally {
+    globalThis.fetch = originalFetch
+    await ctx.accountPool.removeAccount(accountId)
+    creds.delete(ref)
+  }
+  console.log('ok  CodeArts 签到状态：按活动列表推断，今日已领取 benefitAmount，未领取记 0')
 }
 
 /**

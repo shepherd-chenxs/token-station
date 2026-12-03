@@ -57503,6 +57503,28 @@ async function fetchCodeArtsOpsActivitiesDetailed(credential, fetcher = fetch) {
 function findDailyCheckinActivity(activities) {
   return activities.find((activity) => activity.type === CODEARTS_DAILY_LOGIN_TYPE);
 }
+async function fetchCodeArtsCheckinStatus(credential, fetcher = fetch) {
+  const result = await fetchCodeArtsOpsActivitiesDetailed(credential, fetcher);
+  if (!result.ok) return null;
+  const activity = findDailyCheckinActivity(result.activities);
+  if (activity === void 0) return null;
+  const claimed = !activity.claimable && CLAIMED_STATUSES.includes(activity.status);
+  return {
+    active: true,
+    todayCheckedIn: claimed,
+    // 活动列表不下发连续签到天数 / 累计积分 / 签到明细，如实置 0 与空值，
+    // 不臆造一份看起来完整的状态（徽章只用到 todayCheckedIn / todayCredit）。
+    streakDays: 0,
+    dailyCredit: activity.amount,
+    todayCredit: claimed ? activity.amount : 0,
+    isStreakDay: false,
+    totalCredits: 0,
+    checkinDates: [],
+    activityName: activity.title,
+    themeName: "",
+    endTime: ""
+  };
+}
 async function claimCodeArtsDailyCheckin(credential, fetcher = fetch) {
   const infoResult = await fetchCodeArtsAccountInfoDetailed(credential, fetcher);
   if (!infoResult.ok) {
@@ -59824,12 +59846,14 @@ async function fetchTraeCheckinStatus(credential, _product, fetcher = fetch) {
   const body = result.body;
   const code = readClaimCode(body);
   if (code !== 0) return null;
+  const checkedIn = body.checked_in === true;
+  const dailyCredit = readNumber9(body, "credits") || 0;
   return {
     active: body.enable === true,
-    todayCheckedIn: body.checked_in === true,
+    todayCheckedIn: checkedIn,
     streakDays: readNumber9(body, "streak_days") || 0,
-    dailyCredit: readNumber9(body, "credits") || 0,
-    todayCredit: 0,
+    dailyCredit,
+    todayCredit: checkedIn ? dailyCredit : 0,
     isStreakDay: false,
     totalCredits: readNumber9(body, "total_credits") || 0,
     checkinDates: [],
@@ -63024,13 +63048,17 @@ function registerChannelPackEndpoints(ctx, pool, codearts, buddy, workbuddy, lob
       case "credits.status": {
         const req = payload;
         if (req.provider === PROVIDER) {
-          const accounts2 = await pool.listAccounts(req.provider);
-          return {
-            ok: true,
-            value: {
-              accounts: accounts2.map((entry) => ({ accountId: entry.id, nickname: entry.nickname, status: null }))
+          const codeArtsAccounts = await pool.listAccounts(req.provider);
+          const codeArtsValue = await collectCreditsStatus(
+            codeArtsAccounts,
+            void 0,
+            {
+              resolve: (ref) => ctx.credentials.resolve(ref),
+              fetchStatus: (credential) => fetchCodeArtsCheckinStatus(credential, fetch),
+              warn: (msg) => ctx.logger?.warn?.(msg)
             }
-          };
+          );
+          return { ok: true, value: { accounts: codeArtsValue } };
         }
         if (req.provider === LOBSTERAI.id) {
           const accounts2 = await pool.listAccounts(req.provider);
@@ -63042,13 +63070,13 @@ function registerChannelPackEndpoints(ctx, pool, codearts, buddy, workbuddy, lob
           };
         }
         if (req.provider === TRAE.id) {
-          const accounts2 = await pool.listAccounts(req.provider);
-          return {
-            ok: true,
-            value: {
-              accounts: accounts2.map((entry) => ({ accountId: entry.id, nickname: entry.nickname, status: null }))
-            }
-          };
+          const traeStatusAccounts = await pool.listAccounts(req.provider);
+          const value = await collectCreditsStatus(traeStatusAccounts, TRAE, {
+            resolve: (ref) => ctx.credentials.resolve(ref),
+            fetchStatus: (credential) => fetchTraeCheckinStatus(credential, TRAE, fetch),
+            warn: (msg) => ctx.logger?.warn?.(msg)
+          });
+          return { ok: true, value: { accounts: value } };
         }
         if (req.provider === CLINE.id) {
           const accounts2 = await pool.listAccounts(req.provider);

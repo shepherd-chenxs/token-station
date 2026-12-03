@@ -65,7 +65,7 @@ import type { BuddyAuth } from './buddy-auth.js'
 import { CODEBUDDY, WORKBUDDY, productById, type BuddyProduct } from './product.js'
 import { credentialExpiresAtMs as buddyCredentialExpiresAtMs } from './buddy.js'
 import { decorateLoginUrl, fetchAuthState, runBuddyLoginFlow } from './buddy-oauth.js'
-import { claimCodeArtsDailyCheckin, fetchCodeArtsAccountInfoDetailed } from './codearts-credits.js'
+import { claimCodeArtsDailyCheckin, fetchCodeArtsAccountInfoDetailed, fetchCodeArtsCheckinStatus } from './codearts-credits.js'
 import { PROVIDER as CODEARTS_PROVIDER } from './llm-adapter.js'
 import { buddyExpiringWindowDays } from './buddy-balance-rank.js'
 import type { CodeArtsCredential, BuddyCredential } from './types.js'
@@ -2430,15 +2430,27 @@ function registerChannelPackEndpoints(
       case 'credits.status': {
         const req = payload as RpcCreditsStatusRequest
         if (req.provider === CODEARTS_PROVIDER) {
-          // CodeArts 有签到活动，但没有「签到状态」端点（状态只能从活动列表推断），
-          // 故如实返回 null，由 claimAll 内部处理幂等。
-          const accounts = await pool.listAccounts(req.provider)
-          return {
-            ok: true,
-            value: {
-              accounts: accounts.map((entry) => ({ accountId: entry.id, nickname: entry.nickname, status: null })),
-            } satisfies RpcCreditsStatusResponse,
-          }
+          // CodeArts **没有**独立的签到状态端点，但活动列表（`/v1/ops/delivery`）
+          // 已经把判定所需的一切都带回来了：每日签到项的 `claimable` + `status`
+          // + `benefitAmount`。早前这一支如实返回 `status: null`，理由就是
+          // 「没有状态端点」，结果账号行永远不显示「今日已领 N」（用户报障）。
+          //
+          // 实测（2026-12-03）：领取后 `{claimable:false, status:"CONFIRMED",
+          // benefitAmount:100}` —— 额度不归零，故可显示真实数值。
+          //
+          // ⚠️ 每个账号一次签名 GET，`collectCreditsStatus` 内部顺序执行；
+          // 单账号失败（签名/网络/凭据）只把该行降级为 null。
+          const codeArtsAccounts = await pool.listAccounts(req.provider)
+          const codeArtsValue = await collectCreditsStatus<CodeArtsCredential, undefined>(
+            codeArtsAccounts,
+            undefined,
+            {
+              resolve: (ref) => ctx.credentials.resolve(ref),
+              fetchStatus: (credential) => fetchCodeArtsCheckinStatus(credential, fetch),
+              warn: (msg) => ctx.logger?.warn?.(msg),
+            },
+          )
+          return { ok: true, value: { accounts: codeArtsValue } satisfies RpcCreditsStatusResponse }
         }
         if (req.provider === LOBSTERAI.id) {
           // LobsterAI 没有独立的「签到状态」端点：活动状态要经
@@ -2454,15 +2466,23 @@ function registerChannelPackEndpoints(
           }
         }
         if (req.provider === TRAE.id) {
-          // TRAE 有签到状态端点，但需要发起 Ug 请求获取（见 claim 内部的多步流程）。
-
-          const accounts = await pool.listAccounts(req.provider)
-          return {
-            ok: true,
-            value: {
-              accounts: accounts.map((entry) => ({ accountId: entry.id, nickname: entry.nickname, status: null })),
-            } satisfies RpcCreditsStatusResponse,
-          }
+          // TRAE **有**签到状态端点（`checkin_credits/status`），这里真查。
+          //
+          // 早前这一支如实返回 `status: null`，理由是「需要发起 Ug 请求」——
+          // 但同一份 `fetchTraeCheckinStatus` 早就在 `credits.claimAll` 的
+          // 幂等预检里用着，端点并不缺失。结果账号行永远不显示「今日已领 N」
+          // （用户报障：WorkBuddy 有，TRAE 领到了却不显示），前端判据是
+          // `todayCheckedIn && Number.isFinite(todayCredit)`，null 必然为假。
+          //
+          // ⚠️ `collectCreditsStatus` 内部逐账号顺序查询（并发易触发风控），
+          // 单账号失败只降级该行为 null，不影响其余账号。
+          const traeStatusAccounts = await pool.listAccounts(req.provider)
+          const value = await collectCreditsStatus<TraeCredential, typeof TRAE>(traeStatusAccounts, TRAE, {
+            resolve: (ref) => ctx.credentials.resolve(ref),
+            fetchStatus: (credential) => fetchTraeCheckinStatus(credential, TRAE, fetch),
+            warn: (msg) => ctx.logger?.warn?.(msg),
+          })
+          return { ok: true, value: { accounts: value } satisfies RpcCreditsStatusResponse }
         }
         if (req.provider === CLINE.id) {
           // Cline **没有签到端点**（对整个 sidecar 二进制做字符串扫描，

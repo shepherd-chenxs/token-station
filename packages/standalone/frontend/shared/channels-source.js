@@ -4258,13 +4258,18 @@ const sharedFactory = require => {
 
     /** 与现有 RPC 的能力对应：余额、每日领取及独立签到状态分别判断。 */
     const CHANNEL_CREDITS = {
-      codearts: { claim: true },
+      /* CodeArts 没有独立的状态端点，但活动列表足以推断「今日已领取」，
+         故后端 `credits.status` 已按活动列表实现，这里必须同时打开 `status`。 */
+      codearts: { claim: true, status: true },
       workbuddy: { claim: true, status: true },
       workbuddyai: {},
       lobsterai: { claim: true },
       qoder: { claim: true },
       qodercn: { claim: true },
-      trae: { claim: true },
+      /* `status` 决定是否请求 `credits.status`（账号行的「今日已领 N」）。
+         TRAE 的状态端点是现成的（领取前的幂等预检就在用），漏了这个开关
+         会让「领到了却永远不显示」——与渠道能力无关，是展示层的门没开。 */
+      trae: { claim: true, status: true },
       cline: { unit: 'dollars' },
       loomy: { claim: true },
       raccoon: {},
@@ -4401,7 +4406,7 @@ const sharedFactory = require => {
     }
 
     function ChannelCard(props) {
-      const { channel, status, rpc, t, onError, onChanged, onCredit, onHeadActions, onExportBackup, onImportBackup, compact = false, pending = false } = props
+      const { channel, status, rpc, t, onError, onChanged, onCredit, onHeadActions, compact = false, pending = false } = props
       const [open, setOpen] = useState('accounts')
       const [accounts, setAccounts] = useState(undefined)
       const [models, setModels] = useState(undefined)
@@ -4889,24 +4894,12 @@ const sharedFactory = require => {
       startLoginRef.current = startLogin
       const renewAllRef = useRef(null)
       renewAllRef.current = renewAll
-      const importBackupRef = useRef(null)
-      importBackupRef.current = onImportBackup
-      const exportBackupRef = useRef(null)
-      exportBackupRef.current = onExportBackup
-      /* 「添加账号 / 一键获取 / 导入·导出账号备份」放在账号 tab 内容区顶部（账号列表上方）。
-         页头只保留供应商启停开关与「⋯」更多菜单。 */
+      /* 「添加账号 / 一键领取」放在账号 tab 内容区顶部（账号列表上方），
+         都是**当前渠道**的动作。账号备份作用于整个账号池（导出覆盖全部渠道），
+         故已上移到渠道索引列的固定底栏（见 channel-browser.tsx），不随渠道切换。 */
       const accountActions = useMemo(() => {
         if (compact) return null
         return h('div', { className: 'ofm_acctactions' },
-          /* 备份按钮靠左，添加账号 / 一键领取靠右（primary 上的 margin-left:auto 分隔）。 */
-          typeof onImportBackup === 'function' ? h('button', {
-            type: 'button', className: 'ofm_btn ghost', disabled: busy !== '' || !rpc,
-            onClick: () => void importBackupRef.current?.(),
-          }, '导入账号备份') : null,
-          typeof onExportBackup === 'function' ? h('button', {
-            type: 'button', className: 'ofm_btn ghost', disabled: busy !== '' || !rpc,
-            onClick: () => void exportBackupRef.current?.(),
-          }, '导出账号备份') : null,
           h('button', {
             type: 'button', className: 'ofm_btn primary', disabled: busy !== '' || !rpc,
             'aria-busy': busy === 'add' ? 'true' : undefined,
@@ -4919,7 +4912,7 @@ const sharedFactory = require => {
             'data-busy': busy === 'claim' ? 'true' : undefined,
             onClick: () => void claimRef.current?.(),
           }, t('chan.act.claim')) : null)
-      }, [compact, creditCapability, busy, rpc, onImportBackup, onExportBackup, t])
+      }, [compact, creditCapability, busy, rpc, t])
       const headActions = useMemo(() => {
         if (compact) return null
         return h('div', { className: 'sd-headactions' },

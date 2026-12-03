@@ -197,6 +197,41 @@ body:has(#channel-root) #ofm-motion-field { display: none !important; }
   outline: none;
   border-color: var(--sd-accent);
 }
+/* 账号池级操作固定底栏：备份文件覆盖全部渠道，不属于某一个渠道，
+   故与顶部「自动签到」一起留在索引列，切渠道时不重建、不消失。 */
+#channel-root .sd-index-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 12px 10px;
+  border-top: 1px solid var(--sd-rule);
+  background: var(--sd-surface);
+}
+#channel-root .sd-index-foot-title {
+  font-size: 11px;
+  color: var(--sd-ink-3);
+  letter-spacing: .02em;
+}
+#channel-root .sd-index-foot-actions { display: flex; gap: 6px; }
+#channel-root .sd-index-foot-actions button {
+  appearance: none;
+  border: 1px solid var(--sd-rule-2);
+  border-radius: 999px;
+  background: var(--sd-surface);
+  color: var(--sd-ink-2);
+  font-family: inherit;
+  font-size: 11px;
+  line-height: 1;
+  padding: 5px 10px;
+  cursor: pointer;
+  transition: border-color var(--dur-fast) ease, color var(--dur-fast) ease;
+}
+#channel-root .sd-index-foot-actions button:hover:not(:disabled) {
+  border-color: var(--sd-accent);
+  color: var(--sd-ink);
+}
+#channel-root .sd-index-foot-actions button:disabled { opacity: .55; cursor: default; }
 #channel-root .sd-index-list {
   list-style: none;
   margin: 0;

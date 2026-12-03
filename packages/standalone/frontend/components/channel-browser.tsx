@@ -179,6 +179,15 @@ export function ChannelBrowser({ rpc, summary }: { rpc: Rpc; summary: Summary & 
           })}
         </ol>
         {visible.length === 0 && <p className="sd-index-empty">没有匹配的渠道</p>}
+        {/* 账号备份作用于**整个账号池**（导出文件覆盖全部渠道），因此固定在索引列
+            底栏，与顶部「自动签到」同属账号池级操作；切渠道时不重建、不消失。 */}
+        <div className="sd-index-foot">
+          <span className="sd-index-foot-title">账号池备份</span>
+          <span className="sd-index-foot-actions">
+            <button type="button" disabled={backupBusy} onClick={() => backupFile.current?.click()}>导入</button>
+            <button type="button" disabled={backupBusy} onClick={() => void exportBackup()}>导出</button>
+          </span>
+        </div>
       </aside>
 
       <div className="sd-detail">
@@ -201,8 +210,7 @@ export function ChannelBrowser({ rpc, summary }: { rpc: Rpc; summary: Summary & 
             {headActions}
           </div>
         </header>
-        <shared.ChannelCard key={selectedProvider.id} channel={selectedProvider} status={selectedStatus} rpc={rpc} t={t} onChanged={onChanged} onError={onError} onCredit={onCredit} onHeadActions={onHeadActions}
-          onExportBackup={() => void exportBackup()} onImportBackup={() => backupFile.current?.click()} />
+        <shared.ChannelCard key={selectedProvider.id} channel={selectedProvider} status={selectedStatus} rpc={rpc} t={t} onChanged={onChanged} onError={onError} onCredit={onCredit} onHeadActions={onHeadActions} />
         <input ref={backupFile} type="file" hidden accept=".json,application/json" onChange={importBackupFile} />
         {pendingImport && <ConfirmDialog
           title="导入账号备份"

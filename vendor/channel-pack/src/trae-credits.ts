@@ -182,6 +182,14 @@ async function postJson(
 
 /**
  * 查询签到状态。
+ *
+ * ## `todayCredit` 只能由 `checked_in` 推出来
+ *
+ * 状态端点只回 `{ checked_in, credits, enable }`：`credits` 是**当天这一签**
+ * 的奖励额（实测 150，与积分余额里「签到奖励」包的 `credits_limit` 吻合），
+ * 没有独立的「今日已领多少」字段。早前这里把 `todayCredit` 写死 0，所以
+ * 即便把状态接到账号行，界面也只会显示「今日已领 0」——比不显示更误导。
+ * 故：已签到 ⇒ 今日所得就是这一签的额度；未签到 ⇒ 0。
  */
 export async function fetchTraeCheckinStatus(
   credential: TraeCredential,
@@ -193,12 +201,14 @@ export async function fetchTraeCheckinStatus(
   const body = result.body
   const code = readClaimCode(body)
   if (code !== 0) return null
+  const checkedIn = body.checked_in === true
+  const dailyCredit = readNumber(body, 'credits') || 0
   return {
     active: body.enable === true,
-    todayCheckedIn: body.checked_in === true,
+    todayCheckedIn: checkedIn,
     streakDays: readNumber(body, 'streak_days') || 0,
-    dailyCredit: readNumber(body, 'credits') || 0,
-    todayCredit: 0,
+    dailyCredit,
+    todayCredit: checkedIn ? dailyCredit : 0,
     isStreakDay: false,
     totalCredits: readNumber(body, 'total_credits') || 0,
     checkinDates: [],

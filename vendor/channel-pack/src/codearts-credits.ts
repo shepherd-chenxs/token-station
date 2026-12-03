@@ -63,7 +63,7 @@
 
 import { signRequestHuawei } from './sign.js'
 import type { CodeArtsCredential } from './types.js'
-import type { ClaimOutcome, CreditBalance, CreditPackage } from './credits.js'
+import type { CheckinStatus, ClaimOutcome, CreditBalance, CreditPackage } from './credits.js'
 
 /**
  * snap-access 网关基址。
@@ -546,6 +546,53 @@ export function findDailyCheckinActivity(
   activities: readonly CodeArtsOpsActivity[],
 ): CodeArtsOpsActivity | undefined {
   return activities.find((activity) => activity.type === CODEARTS_DAILY_LOGIN_TYPE)
+}
+
+/**
+ * 查询签到状态（供账号行的「今日已领 N」徽章使用）。
+ *
+ * **CodeArts 没有独立的「签到状态」端点** —— 唯一线索是活动列表里每日签到
+ * 那一项的 `claimable` / `status`。这与 `claimCodeArtsDailyCheckin` 第 3 步的
+ * 幂等预检是**同一条判据**，此处只是把它单独暴露给展示层。
+ *
+ * ## 为什么 `todayCredit` 取 `benefitAmount`（2026-12-03 实测）
+ *
+ * 领取后活动项实测为
+ * `{claimable:false, status:"CONFIRMED", benefitAmount:100}` —— 额度**不归零**。
+ * 因此可以直接显示真实数值；若只写死 0，会重演 TRAE 那种「今日已领 0」。
+ *
+ * 返回 `null` 表示查询失败或没有每日签到活动（此时账号行不显示徽章）。
+ * 未领取时返回 `todayCheckedIn: false` + `todayCredit: 0`。
+ *
+ * 成本：每个账号 **1 次**签名 GET（只查活动列表，不查账户信息 —— 非积分账户
+ * 同样没有该活动，无需额外判定）。
+ */
+export async function fetchCodeArtsCheckinStatus(
+  credential: CodeArtsCredential,
+  fetcher: typeof fetch = fetch,
+): Promise<CheckinStatus | null> {
+  const result = await fetchCodeArtsOpsActivitiesDetailed(credential, fetcher)
+  if (!result.ok) return null
+  const activity = findDailyCheckinActivity(result.activities)
+  if (activity === undefined) return null
+  // 「不可领取 + 状态属于已领取态」才是今天已领取；仅有 `status` 不足以判定
+  // （实测未参与的活动 status 为空串），必须两个条件同时成立。
+  const claimed = !activity.claimable && CLAIMED_STATUSES.includes(activity.status)
+  return {
+    active: true,
+    todayCheckedIn: claimed,
+    // 活动列表不下发连续签到天数 / 累计积分 / 签到明细，如实置 0 与空值，
+    // 不臆造一份看起来完整的状态（徽章只用到 todayCheckedIn / todayCredit）。
+    streakDays: 0,
+    dailyCredit: activity.amount,
+    todayCredit: claimed ? activity.amount : 0,
+    isStreakDay: false,
+    totalCredits: 0,
+    checkinDates: [],
+    activityName: activity.title,
+    themeName: '',
+    endTime: '',
+  }
 }
 
 /**

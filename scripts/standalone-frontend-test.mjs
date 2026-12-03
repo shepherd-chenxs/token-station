@@ -72,6 +72,15 @@ const app = fs.readFileSync(new URL('app.js', web), 'utf8')
 const channel = assets.find(name => name.startsWith('channels-'))
 assert.ok(channel, '渠道必须是独立分包')
 assert.ok(app.includes(channel) && app.includes('import('), '入口必须动态导入渠道')
+// 「今日已领 N」是两段链路：后端要真查状态，前端也要肯发这次查询。
+// 能力表漏掉 `status` 时 `loadCredits` 直接 return —— 后端查得再准也不会有请求
+// （用户报障：TRAE 领到积分但账号行永远不显示）。这里把开关钉住。
+const channelBundle = fs.readFileSync(new URL(channel, web), 'utf8')
+assert.match(channelBundle, /trae:\{claim:!0,status:!0\}/,
+  'TRAE 必须开启 credits.status 查询，否则账号行不会渲染「今日已领」')
+// CodeArts 的状态靠活动列表推断（无独立端点），后端已实现，前端同样必须开开关。
+assert.match(channelBundle, /codearts:\{claim:!0,status:!0\}/,
+  'CodeArts 必须开启 credits.status 查询，否则账号行不会渲染「今日已领」')
 const modelsChunk = assets.find(name => name.startsWith('models-'))
 assert.ok(modelsChunk && app.includes(modelsChunk), '入口必须按需导入模型页面')
 const usageChunk = assets.find(name => name.startsWith('usage-'))
