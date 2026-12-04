@@ -15,7 +15,7 @@ import { standaloneSharedUi } from './lib/standalone-shared-ui.mjs'
 const require = createRequire(import.meta.url)
 const standaloneRequire = createRequire(new URL('../packages/standalone/package.json', import.meta.url))
 const { build } = standaloneRequire('esbuild')
-const { chromium } = require(process.env.OFM_PLAYWRIGHT_MODULE ?? 'playwright')
+const { chromium } = require(process.env.TOKEN_STATION_PLAYWRIGHT_MODULE ?? 'playwright')
 const frontend = fileURLToPath(new URL('../packages/standalone/frontend/', import.meta.url))
 const key = 'isolated-model-row-fixture'
 const logger = { warn() {} }
@@ -24,7 +24,7 @@ const stop = { type: 'finish', reason: { kind: 'stop' } }
 const answer = async function* () { yield { type: 'text-delta', text: 'OK' }; yield stop }
 
 test('standalone 真实模型行保留持久化实测结果、原因和原有筛选/路由', async t => {
-  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ofm-model-row-'))
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tks-model-row-'))
   let stores, runtime, management, server, browser
   try {
     stores = createRuntimeStores({ dataDir, logger })
@@ -75,8 +75,8 @@ test('standalone 真实模型行保留持久化实测结果、原因和原有筛
       bundle: true, write: false, outfile: path.join(frontend, 'model-row-fixture.js'), format: 'iife', jsx: 'automatic',
       define: { 'process.env.NODE_ENV': '"production"' },
       plugins: [{ name: 'actual-standalone-provider-list', setup(builder) {
-        builder.onResolve({ filter: /^ofm-provider-list$/ }, () => ({ path: 'ofm-provider-list', namespace: 'shared' }))
-        builder.onLoad({ filter: /.*/, namespace: 'shared' }, () => ({ contents: shared.load('\0ofm-provider-list'), loader: 'js' }))
+        builder.onResolve({ filter: /^tks-provider-list$/ }, () => ({ path: 'tks-provider-list', namespace: 'shared' }))
+        builder.onLoad({ filter: /.*/, namespace: 'shared' }, () => ({ contents: shared.load('\0tks-provider-list'), loader: 'js' }))
       } }],
     })
     const script = bundle.outputFiles.find(file => file.path.endsWith('.js')).contents
@@ -95,7 +95,7 @@ test('standalone 真实模型行保留持久化实测结果、原因和原有筛
     server.listen(0, '127.0.0.1'); await once(server, 'listening')
     management.setPort(server.address().port)
     const origin = 'http://127.0.0.1:' + server.address().port
-    browser = await chromium.launch({ headless: true, ...(process.env.OFM_BROWSER_PATH ? { executablePath: process.env.OFM_BROWSER_PATH } : {}) })
+    browser = await chromium.launch({ headless: true, ...(process.env.TOKEN_STATION_BROWSER_PATH ? { executablePath: process.env.TOKEN_STATION_BROWSER_PATH } : {}) })
     const errors = [], externalRequests = []
     const rowFor = (page, id) => page.locator('[data-model-id=' + JSON.stringify(id) + ']')
     const findRow = async (page, id) => {
@@ -214,7 +214,7 @@ test('standalone 真实模型行保留持久化实测结果、原因和原有筛
     management?.dispose(); runtime?.dispose(); stores?.dispose()
     // 递归清理仅限本测试刚创建的临时目录。
     assert.equal(path.dirname(dataDir), path.resolve(os.tmpdir()))
-    assert.ok(path.basename(dataDir).startsWith('ofm-model-row-'))
+    assert.ok(path.basename(dataDir).startsWith('tks-model-row-'))
     fs.rmSync(dataDir, { recursive: true, force: true })
   }
 })

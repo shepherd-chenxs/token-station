@@ -12,7 +12,7 @@
 /* 纯色背景：本页关掉全局装饰层（极光 / 网格 / 尘埃 / 扫描线 / 颗粒）。
    .m-field 挂在 body 上而非页面容器内，因此用 :has() 只在渠道页命中，
    其余页面照常保留原有装饰。 */
-body:has(#channel-root) #ofm-motion-field { display: none !important; }
+body:has(#channel-root) #tks-motion-field { display: none !important; }
 
 #channel-root {
   /* ── 页面级令牌：全部映射到控制台主题，深浅色自动跟随 ────────────────── */
@@ -89,7 +89,7 @@ body:has(#channel-root) #ofm-motion-field { display: none !important; }
   font-family: var(--sd-monofont);
   font-size: 10px;
   letter-spacing: .05em;
-  color: var(--sd-ink-3);
+  color: var(--sd-ink-2);
 }
 #channel-root .sd-pool-checkin-status.done { color: var(--sd-accent); }
 #channel-root .sd-pool-checkin-status.busy { color: var(--sd-ink); }
@@ -139,6 +139,8 @@ body:has(#channel-root) #ofm-motion-field { display: none !important; }
   gap: 0;
   align-items: stretch;
   border: 1px solid var(--sd-rule);
+  border-radius: var(--r-md);
+  overflow: hidden;
   background: var(--sd-surface);
 }
 
@@ -376,10 +378,10 @@ body:has(#channel-root) #ofm-motion-field { display: none !important; }
   padding-top: 3px;
 }
 #channel-root .sd-headactions { display: flex; align-items: center; gap: 8px; }
-#channel-root .sd-headactions .ofm_btn { min-height: 30px !important; padding: 5px 10px !important; font-size: 11.5px !important; }
+#channel-root .sd-headactions .tks_btn { min-height: 30px !important; padding: 5px 10px !important; font-size: 11.5px !important; }
 /* 点击操作按钮时保持文案与宽度不变；进行中状态仅靠透明度提示。 */
-#channel-root .sd-headactions .ofm_btn:disabled { opacity: .82 !important; }
-#channel-root .sd-headactions .ofm_btn[data-busy="true"] { opacity: 1 !important; }
+#channel-root .sd-headactions .tks_btn:disabled { opacity: .82 !important; }
+#channel-root .sd-headactions .tks_btn[data-busy="true"] { opacity: 1 !important; }
 
 /* 标题区「⋯」下拉：备份 / 续期 / 刷新余额；供应商开关已单独放在标题区。 */
 #channel-root .sd-settings-btn { min-width: 34px !important; padding: 5px 9px !important; font-size: 15px !important; line-height: 1 !important; }
@@ -415,11 +417,11 @@ body:has(#channel-root) #ofm-motion-field { display: none !important; }
 #channel-root .sd-more-menu button:disabled { opacity: .5; cursor: default; }
 #channel-root .sd-more-divider { height: 1px; margin: 3px 0; background: var(--sd-rule); }
 #channel-root .sd-more-note { margin: 2px 0 0; padding: 0 9px; font-size: 10px; color: var(--sd-ink-3); }
-#channel-root .sd-more-menu .ofm_note { margin: 0 0 4px; padding: 0 9px; font-size: 10px; }
-#channel-root .ofm_chanmenu-check { display: flex; align-items: center; gap: 6px; padding: 0 9px 4px; font-size: 11.5px; }
+#channel-root .sd-more-menu .tks_note { margin: 0 0 4px; padding: 0 9px; font-size: 10px; }
+#channel-root .tks_chanmenu-check { display: flex; align-items: center; gap: 6px; padding: 0 9px 4px; font-size: 11.5px; }
 
 /* 账号行「⋯」菜单 */
-#channel-root .ofm_acctmenu {
+#channel-root .tks_acctmenu {
   position: absolute;
   top: calc(100% - 4px);
   right: 8px;
@@ -434,7 +436,7 @@ body:has(#channel-root) #ofm-motion-field { display: none !important; }
   background: var(--sd-surface);
   box-shadow: 0 12px 28px rgb(0 0 0 / 12%);
 }
-#channel-root .ofm_acctmenu button {
+#channel-root .tks_acctmenu button {
   min-height: 28px;
   padding: 4px 8px;
   border: 1px solid var(--sd-rule-2);
@@ -445,13 +447,13 @@ body:has(#channel-root) #ofm-motion-field { display: none !important; }
   font-size: 11.5px;
   cursor: pointer;
 }
-#channel-root .ofm_acctmenu button:hover:not(:disabled) { border-color: var(--sd-accent); color: var(--sd-accent); }
-#channel-root .ofm_acctmenu button:disabled { opacity: .5; cursor: default; }
-#channel-root .ofm_acctacts .ofm_acctmenu-btn { font-size: 14px !important; line-height: 1 !important; }
+#channel-root .tks_acctmenu button:hover:not(:disabled) { border-color: var(--sd-accent); color: var(--sd-accent); }
+#channel-root .tks_acctmenu button:disabled { opacity: .5; cursor: default; }
+#channel-root .tks_acctacts .tks_acctmenu-btn { font-size: 14px !important; line-height: 1 !important; }
 /* ═══════════════════════════════════════════════════════════════════════════
-   4 · 共享渠道卡片重皮肤（shared.ChannelCard 的 ofm_* 类）
+   4 · 共享渠道卡片重皮肤（shared.ChannelCard 的 tks_* 类）
    ═══════════════════════════════════════════════════════════════════════════ */
-#channel-root .ofm_chan {
+#channel-root .tks_chan {
   position: relative;
   display: flex;
   flex-direction: column;
@@ -465,23 +467,23 @@ body:has(#channel-root) #ofm-motion-field { display: none !important; }
   overflow: visible !important;
 }
 /* 详情页已去掉卡片外框，彩色顶条也一并移除，分隔只交给标题区那条浅线。 */
-#channel-root .ofm_chan::before,
-#channel-root .ofm_chan[data-state="on"]::before {
+#channel-root .tks_chan::before,
+#channel-root .tks_chan[data-state="on"]::before {
   content: none !important;
   background: none !important;
   height: 0 !important;
 }
-#channel-root .ofm_chan:hover { transform: none !important; box-shadow: none !important; }
-#channel-root .ofm_chan.off { opacity: .7; }
+#channel-root .tks_chan:hover { transform: none !important; box-shadow: none !important; }
+#channel-root .tks_chan.off { opacity: .7; }
 /* 详情页卡片贴着标题区分隔线：顶部不再留卡片内边距（折叠列表的 compact 卡不受影响）。 */
-#channel-root .ofm_chan.ofm_glass { padding-top: 0; }
+#channel-root .tks_chan.tks_glass { padding-top: 0; }
 /* 隐藏卡片自带 logo/标题头，详情头部已经承载这些信息 */
-#channel-root .ofm_chanhead { display: none; }
-#channel-root .ofm_chan > .ofm_note { display: none; }
+#channel-root .tks_chanhead { display: none; }
+#channel-root .tks_chan > .tks_note { display: none; }
 
 /* 概览指标压成一行，标签与数值同一基线；取消三列大表格的外框和竖线，
    只保留一条浅分隔线，把高度从 71px 收到约 40px，给下面的账号列表让位。 */
-#channel-root .ofm_chanmeta {
+#channel-root .tks_chanmeta {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0;
@@ -490,7 +492,7 @@ body:has(#channel-root) #ofm-motion-field { display: none !important; }
   border: 0;
   border-bottom: 1px solid var(--sd-rule);
 }
-#channel-root .ofm_chanmeta > span {
+#channel-root .tks_chanmeta > span {
   display: flex;
   align-items: baseline;
   gap: 8px;
@@ -500,9 +502,9 @@ body:has(#channel-root) #ofm-motion-field { display: none !important; }
   letter-spacing: .02em;
   color: var(--sd-ink-3);
 }
-#channel-root .ofm_chanmeta > span:first-child { padding-left: 0; }
-#channel-root .ofm_chanmeta > span:last-child { padding-right: 0; border-right: 0; }
-#channel-root .ofm_chanmeta b {
+#channel-root .tks_chanmeta > span:first-child { padding-left: 0; }
+#channel-root .tks_chanmeta > span:last-child { padding-right: 0; border-right: 0; }
+#channel-root .tks_chanmeta b {
   font-family: var(--sd-monofont);
   font-size: 18px;
   font-weight: 600;
@@ -513,7 +515,7 @@ body:has(#channel-root) #ofm-motion-field { display: none !important; }
 }
 
 /* 操作行：主操作（添加账号）实色，其余次级；视图切换交给下方独立 tab 栏。 */
-#channel-root .ofm_chanacts {
+#channel-root .tks_chanacts {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -522,8 +524,8 @@ body:has(#channel-root) #ofm-motion-field { display: none !important; }
 }
 
 /* 按钮：方形、实色、细边，去掉扫光与位移 */
-#channel-root .ofm_btn,
-#channel-root .ofm_root .ofm_btn {
+#channel-root .tks_btn,
+#channel-root .tks_root .tks_btn {
   position: relative !important;
   display: inline-flex !important;
   align-items: center !important;
@@ -542,58 +544,58 @@ body:has(#channel-root) #ofm-motion-field { display: none !important; }
   transform: none !important;
   transition: background var(--dur-fast) ease, border-color var(--dur-fast) ease, color var(--dur-fast) ease !important;
 }
-#channel-root .ofm_btn::after,
-#channel-root .ofm_root .ofm_btn::after { content: none !important; }
-#channel-root .ofm_btn:hover:not(:disabled),
-#channel-root .ofm_root .ofm_btn:hover:not(:disabled) {
+#channel-root .tks_btn::after,
+#channel-root .tks_root .tks_btn::after { content: none !important; }
+#channel-root .tks_btn:hover:not(:disabled),
+#channel-root .tks_root .tks_btn:hover:not(:disabled) {
   transform: none !important;
   border-color: var(--sd-accent) !important;
   background: var(--sd-accent-soft) !important;
   color: var(--sd-accent) !important;
   box-shadow: none !important;
 }
-#channel-root .ofm_btn:active:not(:disabled),
-#channel-root .ofm_root .ofm_btn:active:not(:disabled) {
+#channel-root .tks_btn:active:not(:disabled),
+#channel-root .tks_root .tks_btn:active:not(:disabled) {
   transform: none !important;
   box-shadow: none !important;
 }
-#channel-root .ofm_btn.primary,
-#channel-root .ofm_root .ofm_btn.primary {
+#channel-root .tks_btn.primary,
+#channel-root .tks_root .tks_btn.primary {
   background: var(--sd-surface) !important;
   border-color: var(--sd-rule-2) !important;
   color: var(--sd-ink) !important;
   box-shadow: none !important;
 }
-#channel-root .ofm_btn.primary:hover:not(:disabled),
-#channel-root .ofm_root .ofm_btn.primary:hover:not(:disabled) {
+#channel-root .tks_btn.primary:hover:not(:disabled),
+#channel-root .tks_root .tks_btn.primary:hover:not(:disabled) {
   background: var(--sd-surface-2) !important;
   border-color: var(--sd-rule-2) !important;
   color: var(--sd-ink) !important;
   box-shadow: none !important;
 }
-#channel-root .ofm_btn.ghost,
-#channel-root .ofm_root .ofm_btn.ghost {
+#channel-root .tks_btn.ghost,
+#channel-root .tks_root .tks_btn.ghost {
   border-color: var(--sd-rule-2) !important;
   background: var(--sd-surface) !important;
   color: var(--sd-ink-2) !important;
 }
-#channel-root .ofm_btn.ghost:hover:not(:disabled),
-#channel-root .ofm_root .ofm_btn.ghost:hover:not(:disabled) {
+#channel-root .tks_btn.ghost:hover:not(:disabled),
+#channel-root .tks_root .tks_btn.ghost:hover:not(:disabled) {
   border-color: var(--sd-accent) !important;
   background: var(--sd-accent-soft) !important;
   color: var(--sd-accent) !important;
 }
-#channel-root .ofm_btn:disabled { opacity: .45 !important; cursor: default !important; }
+#channel-root .tks_btn:disabled { opacity: .45 !important; cursor: default !important; }
 
 /* 账号 / 模型 tab：下划线式切换。 */
-#channel-root .ofm_detailtabs {
+#channel-root .tks_detailtabs {
   display: flex;
   align-items: center;
   gap: 18px;
   padding: 8px 0 0;
   border-bottom: 1px solid var(--sd-rule);
 }
-#channel-root .ofm_detailtabs button {
+#channel-root .tks_detailtabs button {
   position: relative;
   padding: 4px 2px 9px;
   border: 0;
@@ -605,7 +607,7 @@ body:has(#channel-root) #ofm-motion-field { display: none !important; }
   letter-spacing: .01em;
   cursor: pointer;
 }
-#channel-root .ofm_detailtabs button::after {
+#channel-root .tks_detailtabs button::after {
   content: "";
   position: absolute;
   left: 0;
@@ -616,12 +618,12 @@ body:has(#channel-root) #ofm-motion-field { display: none !important; }
   background: transparent;
   transition: background var(--dur-fast, .12s) ease;
 }
-#channel-root .ofm_detailtabs button:hover { color: var(--sd-ink-2); }
-#channel-root .ofm_detailtabs button[aria-selected="true"] { color: var(--sd-ink); }
-#channel-root .ofm_detailtabs button[aria-selected="true"]::after { background: var(--sd-accent); }
-#channel-root .ofm_detailtabs button:focus-visible { outline: 2px solid var(--sd-accent); outline-offset: 2px; border-radius: 4px; }
+#channel-root .tks_detailtabs button:hover { color: var(--sd-ink-2); }
+#channel-root .tks_detailtabs button[aria-selected="true"] { color: var(--sd-ink); }
+#channel-root .tks_detailtabs button[aria-selected="true"]::after { background: var(--sd-accent); }
+#channel-root .tks_detailtabs button:focus-visible { outline: 2px solid var(--sd-accent); outline-offset: 2px; border-radius: 4px; }
 
-#channel-root .ofm_chanfold {
+#channel-root .tks_chanfold {
   padding-top: 10px;
   border-top: 0;
   display: flex;
@@ -631,28 +633,28 @@ body:has(#channel-root) #ofm-motion-field { display: none !important; }
 /* 账号列表上方的操作行（添加账号 / 一键获取）：靠右，与账号卡片同宽 */
 /* 账号列表上方的操作行：导入/导出备份靠左，添加账号 / 一键领取靠右
    （auto 外边距挂在 primary「添加账号」上，把右侧一组推到行尾）。 */
-#channel-root .ofm_acctactions {
+#channel-root .tks_acctactions {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
 }
-#channel-root .ofm_acctactions .ofm_btn.primary {
+#channel-root .tks_acctactions .tks_btn.primary {
   margin-left: auto;
 }
 /* 账号列表上方的「添加账号 / 一键获取」：比通用按钮小一号 */
-#channel-root .ofm_acctactions .ofm_btn {
+#channel-root .tks_acctactions .tks_btn {
   min-height: 28px;
   padding: 4px 11px !important;
   font-size: 11.5px !important;
-  /* 这一行是低频工具按钮，文字不加粗（通用 ofm_btn 是 560） */
+  /* 这一行是低频工具按钮，文字不加粗（通用 tks_btn 是 560） */
   font-weight: 400 !important;
 }
-#channel-root .ofm_acctlist,
-#channel-root .ofm_modellist { gap: 6px; }
+#channel-root .tks_acctlist,
+#channel-root .tks_modellist { gap: 6px; }
 /* 共享样式把模型列表限到 238px，详情页有足够纵向空间，放大到 75vh（最多 600px），
    常见 11 个模型可一次看全，超长列表仍保留内部滚动。 */
 /* 模型列表：胶囊式，横向流动排列。 */
-#channel-root .ofm_modellist {
+#channel-root .tks_modellist {
   flex-direction: row;
   flex-wrap: wrap;
   align-items: center;
@@ -661,11 +663,11 @@ body:has(#channel-root) #ofm-motion-field { display: none !important; }
 }
 /* 详情页由 sd-detail 统一滚动：模型清单不再自设限高，否则窗口一矮
    详情列就出现内外两条滚动条。 */
-#channel-root .sd-detail .ofm_modellist {
+#channel-root .sd-detail .tks_modellist {
   max-height: none;
   overflow-y: visible;
 }
-#channel-root .ofm_acct {
+#channel-root .tks_acct {
   position: relative;
   display: flex;
   align-items: center;
@@ -677,16 +679,16 @@ body:has(#channel-root) #ofm-motion-field { display: none !important; }
   background: var(--sd-surface);
   font-size: 12.5px;
 }
-#channel-root .ofm_acct:hover { background: var(--sd-surface); border-color: var(--sd-rule-2); }
-#channel-root .ofm_acct.pending { border-style: dashed; }
-#channel-root .ofm_acctname { font-weight: 620; }
-#channel-root .ofm_acctmeta { font-size: 11px; color: var(--sd-ink-3); }
+#channel-root .tks_acct:hover { background: var(--sd-surface); border-color: var(--sd-rule-2); }
+#channel-root .tks_acct.pending { border-style: dashed; }
+#channel-root .tks_acctname { font-weight: 620; }
+#channel-root .tks_acctmeta { font-size: 11px; color: var(--sd-ink-3); }
 /* 行尾操作默认弱化，鼠标悬停或键盘聚焦时恢复，减少静态视觉噪音。 */
-#channel-root .ofm_acctacts .ofm_minibtn { opacity: .62; }
-#channel-root .ofm_acct:hover .ofm_acctacts .ofm_minibtn,
-#channel-root .ofm_acct:focus-within .ofm_acctacts .ofm_minibtn { opacity: 1; }
+#channel-root .tks_acctacts .tks_minibtn { opacity: .62; }
+#channel-root .tks_acct:hover .tks_acctacts .tks_minibtn,
+#channel-root .tks_acct:focus-within .tks_acctacts .tks_minibtn { opacity: 1; }
 /* 「今日已领」徽章用暖色（琥珀）：与绿色「剩余积分」区分，领取动作更醒目 */
-#channel-root .ofm_creditbadge {
+#channel-root .tks_creditbadge {
   border: 1px solid var(--warn-line);
   background: var(--warn-soft);
   color: var(--warn);
@@ -695,17 +697,17 @@ body:has(#channel-root) #ofm-motion-field { display: none !important; }
   font-family: var(--sd-monofont);
   font-size: 10.5px;
 }
-#channel-root .ofm_creditbadge.strong {
+#channel-root .tks_creditbadge.strong {
   border-color: color-mix(in srgb, var(--sd-ok) 45%, transparent);
   background: var(--sd-ok-soft);
   color: var(--sd-ok);
 }
-#channel-root .ofm_chanmeta > .ofm_credittotal,
-#channel-root .ofm_credittotal b { color: var(--sd-ok); }
+#channel-root .tks_chanmeta > .tks_credittotal,
+#channel-root .tks_credittotal b { color: var(--sd-ok); }
 /* 模型视图顶部：「全部开启 / 全部关闭」改成纯文字按钮并靠右，计数留在左侧。 */
-#channel-root .ofm_chanfold > .ofm_row { gap: 16px; }
-#channel-root .ofm_chanfold > .ofm_row > .ofm_note { margin-right: auto; }
-#channel-root .ofm_chanfold > .ofm_row > .ofm_btn {
+#channel-root .tks_chanfold > .tks_row { gap: 16px; }
+#channel-root .tks_chanfold > .tks_row > .tks_note { margin-right: auto; }
+#channel-root .tks_chanfold > .tks_row > .tks_btn {
   min-height: 26px !important;
   padding: 3px 2px !important;
   border: 0 !important;
@@ -713,21 +715,21 @@ body:has(#channel-root) #ofm-motion-field { display: none !important; }
   color: var(--sd-ink-3) !important;
   font-size: 12px !important;
 }
-#channel-root .ofm_chanfold > .ofm_row > .ofm_btn:hover:not(:disabled) {
+#channel-root .tks_chanfold > .tks_row > .tks_btn:hover:not(:disabled) {
   border: 0 !important;
   background: transparent !important;
   color: var(--sd-accent) !important;
 }
 
 /* 模型列表：胶囊式，按厂商分组（分组标题独占一行）。 */
-#channel-root .ofm_modelgroup {
+#channel-root .tks_modelgroup {
   flex: 0 0 100%;
   margin: 4px 0 0;
   font-size: 11.5px;
   font-weight: 600;
   color: var(--sd-ink-3);
 }
-#channel-root .ofm_modelrow {
+#channel-root .tks_modelrow {
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -743,38 +745,38 @@ body:has(#channel-root) #ofm-motion-field { display: none !important; }
   user-select: none;
   transition: border-color var(--dur-fast) ease, background var(--dur-fast) ease;
 }
-#channel-root .ofm_modelrow.lock { cursor: default; }
+#channel-root .tks_modelrow.lock { cursor: default; }
 /* 选中（启用）的胶囊：勾号 + 淡色底 + 同色描边（参考 magpie 选中态）。 */
-#channel-root .ofm_modelrow.sel {
+#channel-root .tks_modelrow.sel {
   border-color: var(--sd-pick-line);
   background: var(--sd-pick-bg);
 }
-#channel-root .ofm_modelrow.sel .ofm_id { color: var(--sd-pick-ink); }
-#channel-root .ofm_modelrow.sel:hover { border-color: var(--sd-pick-ink); }
-#channel-root .ofm_modelcheck { font-size: 11px; font-weight: 700; color: var(--sd-pick-ink); }
-#channel-root .ofm_modelcheck.off { visibility: hidden; }
+#channel-root .tks_modelrow.sel .tks_id { color: var(--sd-pick-ink); }
+#channel-root .tks_modelrow.sel:hover { border-color: var(--sd-pick-ink); }
+#channel-root .tks_modelcheck { font-size: 11px; font-weight: 700; color: var(--sd-pick-ink); }
+#channel-root .tks_modelcheck.off { visibility: hidden; }
 /* 测试结果：胶囊尾部的圆点（绿=可用）/ ×角标（红=不可用）/ 呼吸灯（测试中）。 */
-#channel-root .ofm_testdot {
+#channel-root .tks_testdot {
   flex: none;
   width: 8px;
   height: 8px;
   border-radius: 50%;
   background: var(--sd-ok);
 }
-#channel-root .ofm_testdot.wait {
+#channel-root .tks_testdot.wait {
   background: var(--sd-pick-ink);
-  animation: ofm-test-breath 1.4s ease-in-out infinite;
+  animation: tks-test-breath 1.4s ease-in-out infinite;
 }
-@keyframes ofm-test-breath {
+@keyframes tks-test-breath {
   0%, 100% { opacity: .35; transform: scale(.7); box-shadow: 0 0 0 0 color-mix(in srgb, var(--sd-pick-ink) 40%, transparent); }
   50% { opacity: 1; transform: scale(1.05); box-shadow: 0 0 0 5px color-mix(in srgb, var(--sd-pick-ink) 14%, transparent); }
 }
 /* 呼吸灯是"测试中"的状态指示，豁免系统/应用的减少动效闸门，否则测试中没有任何反馈。 */
 @media (prefers-reduced-motion: reduce) {
-  #channel-root .ofm_testdot.wait { animation: ofm-test-breath 1.4s ease-in-out infinite !important; }
+  #channel-root .tks_testdot.wait { animation: tks-test-breath 1.4s ease-in-out infinite !important; }
 }
-[data-motion="off"] #channel-root .ofm_testdot.wait { animation: ofm-test-breath 1.4s ease-in-out infinite !important; }
-#channel-root .ofm_testdot.fail {
+[data-motion="off"] #channel-root .tks_testdot.wait { animation: tks-test-breath 1.4s ease-in-out infinite !important; }
+#channel-root .tks_testdot.fail {
   width: 12px;
   height: 12px;
   border-radius: 3px;
@@ -786,30 +788,30 @@ body:has(#channel-root) #ofm-motion-field { display: none !important; }
   text-align: center;
 }
 /* 工具栏：全选 / 全不选 / 只选可用 / 测试。禁用时不置灰，保持正常观感。 */
-#channel-root .ofm_modeltools { display: flex; gap: 8px; }
-#channel-root .ofm_modeltools .ofm_minibtn:disabled { opacity: 1; }
-#channel-root .ofm_modelrow .ofm_id { flex: none; }
-#channel-root .ofm_modelrow:hover { border-color: var(--sd-accent); }
-#channel-root .ofm_modelrow.off { text-decoration: line-through; }
-#channel-root .ofm_switch i {
+#channel-root .tks_modeltools { display: flex; gap: 8px; }
+#channel-root .tks_modeltools .tks_minibtn:disabled { opacity: 1; }
+#channel-root .tks_modelrow .tks_id { flex: none; }
+#channel-root .tks_modelrow:hover { border-color: var(--sd-accent); }
+#channel-root .tks_modelrow.off { text-decoration: line-through; }
+#channel-root .tks_switch i {
   background: var(--sd-rule);
   border-color: var(--sd-rule-2);
 }
-#channel-root .ofm_switch i::after { background: var(--sd-surface); }
-#channel-root .ofm_switch[aria-checked="true"] i {
+#channel-root .tks_switch i::after { background: var(--sd-surface); }
+#channel-root .tks_switch[aria-checked="true"] i {
   background: var(--sd-accent);
   border-color: var(--sd-accent);
 }
-#channel-root .ofm_switch[aria-checked="true"] i::after { background: var(--sd-surface); }
-#channel-root .ofm_switch:focus-visible i { box-shadow: 0 0 0 3px var(--sd-accent-soft); }
-#channel-root .ofm_tagpill {
+#channel-root .tks_switch[aria-checked="true"] i::after { background: var(--sd-surface); }
+#channel-root .tks_switch:focus-visible i { box-shadow: 0 0 0 3px var(--sd-accent-soft); }
+#channel-root .tks_tagpill {
   border-radius: 2px;
   font-family: var(--sd-monofont);
   font-size: 10px;
 }
-#channel-root .ofm_note { font-size: 12px; color: var(--sd-ink-2); line-height: 1.6; }
-#channel-root .ofm_balanceerror { font-size: 11.5px; color: var(--sd-err); }
-#channel-root .ofm_minibtn {
+#channel-root .tks_note { font-size: 12px; color: var(--sd-ink-2); line-height: 1.6; }
+#channel-root .tks_balanceerror { font-size: 11.5px; color: var(--sd-err); }
+#channel-root .tks_minibtn {
   border: 1px solid var(--sd-rule-2);
   border-radius: 2px;
   background: var(--sd-surface);
@@ -817,74 +819,74 @@ body:has(#channel-root) #ofm-motion-field { display: none !important; }
   font-size: 11px;
   padding: 3px 8px;
 }
-#channel-root .ofm_minibtn:hover { color: var(--sd-accent); border-color: var(--sd-accent); }
-#channel-root .ofm_minibtn.danger { color: var(--sd-err); }
+#channel-root .tks_minibtn:hover { color: var(--sd-accent); border-color: var(--sd-accent); }
+#channel-root .tks_minibtn.danger { color: var(--sd-err); }
 
 /* 登录弹窗 */
-#channel-root .ofm_modal {
+#channel-root .tks_modal {
   border: 1px solid var(--sd-rule-2);
   border-radius: 12px;
   background: var(--sd-surface);
   box-shadow: 0 24px 64px rgb(0 0 0 / 28%);
 }
-#channel-root .ofm_modalhead {
+#channel-root .tks_modalhead {
   border-bottom: 1px solid var(--sd-rule);
   font-size: 15px;
   font-weight: 640;
 }
-#channel-root .ofm_loginstep b {
+#channel-root .tks_loginstep b {
   background: var(--sd-accent);
   color: var(--sd-accent-ink);
   border-radius: 2px;
 }
 
 /* 编辑昵称弹窗 */
-#channel-root .ofm_nickmodal { width: min(560px, 92vw); }
-#channel-root .ofm_nickbody { padding-top: 16px; padding-bottom: 20px; }
-#channel-root .ofm_nickhint {
+#channel-root .tks_nickmodal { width: min(560px, 92vw); }
+#channel-root .tks_nickbody { padding-top: 16px; padding-bottom: 20px; }
+#channel-root .tks_nickhint {
   margin: 0 0 12px;
   font-size: 12.5px;
   line-height: 1.6;
   color: var(--sd-ink-3);
 }
-#channel-root .ofm_nickinput {
+#channel-root .tks_nickinput {
   width: 100%;
   min-height: 40px !important;
   padding: 8px 12px !important;
   font-size: 14px !important;
 }
-#channel-root .ofm_nickinput:focus { border-color: var(--sd-accent) !important; }
-#channel-root .ofm_nickinput:focus-visible { outline: none; }
-#channel-root .ofm_nickmeta {
+#channel-root .tks_nickinput:focus { border-color: var(--sd-accent) !important; }
+#channel-root .tks_nickinput:focus-visible { outline: none; }
+#channel-root .tks_nickmeta {
   margin: 10px 0 0;
   font-size: 12px;
   color: var(--sd-ink-3);
 }
-#channel-root .ofm_nickmeta b { color: var(--sd-ink-2); font-weight: 600; }
+#channel-root .tks_nickmeta b { color: var(--sd-ink-2); font-weight: 600; }
 
 /* ═══════════════════════════════════════════════════════════════════════════
    5 · 子标签页（用量 / 日志 / 备份）沿用新表单语言
    ═══════════════════════════════════════════════════════════════════════════ */
-#channel-root .ofm_hero {
+#channel-root .tks_hero {
   border: 1px solid var(--sd-rule);
   background: var(--sd-surface);
   padding: 20px;
 }
 /* 外层页容器不再做卡：hero / KPI / 表格各自成卡，避免卡片套卡片 */
-#channel-root .ofm_page {
+#channel-root .tks_page {
   border: none;
   background: none;
   padding: 0;
 }
-#channel-root .ofm_hero h3,
-#channel-root .ofm_pagehead h2 { margin-top: 0; font-size: 18px; font-weight: 660; }
+#channel-root .tks_hero h3,
+#channel-root .tks_pagehead h2 { margin-top: 0; font-size: 18px; font-weight: 660; }
 /* 页头右侧的操作区（时段切换 / 刷新等）整体右对齐，并与标题同一行：
    标题占左，操作区推到行尾、顶部对齐（而不是跟着下方描述文字沉底） */
-#channel-root .ofm_pagehead { align-items: flex-start; }
-#channel-root .ofm_pagehead > .ofm_pagetitle { margin-right: auto; }
-#channel-root .ofm_row input,
-#channel-root .ofm_row select,
-#channel-root .ofm_input {
+#channel-root .tks_pagehead { align-items: flex-start; }
+#channel-root .tks_pagehead > .tks_pagetitle { margin-right: auto; }
+#channel-root .tks_row input,
+#channel-root .tks_row select,
+#channel-root .tks_input {
   border: 1px solid var(--sd-rule-2) !important;
   border-radius: var(--r-md) !important;
   background: var(--sd-surface) !important;
@@ -892,12 +894,12 @@ body:has(#channel-root) #ofm-motion-field { display: none !important; }
   font-family: inherit !important;
   font-size: 12.5px !important;
 }
-#channel-root .ofm_seg {
+#channel-root .tks_seg {
   border: 1px solid var(--sd-rule-2);
   border-radius: var(--r-md);
   overflow: hidden;
 }
-#channel-root .ofm_seg button {
+#channel-root .tks_seg button {
   border: 0;
   border-right: 1px solid var(--sd-rule);
   border-radius: 0;
@@ -906,17 +908,17 @@ body:has(#channel-root) #ofm-motion-field { display: none !important; }
   font-family: inherit;
   font-size: 12px;
 }
-#channel-root .ofm_seg button:last-child { border-right: 0; }
-#channel-root .ofm_seg button[aria-pressed="true"] { background: var(--sd-accent); color: var(--sd-accent-ink); }
-#channel-root .ofm_table { border: 1px solid var(--sd-rule); }
-#channel-root .ofm_table th {
+#channel-root .tks_seg button:last-child { border-right: 0; }
+#channel-root .tks_seg button[aria-pressed="true"] { background: var(--sd-accent); color: var(--sd-accent-ink); }
+#channel-root .tks_table { border: 1px solid var(--sd-rule); }
+#channel-root .tks_table th {
   background: var(--sd-surface-2);
   font-size: 11px;
   letter-spacing: .06em;
   text-transform: uppercase;
   color: var(--sd-ink-3);
 }
-#channel-root .ofm_table td { font-size: 12px; }
+#channel-root .tks_table td { font-size: 12px; }
 
 /* ═══════════════════════════════════════════════════════════════════════════
    7 · 响应式
@@ -954,9 +956,9 @@ body:has(#channel-root) #ofm-motion-field { display: none !important; }
   #channel-root .sd-index-item[aria-current="true"] { border-left-color: transparent; border-bottom-color: var(--sd-accent); }
   #channel-root .sd-index-name { display: block; min-width: 0; max-width: 130px; }
   #channel-root .sd-index-state { display: none; }
-  #channel-root .ofm_chanmeta { grid-template-columns: minmax(0, 1fr); gap: 6px; }
-  #channel-root .ofm_chanmeta > span { padding: 5px 0; border-right: 0; border-bottom: 1px solid var(--sd-rule); }
-  #channel-root .ofm_chanmeta > span:last-child { padding-bottom: 0; border-bottom: 0; }
+  #channel-root .tks_chanmeta { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  #channel-root .tks_chanmeta > span { padding: 5px 0; border-right: 0; border-bottom: 1px solid var(--sd-rule); }
+  #channel-root .tks_chanmeta > span:last-child { padding-bottom: 0; border-bottom: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {

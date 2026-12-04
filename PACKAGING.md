@@ -1,4 +1,4 @@
-# Our Free Model · 本地服务与桌面打包指南
+# 词元驿站 · 本地服务与桌面打包指南
 
 ## 产品入口
 
@@ -48,14 +48,14 @@ npm --prefix packages/desktop run build
 
 工具链名称须对应本机已安装版本，也可以使用 `rustup toolchain install stable-x86_64-pc-windows-msvc` 安装。开发预览使用 `npm --prefix packages/desktop run dev`。
 
-构建钩子运行 `scripts/prepare-desktop.mjs`，将当前 Node 可执行文件和完整许可证、后端核心、独立服务、前端、渠道模块及 WASM 复制到固定生成目录。前端源码变动后应先运行上面的前端构建命令。离线环境可以设置 `OFM_DESKTOP_NODE_LICENSE` 为同一 Node 版本的完整官方 LICENSE 路径；许可证缓存命中时无需再次下载。
+构建钩子运行 `scripts/prepare-desktop.mjs`，将当前 Node 可执行文件和完整许可证、后端核心、独立服务、前端、渠道模块及 WASM 复制到固定生成目录。前端源码变动后应先运行上面的前端构建命令。离线环境可以设置 `TOKEN_STATION_DESKTOP_NODE_LICENSE` 为同一 Node 版本的完整官方 LICENSE 路径；许可证缓存命中时无需再次下载。
 
-Tauri 将资源明确安装到 `service/` 和 `runtime/`。只复制 `ofm-desktop.exe` 无法跨电脑运行，应分发并安装完整 NSIS 包。用户需要 WebView2；Tauri 默认安装流程可引导安装缺失的运行时，离线机器需提前准备。
+Tauri 将资源明确安装到 `service/` 和 `runtime/`。只复制 `token-station-desktop.exe` 无法跨电脑运行，应分发并安装完整 NSIS 包。用户需要 WebView2；Tauri 默认安装流程可引导安装缺失的运行时，离线机器需提前准备。
 
 默认产物位置：
 
 ```text
-packages/desktop/src-tauri/target/release/ofm-desktop.exe
+packages/desktop/src-tauri/target/release/token-station-desktop.exe
 packages/desktop/src-tauri/target/release/bundle/nsis/*-setup.exe
 ```
 
@@ -64,7 +64,7 @@ packages/desktop/src-tauri/target/release/bundle/nsis/*-setup.exe
 ## 启动、登录与退出
 
 - 桌面壳从自己的 stdout 管道接收后端握手，使用实际端口及一次性登录入口，不通过探测固定端口判断服务身份。
-- 默认数据目录为用户主目录下的 `.our-free-model`，可用 `OFM_HOME` 覆盖。不会覆盖已有配置或迁移用户数据。
+- 默认数据目录为用户主目录下的 `.token-station`，可用 `TOKEN_STATION_HOME` 覆盖。不会覆盖已有配置或迁移用户数据。
 - 如果同一数据目录已经运行独立服务，会显示占用错误，不接管其他服务、不删除它的锁；先停止原服务或选择另一个目录。
 - 关闭面板隐藏到托盘；托盘菜单“退出”正常关闭自有服务并释放锁。启动期间退出也会清理自己的子进程。
 - 安装和卸载钩子不会按端口强杀进程，不删除账号、配置和数据。升级或卸载前请先从托盘退出程序。

@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════════════
-   Our Free Model · 独立端控制台 — 外壳与 UI 原语
+   Token Station · 独立端控制台 — 外壳与 UI 原语
 
    覆盖：基础重置、应用骨架、侧边栏、顶栏、内容舞台、导航、按钮/卡片/
    徽章/输入/开关/提示、通知条、登录页、载入页、页脚、滚动条、焦点环、
@@ -802,21 +802,21 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--f
 }
 .loading-inner p { font-size: 11.5px; color: var(--fg-2); letter-spacing: 0.04em; }
 
-/* ── 共享岛屿（client.js 的 .ofm_*）在控制台里的对齐 ─────────────────────── */
-.ofm_root {
+/* ── 共享岛屿（client.js 的 .tks_*）在控制台里的对齐 ─────────────────────── */
+.tks_root {
   max-width: none;
   font-family: var(--font-sans);
   color: var(--fg-0);
 }
-.ofm_root button,
-.ofm_root input,
-.ofm_root select { font-family: inherit; }
-.ofm_root img { max-width: 100%; }
+.tks_root button,
+.tks_root input,
+.tks_root select { font-family: inherit; }
+.tks_root img { max-width: 100%; }
 /* 岛屿自带一套输入框外观，其中一条把背景写死成 #fff —— 深色下就是一块
    刺眼的白板。这里用 !important 压过去：岛屿是外部产物，改不了它的源码，
    而控制台必须保证两套主题下控件都是同一个观感。 */
-.ofm_root input,
-.ofm_root select {
+.tks_root input,
+.tks_root select {
   max-width: 100%;
   padding: 6px 9px;
   border: 1px solid var(--line-2) !important;
@@ -824,18 +824,18 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--f
   background: var(--bg-1) !important;
   color: var(--fg-0);
 }
-.ofm_root input::placeholder { color: var(--fg-3); }
-.ofm_root input[type="checkbox"] { padding: 0; accent-color: var(--accent); }
+.tks_root input::placeholder { color: var(--fg-3); }
+.tks_root input[type="checkbox"] { padding: 0; accent-color: var(--accent); }
 /* 岛屿自带的玻璃拟态与新外壳的层级冲突，统一压平 */
-.ofm_root .ofm_glass { backdrop-filter: none; }
-.ofm_root .ofm_hero,
-.ofm_root .ofm_card {
+.tks_root .tks_glass { backdrop-filter: none; }
+.tks_root .tks_hero,
+.tks_root .tks_card {
   background: var(--bg-1);
   border-color: var(--line-1);
   box-shadow: var(--shadow-sm);
 }
-.ofm_root .ofm_hero::before,
-.ofm_root .ofm_card::before { opacity: .5; }
+.tks_root .tks_hero::before,
+.tks_root .tks_card::before { opacity: .5; }
 
 /* ── 响应式 ───────────────────────────────────────────────────────────────── */
 @media (max-width: 1200px) {

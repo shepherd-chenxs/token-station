@@ -8,7 +8,7 @@ import http from 'node:http'
 import { createCredentials } from '../packages/standalone/channels/credentials.mjs'
 import { attachments } from '../packages/standalone/channels/images.mjs'
 
-const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'ofm-channels-'))
+const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'tks-channels-'))
 const dataDir = path.join(scratch, 'app')
 const dshHome = path.join(scratch, 'dsh')
 const otherDir = path.join(scratch, 'other')
@@ -66,17 +66,17 @@ const upstream = http.createServer(async (req, res) => {
   } else if (pathname.endsWith('/points/records')) {
     json(res, { code: '000000', data: { balance: 500, dailyBalance: 0, availableBalance: 500 } })
   } else if (pathname.endsWith('/models')) {
-    if (req.headers['x-ofm-fixture-host'] === 'api.cline.bot') json(res, { data: [{ id: 'cline-free/mimo-v2.6-flash' }] })
-    else if (req.headers['x-ofm-fixture-host'] === 'loomyad.xunfei.cn') {
+    if (req.headers['x-tks-fixture-host'] === 'api.cline.bot') json(res, { data: [{ id: 'cline-free/mimo-v2.6-flash' }] })
+    else if (req.headers['x-tks-fixture-host'] === 'loomyad.xunfei.cn') {
       assert.equal(req.headers.token, 'fixture-loomy')
       json(res, { data: [{ id: 'fixture-free', name: '本机 Loomy 模型', type: 'chat', context_length: 128000, capabilities: { input_modalities: ['text', 'image'], reasoning: true }, reasoning_efforts: ['low', 'high'], default_reasoning_effort: 'high' }] })
     } else json(res, { data: [] })
   } else if (pathname.endsWith('/chat/completions')) {
-    if (req.headers['x-ofm-fixture-host'] === 'api.cline.bot') {
+    if (req.headers['x-tks-fixture-host'] === 'api.cline.bot') {
       assert.match(req.headers.authorization ?? '', /^Bearer workos:fixture-/)
       assert.equal(body.model, 'cline-free/mimo-v2.6-flash')
     }
-    if (req.headers['x-ofm-fixture-host'] === 'loomyad.xunfei.cn') {
+    if (req.headers['x-tks-fixture-host'] === 'loomyad.xunfei.cn') {
       assert.equal(req.headers.authorization, 'Bearer fixture-loomy')
       assert.equal(req.headers.token, 'fixture-loomy')
       assert.equal(body.model, 'fixture-free')
@@ -96,9 +96,9 @@ const upstream = http.createServer(async (req, res) => {
 })
 await new Promise(resolve => upstream.listen(0, '127.0.0.1', resolve))
 const fixture = `http://127.0.0.1:${upstream.address().port}`
-process.env.OFM_TEST_UPSTREAM = fixture
+process.env.TOKEN_STATION_TEST_UPSTREAM = fixture
 process.env.DSH_HOME = dshHome
-fs.mkdirSync(path.join(dshHome, 'our-free-model'), { recursive: true })
+fs.mkdirSync(path.join(dshHome, 'token-station'), { recursive: true })
 fs.writeFileSync(path.join(dshHome, '.credentials.yaml'), 'SENTINEL_DO_NOT_READ')
 const fixtureImport = new URL('./lib/standalone-channel-fixture.mjs', import.meta.url).href
 process.execArgv.push('--import', fixtureImport)

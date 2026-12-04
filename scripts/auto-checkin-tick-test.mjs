@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url'
 
 const sourceRoot = new URL('../vendor/channel-pack/src/', import.meta.url).href
 const kernel = new URL('./lib/channel-pack-kernel.mjs', import.meta.url).href
-const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'ofm-checkin-tick-'))
+const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'tks-checkin-tick-'))
 process.env.DSH_CHANNEL_PACK_HOME = scratch
 
 // 用 typescript 的 transpileModule 而不是 Node 内置 strip：后者不支持构造函数参数

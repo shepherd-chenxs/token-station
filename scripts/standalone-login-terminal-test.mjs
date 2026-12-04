@@ -41,7 +41,7 @@ export async function verifyLoginLaunchers() {
     assert.equal(receivedSource, source)
     assert.equal(receivedFile, keyFile)
   }
-  const key = 'ofm-private-test-key'
+  const key = 'tks-private-test-key'
   let copied = 0
   let settings = { forwardKey: key }
   const require = name => {
@@ -83,7 +83,7 @@ export async function verifyLoginLaunchers() {
   const encoded = /-EncodedCommand ([A-Za-z0-9+/=]+)/.exec(launch)[1]
   const windowsCommand = Buffer.from(encoded, 'base64').toString('utf16le')
   assert.ok(windowsCommand.includes(path.win32.join(windowsDir, 'settings.json').replaceAll("'", "''")))
-  assert.match(windowsCommand, /Set-Clipboard -Value \$ofmLoginKey/)
+  assert.match(windowsCommand, /Set-Clipboard -Value \$tksLoginKey/)
   await assert.rejects(openLoginTerminal(dataDir, { platform: 'linux', exec }), { statusCode: 400 })
   assert.equal(calls.length, 1)
 }
@@ -99,7 +99,7 @@ export async function verifyLoginTerminal() {
   let launchStarted
   const started = new Promise(resolve => { launchStarted = resolve })
   const dataDir = 'F:\\测试目录\\带空格与单引号\'\\独立服务'
-  const key = 'ofm-test-private-key'
+  const key = 'tks-test-private-key'
   const management = createManagement({
     stores: { settings: { get: () => ({ forwardKey: key }) } },
     info: () => ({ baseUrl, dataDir }),

@@ -1,8 +1,8 @@
-/* ===== OFM 桌面版·自定义标题栏 ===== */
+/* ===== Token Station 桌面版·自定义标题栏 ===== */
 /* 注入到 webview，替换系统标题栏 */
 
 /* 标题栏容器 */
-#ofm-titlebar {
+#tks-titlebar {
   position: fixed;
   top: 0; left: 0; right: 0;
   /* 48px：给标题文字留出距窗口顶边的呼吸空间（内容垂直居中） */
@@ -34,9 +34,9 @@
   padding-top: 56px;
   min-height: 100vh !important;
 }
-/* 桌面单行标题栏：React 把面包屑与主题/退出按钮挂进 #ofm-tb-app，
+/* 桌面单行标题栏：React 把面包屑与主题/退出按钮挂进 #tks-tb-app，
    与窗口三键同排；内容区从拖拽带下直接开始。 */
-#ofm-tb-app {
+#tks-tb-app {
   flex: 1;
   min-width: 0;
   height: 100%;
@@ -46,45 +46,45 @@
   /* 面包屑起点对齐内容面板左缘：标题栏自带 16px 左内边距，补齐差值 */
   margin-left: calc(var(--sidebar-w) + var(--shell-gap, 0px) - 16px);
 }
-#ofm-tb-app .console-topbar-actions {
+#tks-tb-app .console-topbar-actions {
   /* 主题/退出按钮必须可点：在拖拽区内豁免 */
   -webkit-app-region: no-drag;
 }
 /* 窄屏：侧栏变横向条带铺满全宽，面包屑回到左缘 */
 @media (max-width: 950px) {
-  #ofm-tb-app { margin-left: 0; }
+  #tks-tb-app { margin-left: 0; }
   #root .app-shell > main { padding-top: 0; }
   #root .sidebar { top: 48px; margin-top: 48px; }
 }
 
 /* ===== 夜·赛博终端 ===== */
-[data-theme="dark"] #ofm-titlebar {
+[data-theme="dark"] #tks-titlebar {
   background: #0a0d13;
   border-bottom: 1px solid rgba(0,208,192,0.12);
   color: #c8d0d8;
 }
 
-[data-theme="dark"] .ofm-tb-title {
+[data-theme="dark"] .tks-tb-title {
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 1px;
   color: rgba(0,208,192,0.7);
 }
 
-[data-theme="dark"] .ofm-tb-title::before {
+[data-theme="dark"] .tks-tb-title::before {
   content: '▮ ';
   color: #00d0c0;
   animation: tb-blink 1.2s step-end infinite;
 }
 
-[data-theme="dark"] .ofm-tb-btn {
+[data-theme="dark"] .tks-tb-btn {
   color: #5a6a7a;
 }
-[data-theme="dark"] .ofm-tb-btn:hover {
+[data-theme="dark"] .tks-tb-btn:hover {
   background: rgba(0,208,192,0.1);
   color: #00d0c0;
 }
-[data-theme="dark"] .ofm-tb-btn.close:hover {
+[data-theme="dark"] .tks-tb-btn.close:hover {
   background: rgba(233,69,66,0.2);
   color: #e94542;
 }
@@ -96,8 +96,8 @@
    .sidebar 的 --bg-0）同色，分隔带与内容区顶部的拖拽带连成一体，
    盖住滚动到带下的内容。边界值必须与 shell.css 的 .app-shell 列宽
    和 column-gap 一致。 */
-[data-theme="light"] #ofm-titlebar,
-:root:not([data-theme="dark"]) #ofm-titlebar {
+[data-theme="light"] #tks-titlebar,
+:root:not([data-theme="dark"]) #tks-titlebar {
   background: linear-gradient(
     to right,
     rgb(0 0 0 / 0%) 0 var(--sidebar-w),
@@ -108,28 +108,28 @@
 }
 
 /* 品牌由全高侧边栏承担，标题文字不再另绘，避免叠字 */
-[data-theme="light"] .ofm-tb-title,
-:root:not([data-theme="dark"]) .ofm-tb-title {
+[data-theme="light"] .tks-tb-title,
+:root:not([data-theme="dark"]) .tks-tb-title {
   display: none;
 }
 
-[data-theme="light"] .ofm-tb-btn,
-:root:not([data-theme="dark"]) .ofm-tb-btn {
+[data-theme="light"] .tks-tb-btn,
+:root:not([data-theme="dark"]) .tks-tb-btn {
   color: #a89880;
 }
-[data-theme="light"] .ofm-tb-btn:hover,
-:root:not([data-theme="dark"]) .ofm-tb-btn:hover {
+[data-theme="light"] .tks-tb-btn:hover,
+:root:not([data-theme="dark"]) .tks-tb-btn:hover {
   background: rgba(0,0,0,0.06);
   color: #6b5d4a;
 }
-[data-theme="light"] .ofm-tb-btn.close:hover,
-:root:not([data-theme="dark"]) .ofm-tb-btn.close:hover {
+[data-theme="light"] .tks-tb-btn.close:hover,
+:root:not([data-theme="dark"]) .tks-tb-btn.close:hover {
   background: rgba(200,60,50,0.1);
   color: #c8402e;
 }
 
 /* ===== 按钮通用 ===== */
-.ofm-tb-actions {
+.tks-tb-actions {
   display: flex;
   align-items: center;
   /* 浅色主题下标题文字不渲染（品牌由侧边栏承担），靠 auto 外边距
@@ -138,7 +138,7 @@
   -webkit-app-region: no-drag;
 }
 
-.ofm-tb-btn {
+.tks-tb-btn {
   width: 46px;
   height: 100%;
   display: flex;
@@ -151,7 +151,7 @@
   transition: background 0.15s, color 0.15s;
 }
 
-.ofm-tb-btn svg {
+.tks-tb-btn svg {
   width: 12px;
   height: 12px;
 }
@@ -162,7 +162,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ofm-tb-title::before { animation: none !important; }
+  .tks-tb-title::before { animation: none !important; }
 }
 /* ===== 桌面端：关闭触摸板/滚轮在页面边界的弹性回弹 ===== */
 /* 网页端保留浏览器的 overscroll 行为；桌面窗口里页面被拉到边界不应回弹。 */

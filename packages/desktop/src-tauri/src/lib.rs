@@ -79,9 +79,9 @@ fn start_service(app: &tauri::AppHandle) -> Result<String, String> {
     if !node.is_file() || !host.is_file() {
         return Err("安装资源不完整，请重新安装桌面程序".into());
     }
-    let data_dir = std::env::var_os("OFM_HOME")
+    let data_dir = std::env::var_os("TOKEN_STATION_HOME")
         .map(std::path::PathBuf::from)
-        .or_else(|| dirs::home_dir().map(|home| home.join(".our-free-model")))
+        .or_else(|| dirs::home_dir().map(|home| home.join(".token-station")))
         .ok_or("无法确定服务数据目录")?;
     let state = app.state::<ServiceState>();
     // 与退出共用锁：退出必须等正在启动的子进程完成交接后再清理。

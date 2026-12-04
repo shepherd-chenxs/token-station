@@ -1,4 +1,4 @@
-/** Authored OFM style directives; level names remain compatible with saved settings. */
+/** Authored Token Station style directives; level names remain compatible with saved settings. */
 export const CAVEMAN_LEVELS = ['off', 'lite', 'full', 'ultra', 'wenyan-lite', 'wenyan', 'wenyan-ultra']
 export const PONYTAIL_LEVELS = ['off', 'lite', 'full', 'ultra']
 

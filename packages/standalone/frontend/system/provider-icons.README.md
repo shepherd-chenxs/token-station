@@ -14,7 +14,7 @@ SVG 几何与品牌色，供 `components/provider-icon.tsx` 渲染。
 `codearts`（华为云 CodeArts）、`workbuddy`（腾讯 CodeBuddy / WorkBuddy 国内版）、
 `workbuddyai`（WorkBuddy 国际版）三项不在 magpie 图标集里，取自各自官网的
 `logo.svg`（2026-11-26 抓取后内联）：图形的 `viewBox` 不是 24，按 `scale()`
-换算到 24×24；渐变与裁剪路径的 id 加了 `ofm-icon-<provider>-` 前缀。国际版
+换算到 24×24；渐变与裁剪路径的 id 加了 `tks-icon-<provider>-` 前缀。国际版
 是绿色图标，国内版是紫色图标，便于在列表里区分两个 WorkBuddy。
 
 引擎的 MIT 许可与依赖声明在 `vendor/magpie/LICENSE` 与 `NOTICE.md`。
@@ -43,7 +43,7 @@ SVG 几何与品牌色，供 `components/provider-icon.tsx` 渲染。
    `{ "DeepSeek": "<svg…>", … }` 的 JSON；
 2. 按下面两张映射表把 `provider id` 对到 magpie 的图标标题；
 3. 去掉 `<title>`、`<filter>`、`<mask>` 及其引用者，给渐变 id 加
-   `ofm-icon-<providerId>-` 前缀（否则同一页里多个图标会互相覆盖渐变定义），
+   `tks-icon-<providerId>-` 前缀（否则同一页里多个图标会互相覆盖渐变定义），
    压缩空白；
 4. 写入 `provider-icons.ts`。
 

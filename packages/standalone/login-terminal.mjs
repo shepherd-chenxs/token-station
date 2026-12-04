@@ -46,15 +46,15 @@ export async function openLoginTerminal(dataDir, {
   }
   const powershell = path.win32.join(systemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe')
   const command = [
-    "$Host.UI.RawUI.WindowTitle = 'Our Free Model - 获取登录令牌'",
+    "$Host.UI.RawUI.WindowTitle = '词元驿站 - 获取登录令牌'",
     "$ErrorActionPreference = 'Stop'",
     'try {',
-    `  $ofmLoginSettings = Get-Content -LiteralPath ${quote(keyFile)} -Raw -Encoding UTF8 | ConvertFrom-Json`,
-    '  $ofmLoginKey = $ofmLoginSettings.managementKey',
-    '  if ([string]::IsNullOrWhiteSpace($ofmLoginKey)) { $ofmLoginKey = $ofmLoginSettings.forwardKey }',
-    "  if ([string]::IsNullOrWhiteSpace($ofmLoginKey)) { throw '配置文件没有登录令牌' }",
-    '  Set-Clipboard -Value $ofmLoginKey',
-    '  $ofmLoginKey = $null',
+    `  $tksLoginSettings = Get-Content -LiteralPath ${quote(keyFile)} -Raw -Encoding UTF8 | ConvertFrom-Json`,
+    '  $tksLoginKey = $tksLoginSettings.managementKey',
+    '  if ([string]::IsNullOrWhiteSpace($tksLoginKey)) { $tksLoginKey = $tksLoginSettings.forwardKey }',
+    "  if ([string]::IsNullOrWhiteSpace($tksLoginKey)) { throw '配置文件没有登录令牌' }",
+    '  Set-Clipboard -Value $tksLoginKey',
+    '  $tksLoginKey = $null',
     "  Write-Host '登录令牌已复制。回到网页，粘贴到登录令牌输入框即可。' -ForegroundColor Green",
     "  Write-Host '完成后可以关闭此窗口，请勿向他人分享令牌。'",
     "} catch { Write-Host '获取令牌失败，请检查本地 settings.json 或使用页面的手动入口。' -ForegroundColor Red }",

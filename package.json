@@ -1,16 +1,16 @@
 {
-  "name": "dsh-our-free-model",
+  "name": "token-station",
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "Our Free Model — 本地模型控制台：统一接入匿名免费池与账号渠道，提供模型清单、可用性探测、用量统计与 OpenAI 兼容本地网关。",
+  "description": "词元驿站 — 本地模型控制台：统一接入匿名免费池与账号渠道，提供模型清单、可用性探测、用量统计与 OpenAI 兼容本地网关。",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Ebony-Vinyl/dsh-our-free-model.git"
+    "url": "git+https://github.com/shepherd-chenxs/token-station.git"
   },
-  "homepage": "https://github.com/Ebony-Vinyl/dsh-our-free-model",
+  "homepage": "https://github.com/shepherd-chenxs/token-station",
   "bugs": {
-    "url": "https://github.com/Ebony-Vinyl/dsh-our-free-model/issues"
+    "url": "https://github.com/shepherd-chenxs/token-station/issues"
   },
   "scripts": {
     "pack:standalone": "node scripts/pack-standalone.mjs",

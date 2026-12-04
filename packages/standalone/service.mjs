@@ -18,13 +18,13 @@ import { createSubscriptions } from '../../src/subscriptions.js'
 import { createSubscriptionRuntime } from '../../src/subscription-completion.js'
 
 
-const PRODUCT = 'our-free-model-standalone'
+const PRODUCT = 'token-station-standalone'
 // 版本真源唯一：仓库根目录 version.json（安装版由打包流程摊到服务根目录）。
 const VERSION = JSON.parse(fs.readFileSync(new URL('../../version.json', import.meta.url), 'utf8')).version
 
 export function resolveStandaloneDataDir(env = process.env, home = os.homedir()) {
-  const configured = typeof env.OFM_HOME === 'string' ? env.OFM_HOME.trim() : ''
-  return configured === '' ? path.join(home, '.our-free-model') : path.resolve(configured)
+  const configured = typeof env.TOKEN_STATION_HOME === 'string' ? env.TOKEN_STATION_HOME.trim() : ''
+  return configured === '' ? path.join(home, '.token-station') : path.resolve(configured)
 }
 
 /** 内核自动释放的互斥端点，串行化同一数据目录的锁检查与回收。 */
@@ -34,7 +34,7 @@ async function acquireProcessGuard(dataDir) {
   let canonical = fs.realpathSync.native(dataDir)
   if (process.platform === 'win32') canonical = canonical.toLowerCase()
   const id = crypto.createHash('sha256').update(canonical).digest('hex')
-  const address = process.platform === 'win32' ? `\\\\.\\pipe\\ofm-service-lock-${id}` : `\0ofm-service-lock-${id}`
+  const address = process.platform === 'win32' ? `\\\\.\\pipe\\tks-service-lock-${id}` : `\0tks-service-lock-${id}`
   const server = net.createServer(socket => socket.destroy())
   try {
     await new Promise((resolve, reject) => {
@@ -143,9 +143,9 @@ export async function startStandalone({
   if (fs.existsSync(retiredPlugins)) {
     try {
       fs.rmSync(retiredPlugins, { recursive: true, force: true })
-      logger.info?.('our-free-model standalone: removed the retired plugin directory')
+      logger.info?.('token-station standalone: removed the retired plugin directory')
     } catch (error) {
-      logger.warn?.(`our-free-model standalone: could not remove the retired plugin directory (${error?.message ?? error})`)
+      logger.warn?.(`token-station standalone: could not remove the retired plugin directory (${error?.message ?? error})`)
     }
   }
   let stores
@@ -225,7 +225,7 @@ export async function startStandalone({
             localKey: stores.settings.get().forwardKey,
             gatewayKeys: gatewayKeys.plainKeys(),
           }),
-          log: message => logger.warn?.(`our-free-model standalone LAN: ${message}`),
+          log: message => logger.warn?.(`token-station standalone LAN: ${message}`),
         })
         relay = started
         relayRequestedPort = wantedPort
@@ -343,7 +343,7 @@ export async function startStandalone({
         product: PRODUCT, version: VERSION, dataDir,
         baseUrl: `http://${host === '::1' ? '[::1]' : host}:${listener?.port ?? requestedPort}`,
         automaticRefresh: refresh,
-        networkMode: process.env.OFM_TEST_UPSTREAM ? 'fixture' : 'live',
+        networkMode: process.env.TOKEN_STATION_TEST_UPSTREAM ? 'fixture' : 'live',
         capabilities: { accountChannels: true, webUi: true, lan: true },
         lan: lanState(),
       }),
@@ -363,7 +363,7 @@ export async function startStandalone({
         capabilities: { accountChannels: true, webUi: true },
       }),
       handleRequest: management.handleRequest,
-      log: message => logger.warn?.(`our-free-model standalone: ${message}`),
+      log: message => logger.warn?.(`token-station standalone: ${message}`),
     })
     management.setPort(listener.port)
     settings.update({ standalonePort: listener.port })
@@ -385,7 +385,7 @@ export async function startStandalone({
       // still asks for an explicit probe through the runtime API.
       refreshInFlight = runtime.refreshCatalog({ probe: false, force })
         .catch(error => {
-          if (!stopped) logger.warn?.(`our-free-model standalone: catalog refresh failed (${error?.message ?? error})`)
+          if (!stopped) logger.warn?.(`token-station standalone: catalog refresh failed (${error?.message ?? error})`)
         })
         .finally(() => { refreshInFlight = undefined; scheduleRefresh() })
       return refreshInFlight

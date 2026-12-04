@@ -6,7 +6,7 @@ import http from 'node:http'
 import { once } from 'node:events'
 import { startStandalone } from '../packages/standalone/service.mjs'
 
-const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'ofm-workbench-http-'))
+const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'tks-workbench-http-'))
 const upstream = http.createServer(async (req, res) => {
   const chunks = []
   for await (const chunk of req) chunks.push(chunk)

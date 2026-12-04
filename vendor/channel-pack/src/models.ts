@@ -227,11 +227,11 @@ export async function fetchCodeArtsRemoteModels(
 }
 
 /**
- * 缓存目录：默认 `~/.cache/deveco`，可用 `OFM_CODEARTS_CACHE_DIR` 覆盖
+ * 缓存目录：默认 `~/.cache/deveco`，可用 `TOKEN_STATION_CODEARTS_CACHE_DIR` 覆盖
  * （单测借此隔离，避免污染真实用户缓存）。
  */
 function cacheDir(): string | undefined {
-  const override = process.env.OFM_CODEARTS_CACHE_DIR
+  const override = process.env.TOKEN_STATION_CODEARTS_CACHE_DIR
   if (override !== undefined && override.length > 0) return override
   const home = process.env.USERPROFILE ?? process.env.HOME
   if (!home) return undefined

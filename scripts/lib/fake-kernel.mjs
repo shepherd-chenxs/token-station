@@ -10,10 +10,10 @@
  */
 import http from 'node:http'
 
-if (process.env.OFM_EXTENSIONS_REGISTRY === undefined) {
+if (process.env.TOKEN_STATION_EXTENSIONS_REGISTRY === undefined) {
   const dead = http.createServer()
   await new Promise(resolve => dead.listen(0, '127.0.0.1', resolve))
-  process.env.OFM_EXTENSIONS_REGISTRY = `http://127.0.0.1:${dead.address().port}/registry.json`
+  process.env.TOKEN_STATION_EXTENSIONS_REGISTRY = `http://127.0.0.1:${dead.address().port}/registry.json`
   await new Promise(resolve => dead.close(resolve))
 }
 

@@ -19,11 +19,11 @@ function publicModelRows(snapshot) {
       id: entry.id,
       object: "model",
       created: Math.floor(Date.now() / 1e3),
-      owned_by: "our-free-model",
+      owned_by: "token-station",
       ...entry.contextWindow === void 0 ? {} : { context_window: entry.contextWindow },
       ...efforts === void 0 ? {} : {
-        x_ofm_efforts: efforts.map((effort) => effort.id),
-        x_ofm_effort_default: defaultEffortFor(entry)
+        x_tks_efforts: efforts.map((effort) => effort.id),
+        x_tks_effort_default: defaultEffortFor(entry)
       }
     };
   });
@@ -228,7 +228,7 @@ function createModelRuntime({
   stats,
   availability,
   logger = console,
-  attributionUserAgent = "our-free-model",
+  attributionUserAgent = "token-station",
   resolveImage,
   onTopology = () => {
   },

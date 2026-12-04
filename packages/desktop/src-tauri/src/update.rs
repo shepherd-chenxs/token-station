@@ -230,7 +230,7 @@ mod tests {
     #[test]
     fn verifies_fixed_cache_and_refuses_tamper_or_downgrade() {
         let dir = std::env::temp_dir().join(format!(
-            "ofm-native-update-{}-{}",
+            "token-station-native-update-{}-{}",
             std::process::id(),
             std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)

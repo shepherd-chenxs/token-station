@@ -7,7 +7,7 @@ import path from 'node:path'
 import { spawnSync } from 'node:child_process'
 import vm from 'node:vm'
 
-const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'ofm-standalone-lan-'))
+const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'tks-standalone-lan-'))
 const dataDir = path.join(scratch, 'data')
 const model = 'deepseek/deepseek-chat'
 let calls = 0
@@ -36,7 +36,7 @@ const upstream = http.createServer((req, res) => {
 })
 await new Promise(resolve => upstream.listen(0, '127.0.0.1', resolve))
 const upstreamUrl = `http://127.0.0.1:${upstream.address().port}`
-process.env.OUR_FREE_MODEL_BASE = upstreamUrl
+process.env.TOKEN_STATION_BASE = upstreamUrl
 const { startLanRelay } = await import('../src/forward.js')
 const { startStandalone } = await import('../packages/standalone/service.mjs')
 const relayStarts = []
@@ -520,7 +520,7 @@ try {
   await new Promise(resolve => upstream.close(resolve))
   const target = fs.realpathSync(scratch)
   const tempRoot = fs.realpathSync(os.tmpdir()) + path.sep
-  assert.ok(target.startsWith(tempRoot) && path.basename(target).startsWith('ofm-standalone-lan-'))
+  assert.ok(target.startsWith(tempRoot) && path.basename(target).startsWith('tks-standalone-lan-'))
   fs.rmSync(target, { recursive: true, force: true })
 }
 console.log(`standalone-lan: ${checks - failures}/${checks} checks passed; all relay binds used 127.0.0.1`)

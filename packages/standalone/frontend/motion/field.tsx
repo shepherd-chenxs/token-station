@@ -23,7 +23,7 @@ type Particle = { x: number; y: number; vx: number; vy: number; r: number; a: nu
 const DUST_DENSITY = 1 / 22000 // 每平方像素的粒子数
 const DUST_MAX = 110
 const DUST_MIN = 36
-const HOST_ID = 'ofm-motion-field'
+const HOST_ID = 'tks-motion-field'
 
 /** 创建（或复用）装饰层 DOM，返回卸载函数。幂等：重复调用不会叠出两层。 */
 export function mountMotionField(): () => void {

@@ -2,7 +2,7 @@
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "词元驿站",
   "version": "1.3.2",
-  "identifier": "com.ourfreemodel.desktop",
+  "identifier": "com.tokenstation.desktop",
   "build": {
     "frontendDist": "../splash",
     "beforeBuildCommand": "node ../../scripts/prepare-desktop.mjs",

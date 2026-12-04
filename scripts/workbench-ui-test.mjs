@@ -4,14 +4,14 @@ import path from 'node:path'
 import { createRequire } from 'node:module'
 
 const require = createRequire(import.meta.url)
-const { chromium } = require(process.env.OFM_PLAYWRIGHT_MODULE ?? 'playwright')
-const linkFile = process.env.OFM_WORKBENCH_URL_FILE ?? '.verify/ui-phase1-url.txt'
+const { chromium } = require(process.env.TOKEN_STATION_PLAYWRIGHT_MODULE ?? 'playwright')
+const linkFile = process.env.TOKEN_STATION_WORKBENCH_URL_FILE ?? '.verify/ui-phase1-url.txt'
 const address = fs.readFileSync(linkFile, 'utf8').trim()
 const outputDir = path.resolve('.verify/workbench-ui')
 fs.mkdirSync(outputDir, { recursive: true })
 const browser = await chromium.launch({
   headless: true,
-  ...(process.env.OFM_PLAYWRIGHT_EXECUTABLE ? { executablePath: process.env.OFM_PLAYWRIGHT_EXECUTABLE } : {}),
+  ...(process.env.TOKEN_STATION_PLAYWRIGHT_EXECUTABLE ? { executablePath: process.env.TOKEN_STATION_PLAYWRIGHT_EXECUTABLE } : {}),
 })
 const errors = []
 let checks = 0

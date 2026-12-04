@@ -1,8 +1,8 @@
 import * as React from 'react'
 import { createRoot } from 'react-dom/client'
-import { shared } from 'ofm-shared-client'
+import { shared } from 'tks-shared-client'
 import { ChannelBrowser } from './components/channel-browser'
-import 'ofm-shared-styles.css'
+import 'tks-shared-styles.css'
 import './channel-studio.css'
 
 const { DICT, LedgerPage, LogsPage } = shared
@@ -20,7 +20,7 @@ const ctx = {
       })
       const result = await response.json()
       lifetime.throwIfAborted()
-      if (response.status === 401) window.dispatchEvent(new CustomEvent('ofm:unauthorized'))
+      if (response.status === 401) window.dispatchEvent(new CustomEvent('tks:unauthorized'))
       if (!response.ok) throw new Error(result.error ?? '渠道请求失败')
       return result
     },

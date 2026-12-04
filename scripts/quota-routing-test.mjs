@@ -140,7 +140,7 @@ check('model-group combos expand every channel and follow catalog changes', () =
   assert.deepEqual(preview.order.map(row => row.id), ['alpha/GLM-5.3', 'zcode/GLM-5.3', 'trae/GLM-5.3'])
   assert.throws(() => localManagement.save({ combo: { name: 'Bad', models: [], strategy: 'fallback', stickyLimit: 1, enabled: true, groupBy: 'model', groupKey: '' } }))
 })
-const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'ofm-quota-routing-'))
+const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'tks-quota-routing-'))
 let core, stores
 try {
   stores = createRuntimeStores({ dataDir: scratch })

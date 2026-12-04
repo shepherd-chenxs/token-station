@@ -14,16 +14,16 @@ const sharedFactory = require => {
     const ReactDOM = require('react-dom')
     const { createElement: h, Fragment, useState, useEffect, useMemo, useRef, useCallback } = React
 
-    const NS = 'settings.ourFreeModel'
+    const NS = 'settings.tokenStation'
     const inject = ['slots', 'locale']
 
     // ── copy ──────────────────────────────────────────────────────────────────
     const DICT = {
       zh: {
-        'meta.title': 'Our Free Model',
+        'meta.title': '词元驿站',
         'meta.description': '在 DeepSeek Harness 内直连免密免费模型：清单随上游更新、地区可用性按需探测、思考强度真实生效，并附 Token 看板与 OpenAI 兼容转发端口。',
-        nav: 'Our Free Model',
-        title: 'Our Free Model',
+        nav: '词元驿站',
+        title: '词元驿站',
         refresh: '刷新清单',
         reprobe: '重新探测可用性',
         probing: '探测中…',
@@ -271,8 +271,8 @@ const sharedFactory = require => {
         'nav.tab.channels': '免费账号渠道',
         'star.cta': '点个 Star',
         'star.title': '在 GitHub 上给本仓库点 Star',
-        'nav.tab.extensions': 'OFM 渠道扩展',
-        'ext.title': 'OFM 渠道扩展',
+        'nav.tab.extensions': '词元驿站 渠道扩展',
+        'ext.title': '词元驿站 渠道扩展',
         'ext.changelog': '更新内容',
         'ext.viewSource': '查看源码',
         'ext.indexFresh': '签名索引生成于 {at}',
@@ -295,9 +295,9 @@ const sharedFactory = require => {
         'ext.empty': '扩展索引不可达',
         'ext.failed': '操作失败',
         'ext.security': '安全模型',
-        'ext.securityBody': '扩展是可执行代码——只安装这份签名索引里的扩展。安装时会校验 Ed25519 签名与 SHA-256 摘要，做静态扫描（拒绝 node:*、process、eval、动态 import 与压缩产物）；运行在独立 Worker 的 VM 沙箱里，唯一的 import 是受控的 ofm:sdk；网络只能访问 manifest 里声明过的域名，密钥只进不出，每个 hook 都有超时熔断。',
-        'ext.securityBody2': '这套防御针对的是意外与草率，不是蓄意作者——真正的门是签名、人工审核与这份索引的提交历史。发现可疑扩展请通过 ofm-extensions 仓库的 SECURITY.md 举报。',
-        'ext.openRepo': '打开 ofm-extensions 仓库',
+        'ext.securityBody': '扩展是可执行代码——只安装这份签名索引里的扩展。安装时会校验 Ed25519 签名与 SHA-256 摘要，做静态扫描（拒绝 node:*、process、eval、动态 import 与压缩产物）；运行在独立 Worker 的 VM 沙箱里，唯一的 import 是受控的 tks:sdk；网络只能访问 manifest 里声明过的域名，密钥只进不出，每个 hook 都有超时熔断。',
+        'ext.securityBody2': '这套防御针对的是意外与草率，不是蓄意作者——真正的门是签名、人工审核与这份索引的提交历史。发现可疑扩展请通过 tks-extensions 仓库的 SECURITY.md 举报。',
+        'ext.openRepo': '打开 tks-extensions 仓库',
         'ext.detail': '详情',
         'ext.confirmRemove': '卸载 {name}？它的配置与密钥会一并删除。',
         'ext.notRunning': '未运行',
@@ -768,10 +768,10 @@ const sharedFactory = require => {
         'gw.clientsModels': '可转发模型 {n} 个',
       },
       en: {
-        'meta.title': 'Our Free Model',
+        'meta.title': 'Token Station',
         'meta.description': 'Free no-key models inside DeepSeek Harness: a roster that follows upstream, on-demand regional availability, genuinely enforced thinking levels, a token dashboard and an OpenAI-compatible local forward port.',
-        nav: 'Our Free Model',
-        title: 'Our Free Model',
+        nav: 'Token Station',
+        title: 'Token Station',
         refresh: 'Refresh roster',
         reprobe: 'Re-probe availability',
         probing: 'Probing…',
@@ -1019,8 +1019,8 @@ const sharedFactory = require => {
         'nav.tab.channels': 'Free account channels',
         'star.cta': 'Star',
         'star.title': 'Star this repository on GitHub',
-        'nav.tab.extensions': 'OFM channel extensions',
-        'ext.title': 'OFM channel extensions',
+        'nav.tab.extensions': 'Token Station channel extensions',
+        'ext.title': 'Token Station channel extensions',
         'ext.changelog': "What's new",
         'ext.viewSource': 'View source',
         'ext.indexFresh': 'Signed index generated {at}',
@@ -1043,9 +1043,9 @@ const sharedFactory = require => {
         'ext.empty': 'The extension registry is unreachable',
         'ext.failed': 'The action failed',
         'ext.security': 'The safety model',
-        'ext.securityBody': 'Extensions are executable code — install only what this signed index carries. An install verifies the Ed25519 signature and the SHA-256 digest and runs a static scan (node:*, process, eval, dynamic import and minified bundles are refused); the code runs inside a Worker VM sandbox whose only import is the controlled ofm:sdk; the network is limited to the domains the manifest declares, secrets go in and never come out, and every hook has a timeout breaker.',
-        'ext.securityBody2': "These defenses target accidents and carelessness, not a determined author — the real gates are the signature, human review, and this index's commit history. Report anything suspicious through SECURITY.md in the ofm-extensions repository.",
-        'ext.openRepo': 'Open the ofm-extensions repository',
+        'ext.securityBody': 'Extensions are executable code — install only what this signed index carries. An install verifies the Ed25519 signature and the SHA-256 digest and runs a static scan (node:*, process, eval, dynamic import and minified bundles are refused); the code runs inside a Worker VM sandbox whose only import is the controlled tks:sdk; the network is limited to the domains the manifest declares, secrets go in and never come out, and every hook has a timeout breaker.',
+        'ext.securityBody2': "These defenses target accidents and carelessness, not a determined author — the real gates are the signature, human review, and this index's commit history. Report anything suspicious through SECURITY.md in the tks-extensions repository.",
+        'ext.openRepo': 'Open the tks-extensions repository',
         'ext.detail': 'Details',
         'ext.confirmRemove': 'Uninstall {name}? Its configuration and secrets are removed too.',
         'ext.notRunning': 'Not running',
@@ -1528,74 +1528,74 @@ const sharedFactory = require => {
     // fallback for exactly that reason.
     const CSS = `
 /* ═══════════════════════════════════════════════════════════════════════
-   Our Free Model — visual system
+   Token Station — visual system
    统一令牌：所有色值取自宿主 --dsw-alias-* 变量，昼夜由宿主切换。
    层级约定：layer-3 凹槽/页面底 · layer-2 面板 · layer-1 浮起元素。
    动效约定：transform/opacity 优先；常规 150–300ms、覆盖层 300–400ms。
    ═══════════════════════════════════════════════════════════════════════ */
-.ofm_root{--ease-instrument:cubic-bezier(.16,1,.3,1);--ease-settle:cubic-bezier(.34,1.4,.4,1);--gap:14px;display:flex;flex-direction:column;gap:calc(var(--gap)*1.4);max-width:1080px;font-size:13px;line-height:1.55;color:var(--dsw-alias-label-primary);-webkit-font-smoothing:antialiased}
-.ofm_root::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.022;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E")}
-.ofm_root>*{position:relative;z-index:1}
-.ofm_root *{box-sizing:border-box}
-.ofm_root ::-webkit-scrollbar{width:10px;height:10px}
-.ofm_root ::-webkit-scrollbar-track{background:transparent}
-.ofm_root ::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--dsw-alias-label-tertiary) 32%,transparent);border-radius:99px;border:2.5px solid transparent;background-clip:padding-box}
-.ofm_root ::-webkit-scrollbar-thumb:hover{background:color-mix(in srgb,var(--dsw-alias-label-tertiary) 52%,transparent);background-clip:padding-box;border:2.5px solid transparent}
-.ofm_root{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--dsw-alias-label-tertiary) 32%,transparent) transparent}
+.tks_root{--ease-instrument:cubic-bezier(.16,1,.3,1);--ease-settle:cubic-bezier(.34,1.4,.4,1);--gap:14px;display:flex;flex-direction:column;gap:calc(var(--gap)*1.4);max-width:1080px;font-size:13px;line-height:1.55;color:var(--dsw-alias-label-primary);-webkit-font-smoothing:antialiased}
+.tks_root::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.022;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E")}
+.tks_root>*{position:relative;z-index:1}
+.tks_root *{box-sizing:border-box}
+.tks_root ::-webkit-scrollbar{width:10px;height:10px}
+.tks_root ::-webkit-scrollbar-track{background:transparent}
+.tks_root ::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--dsw-alias-label-tertiary) 32%,transparent);border-radius:99px;border:2.5px solid transparent;background-clip:padding-box}
+.tks_root ::-webkit-scrollbar-thumb:hover{background:color-mix(in srgb,var(--dsw-alias-label-tertiary) 52%,transparent);background-clip:padding-box;border:2.5px solid transparent}
+.tks_root{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--dsw-alias-label-tertiary) 32%,transparent) transparent}
 
-.ofm_root ::selection{background:color-mix(in srgb,var(--dsw-alias-state-business-primary) 24%,transparent)}
+.tks_root ::selection{background:color-mix(in srgb,var(--dsw-alias-state-business-primary) 24%,transparent)}
 /* ── 键盘可达性：只给键盘聚焦画聚焦环，鼠标点击不出现 ─────────────────── */
-.ofm_root :focus-visible{outline:2px solid color-mix(in srgb,var(--dsw-alias-state-business-primary) 78%,transparent);outline-offset:2px;box-shadow:0 0 0 4px color-mix(in srgb,var(--dsw-alias-state-business-primary) 13%,transparent)}
+.tks_root :focus-visible{outline:2px solid color-mix(in srgb,var(--dsw-alias-state-business-primary) 78%,transparent);outline-offset:2px;box-shadow:0 0 0 4px color-mix(in srgb,var(--dsw-alias-state-business-primary) 13%,transparent)}
 /* ══ 页头 hero ═════════════════════════════════════════════════════════ */
-.ofm_hero{position:relative;display:flex;flex-direction:column;gap:14px;padding:22px 24px;border-radius:20px;border:1px solid color-mix(in srgb,var(--dsw-alias-border-l2) 78%,transparent);background:linear-gradient(165deg,color-mix(in srgb,var(--dsw-alias-bg-layer-3) 88%,transparent),color-mix(in srgb,var(--dsw-alias-bg-layer-1) 82%,transparent));overflow:hidden}
-.ofm_hero::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(120% 150% at 12% -20%,color-mix(in srgb,var(--dsw-alias-state-business-primary) 13%,transparent),transparent 58%),radial-gradient(90% 120% at 88% 130%,color-mix(in srgb,var(--dsw-alias-state-success-primary) 7%,transparent),transparent 60%)}
-.ofm_hero>*{position:relative}
-.ofm_pagehead{display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap}
-.ofm_pagetitle{display:flex;flex-direction:column;gap:6px;min-width:0}
-.ofm_pagetitle h2{margin:0;font-size:23px;font-weight:760;letter-spacing:-.6px;line-height:1.2;background:linear-gradient(120deg,var(--dsw-alias-label-primary) 20%,color-mix(in srgb,var(--dsw-alias-label-primary) 55%,var(--dsw-alias-state-business-primary)));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
-.ofm_pagesub{margin:0;font-size:12.5px;color:var(--dsw-alias-label-secondary);max-width:70ch}
-.ofm_pagehead .ofm_pills{margin-left:auto}
-.ofm_pills{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
-.ofm_pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;border:1px solid var(--dsw-alias-border-l1);background:color-mix(in srgb,var(--dsw-alias-bg-layer-2) 78%,transparent);box-shadow:inset 0 1px 0 rgb(255 255 255 / 4%);font-size:11.5px;color:var(--dsw-alias-label-secondary);white-space:nowrap;transition:border-color .16s ease,color .16s ease}
-.ofm_pill.strong{color:var(--dsw-alias-label-primary);border-color:var(--dsw-alias-border-l2)}
-.ofm_dot{width:6px;height:6px;border-radius:50%;background:var(--dsw-alias-label-tertiary);flex:none}
-@keyframes ofm-dot-breathe{0%,100%{opacity:1}50%{opacity:.55}}
-.ofm_dot.ok{background:var(--dsw-alias-state-success-primary);box-shadow:0 0 0 3px color-mix(in srgb,var(--dsw-alias-state-success-primary) 18%,transparent);animation:ofm-dot-breathe 2.6s ease-in-out infinite}
-.ofm_dot.warn{background:var(--dsw-alias-state-warning-primary,#f0a441);box-shadow:0 0 0 3px color-mix(in srgb,var(--dsw-alias-state-warning-primary,#f0a441) 18%,transparent)}
-.ofm_dot.err{background:var(--dsw-alias-state-error-primary);box-shadow:0 0 0 3px color-mix(in srgb,var(--dsw-alias-state-error-primary) 18%,transparent)}
+.tks_hero{position:relative;display:flex;flex-direction:column;gap:14px;padding:22px 24px;border-radius:20px;border:1px solid color-mix(in srgb,var(--dsw-alias-border-l2) 78%,transparent);background:linear-gradient(165deg,color-mix(in srgb,var(--dsw-alias-bg-layer-3) 88%,transparent),color-mix(in srgb,var(--dsw-alias-bg-layer-1) 82%,transparent));overflow:hidden}
+.tks_hero::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(120% 150% at 12% -20%,color-mix(in srgb,var(--dsw-alias-state-business-primary) 13%,transparent),transparent 58%),radial-gradient(90% 120% at 88% 130%,color-mix(in srgb,var(--dsw-alias-state-success-primary) 7%,transparent),transparent 60%)}
+.tks_hero>*{position:relative}
+.tks_pagehead{display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap}
+.tks_pagetitle{display:flex;flex-direction:column;gap:6px;min-width:0}
+.tks_pagetitle h2{margin:0;font-size:23px;font-weight:760;letter-spacing:-.6px;line-height:1.2;background:linear-gradient(120deg,var(--dsw-alias-label-primary) 20%,color-mix(in srgb,var(--dsw-alias-label-primary) 55%,var(--dsw-alias-state-business-primary)));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.tks_pagesub{margin:0;font-size:12.5px;color:var(--dsw-alias-label-secondary);max-width:70ch}
+.tks_pagehead .tks_pills{margin-left:auto}
+.tks_pills{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
+.tks_pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;border:1px solid var(--dsw-alias-border-l1);background:color-mix(in srgb,var(--dsw-alias-bg-layer-2) 78%,transparent);box-shadow:inset 0 1px 0 rgb(255 255 255 / 4%);font-size:11.5px;color:var(--dsw-alias-label-secondary);white-space:nowrap;transition:border-color .16s ease,color .16s ease}
+.tks_pill.strong{color:var(--dsw-alias-label-primary);border-color:var(--dsw-alias-border-l2)}
+.tks_dot{width:6px;height:6px;border-radius:50%;background:var(--dsw-alias-label-tertiary);flex:none}
+@keyframes tks-dot-breathe{0%,100%{opacity:1}50%{opacity:.55}}
+.tks_dot.ok{background:var(--dsw-alias-state-success-primary);box-shadow:0 0 0 3px color-mix(in srgb,var(--dsw-alias-state-success-primary) 18%,transparent);animation:tks-dot-breathe 2.6s ease-in-out infinite}
+.tks_dot.warn{background:var(--dsw-alias-state-warning-primary,#f0a441);box-shadow:0 0 0 3px color-mix(in srgb,var(--dsw-alias-state-warning-primary,#f0a441) 18%,transparent)}
+.tks_dot.err{background:var(--dsw-alias-state-error-primary);box-shadow:0 0 0 3px color-mix(in srgb,var(--dsw-alias-state-error-primary) 18%,transparent)}
 /* ══ 区块与分节 ════════════════════════════════════════════════════════ */
-.ofm_sec{display:flex;flex-direction:column;gap:10px}
-.ofm_sechead{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;padding-bottom:6px;border-bottom:1px solid var(--dsw-alias-border-l1)}
-.ofm_sec_title{font-size:14px;font-weight:680;letter-spacing:-.2px}
-.ofm_sec_hint{font-size:11.5px;color:var(--dsw-alias-label-tertiary);margin-left:auto}
-.ofm_grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(252px,1fr));gap:10px;align-items:start}
+.tks_sec{display:flex;flex-direction:column;gap:10px}
+.tks_sechead{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;padding-bottom:6px;border-bottom:1px solid var(--dsw-alias-border-l1)}
+.tks_sec_title{font-size:14px;font-weight:680;letter-spacing:-.2px}
+.tks_sec_hint{font-size:11.5px;color:var(--dsw-alias-label-tertiary);margin-left:auto}
+.tks_grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(252px,1fr));gap:10px;align-items:start}
 /* ══ 卡片（双层 bezel：hairline 边框 + 顶部内高光 + 柔和外阴影） ═══════ */
-.ofm_card{position:relative;display:flex;flex-direction:column;gap:8px;padding:12px 13px;border-radius:13px;border:1px solid var(--dsw-alias-border-l2);background:color-mix(in srgb,var(--dsw-alias-bg-layer-3) 80%,transparent);box-shadow:inset 0 1px 0 rgb(255 255 255 / 6%),0 1px 2px color-mix(in srgb,var(--dsw-alias-state-business-primary) 7%,transparent),0 3px 10px color-mix(in srgb,var(--dsw-alias-state-business-primary) 4%,transparent);transition:transform .2s cubic-bezier(.32,.72,0,1),box-shadow .24s ease,border-color .18s ease}
-.ofm_card:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--dsw-alias-state-business-primary) 66%,var(--dsw-alias-border-l2));box-shadow:inset 0 1px 0 rgb(255 255 255 / 9%),0 16px 34px color-mix(in srgb,var(--dsw-alias-state-business-primary) 12%,transparent)}
-.ofm_card.dim{opacity:.68}
-.ofm_cardhead{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.ofm_cardname{font-size:13.5px;font-weight:650;letter-spacing:-.1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ofm_badge{margin-left:auto;font-size:10.5px;font-weight:600;padding:2px 8px;border-radius:999px;border:1px solid var(--dsw-alias-border-l1);color:var(--dsw-alias-label-secondary);background:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 60%,transparent);white-space:nowrap}
-.ofm_badge.available{color:var(--dsw-alias-state-success-primary);border-color:color-mix(in srgb,var(--dsw-alias-state-success-primary) 45%,transparent);background:color-mix(in srgb,var(--dsw-alias-state-success-primary) 10%,transparent)}
-.ofm_badge.region-blocked{color:var(--dsw-alias-state-warning-primary,#f0a441);border-color:color-mix(in srgb,var(--dsw-alias-state-warning-primary,#f0a441) 45%,transparent);background:color-mix(in srgb,var(--dsw-alias-state-warning-primary,#f0a441) 10%,transparent)}
-.ofm_badge.throttled,.ofm_badge.unavailable{color:var(--dsw-alias-state-error-primary);border-color:color-mix(in srgb,var(--dsw-alias-state-error-primary) 45%,transparent);background:color-mix(in srgb,var(--dsw-alias-state-error-primary) 10%,transparent)}
-.ofm_badge.unknown{color:var(--dsw-alias-label-tertiary)}
-.ofm_id{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;color:var(--dsw-alias-label-tertiary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ofm_tags{display:flex;gap:5px;flex-wrap:wrap}
-.ofm_tag{font-size:10.5px;padding:2px 8px;border-radius:999px;background:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 70%,transparent);border:1px solid var(--dsw-alias-border-l1);color:var(--dsw-alias-label-secondary)}
+.tks_card{position:relative;display:flex;flex-direction:column;gap:8px;padding:12px 13px;border-radius:13px;border:1px solid var(--dsw-alias-border-l2);background:color-mix(in srgb,var(--dsw-alias-bg-layer-3) 80%,transparent);box-shadow:inset 0 1px 0 rgb(255 255 255 / 6%),0 1px 2px color-mix(in srgb,var(--dsw-alias-state-business-primary) 7%,transparent),0 3px 10px color-mix(in srgb,var(--dsw-alias-state-business-primary) 4%,transparent);transition:transform .2s cubic-bezier(.32,.72,0,1),box-shadow .24s ease,border-color .18s ease}
+.tks_card:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--dsw-alias-state-business-primary) 66%,var(--dsw-alias-border-l2));box-shadow:inset 0 1px 0 rgb(255 255 255 / 9%),0 16px 34px color-mix(in srgb,var(--dsw-alias-state-business-primary) 12%,transparent)}
+.tks_card.dim{opacity:.68}
+.tks_cardhead{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tks_cardname{font-size:13.5px;font-weight:650;letter-spacing:-.1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tks_badge{margin-left:auto;font-size:10.5px;font-weight:600;padding:2px 8px;border-radius:999px;border:1px solid var(--dsw-alias-border-l1);color:var(--dsw-alias-label-secondary);background:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 60%,transparent);white-space:nowrap}
+.tks_badge.available{color:var(--dsw-alias-state-success-primary);border-color:color-mix(in srgb,var(--dsw-alias-state-success-primary) 45%,transparent);background:color-mix(in srgb,var(--dsw-alias-state-success-primary) 10%,transparent)}
+.tks_badge.region-blocked{color:var(--dsw-alias-state-warning-primary,#f0a441);border-color:color-mix(in srgb,var(--dsw-alias-state-warning-primary,#f0a441) 45%,transparent);background:color-mix(in srgb,var(--dsw-alias-state-warning-primary,#f0a441) 10%,transparent)}
+.tks_badge.throttled,.tks_badge.unavailable{color:var(--dsw-alias-state-error-primary);border-color:color-mix(in srgb,var(--dsw-alias-state-error-primary) 45%,transparent);background:color-mix(in srgb,var(--dsw-alias-state-error-primary) 10%,transparent)}
+.tks_badge.unknown{color:var(--dsw-alias-label-tertiary)}
+.tks_id{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;color:var(--dsw-alias-label-tertiary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tks_tags{display:flex;gap:5px;flex-wrap:wrap}
+.tks_tag{font-size:10.5px;padding:2px 8px;border-radius:999px;background:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 70%,transparent);border:1px solid var(--dsw-alias-border-l1);color:var(--dsw-alias-label-secondary)}
 /* 能力标签：与上面的规格标签分开一行，颜色更实一点，表示「擅长什么」而不是「多大」 */
-.ofm_captags{align-items:center;margin-top:2px}
-.ofm_caplabel{font-size:10px;font-weight:600;color:var(--dsw-alias-label-tertiary);letter-spacing:.3px}
-.ofm_tag.cap{background:color-mix(in srgb,var(--dsw-alias-state-business-primary) 10%,transparent);border-color:color-mix(in srgb,var(--dsw-alias-state-business-primary) 38%,transparent);color:var(--dsw-alias-state-business-primary);font-weight:600}
-.ofm_tag.cap.fast{background:color-mix(in srgb,var(--dsw-alias-state-success-primary) 12%,transparent);border-color:color-mix(in srgb,var(--dsw-alias-state-success-primary) 38%,transparent);color:var(--dsw-alias-state-success-primary)}
-.ofm_chantag{font-size:10px;font-weight:650;padding:2px 8px;border-radius:999px;border:1px solid color-mix(in srgb,var(--dsw-alias-state-business-primary) 50%,transparent);background:color-mix(in srgb,var(--dsw-alias-state-business-primary) 9%,transparent);color:var(--dsw-alias-state-business-primary);white-space:nowrap}
+.tks_captags{align-items:center;margin-top:2px}
+.tks_caplabel{font-size:10px;font-weight:600;color:var(--dsw-alias-label-tertiary);letter-spacing:.3px}
+.tks_tag.cap{background:color-mix(in srgb,var(--dsw-alias-state-business-primary) 10%,transparent);border-color:color-mix(in srgb,var(--dsw-alias-state-business-primary) 38%,transparent);color:var(--dsw-alias-state-business-primary);font-weight:600}
+.tks_tag.cap.fast{background:color-mix(in srgb,var(--dsw-alias-state-success-primary) 12%,transparent);border-color:color-mix(in srgb,var(--dsw-alias-state-success-primary) 38%,transparent);color:var(--dsw-alias-state-success-primary)}
+.tks_chantag{font-size:10px;font-weight:650;padding:2px 8px;border-radius:999px;border:1px solid color-mix(in srgb,var(--dsw-alias-state-business-primary) 50%,transparent);background:color-mix(in srgb,var(--dsw-alias-state-business-primary) 9%,transparent);color:var(--dsw-alias-state-business-primary);white-space:nowrap}
 /* ══ 高速标签与更新徽标 ═══════════════════════════════════════════════ */
-.ofm_hottag{flex:none;font-size:10px;font-weight:700;line-height:1;padding:2px 6px;border-radius:999px;color:#fff;background:var(--dsw-alias-state-error-primary);box-shadow:0 1px 4px color-mix(in srgb,var(--dsw-alias-state-error-primary) 45%,transparent);white-space:nowrap}
-.ofm_tag.fast{color:var(--dsw-alias-state-success-primary);border-color:color-mix(in srgb,var(--dsw-alias-state-success-primary) 45%,transparent);background:color-mix(in srgb,var(--dsw-alias-state-success-primary) 10%,transparent);font-weight:650}
-.ofm_card.pinned{border-color:color-mix(in srgb,var(--dsw-alias-state-error-primary) 42%,var(--dsw-alias-border-l2));box-shadow:inset 0 1px 0 rgb(255 255 255 / 6%),0 2px 6px color-mix(in srgb,var(--dsw-alias-state-error-primary) 14%,transparent),0 6px 18px color-mix(in srgb,var(--dsw-alias-state-error-primary) 8%,transparent)}
-.ofm_card.pinned:hover{border-color:color-mix(in srgb,var(--dsw-alias-state-error-primary) 62%,var(--dsw-alias-border-l2))}
-.ofm_metrics{display:flex;gap:12px;font-size:11px;color:var(--dsw-alias-label-tertiary);flex-wrap:wrap}
-.ofm_metrics b{color:var(--dsw-alias-label-secondary);font-weight:600;font-variant-numeric:tabular-nums}
+.tks_hottag{flex:none;font-size:10px;font-weight:700;line-height:1;padding:2px 6px;border-radius:999px;color:#fff;background:var(--dsw-alias-state-error-primary);box-shadow:0 1px 4px color-mix(in srgb,var(--dsw-alias-state-error-primary) 45%,transparent);white-space:nowrap}
+.tks_tag.fast{color:var(--dsw-alias-state-success-primary);border-color:color-mix(in srgb,var(--dsw-alias-state-success-primary) 45%,transparent);background:color-mix(in srgb,var(--dsw-alias-state-success-primary) 10%,transparent);font-weight:650}
+.tks_card.pinned{border-color:color-mix(in srgb,var(--dsw-alias-state-error-primary) 42%,var(--dsw-alias-border-l2));box-shadow:inset 0 1px 0 rgb(255 255 255 / 6%),0 2px 6px color-mix(in srgb,var(--dsw-alias-state-error-primary) 14%,transparent),0 6px 18px color-mix(in srgb,var(--dsw-alias-state-error-primary) 8%,transparent)}
+.tks_card.pinned:hover{border-color:color-mix(in srgb,var(--dsw-alias-state-error-primary) 62%,var(--dsw-alias-border-l2))}
+.tks_metrics{display:flex;gap:12px;font-size:11px;color:var(--dsw-alias-label-tertiary);flex-wrap:wrap}
+.tks_metrics b{color:var(--dsw-alias-label-secondary);font-weight:600;font-variant-numeric:tabular-nums}
 /* ══ 性能条（复刻站点模型广场：成功率柱 + 延迟 + 吞吐 + 详情） ═════════ */
 /* The site's strip is designed for a 317px card; the roster's grid is 252px.
    Two rows here rather than one: the three metrics keep the site's own gaps and
@@ -1607,465 +1607,465 @@ const sharedFactory = require => {
    column (label + 24-tick bar) with the 详情 button on the first, latency and
    throughput side by side on the second. At the site's own 317px and wider the
    status column and both figures still fit one line, and the wrap never fires. */
-.ofm_perf{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;width:100%;min-width:0;padding-top:8px;border-top:1px solid var(--dsw-alias-border-l1)}
-.ofm_perfstats{display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px 14px;flex:1 1 auto;min-width:0;margin:0;font-size:12px;font-variant-numeric:tabular-nums}
-.ofm_perfcol{min-width:0}
+.tks_perf{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;width:100%;min-width:0;padding-top:8px;border-top:1px solid var(--dsw-alias-border-l1)}
+.tks_perfstats{display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px 14px;flex:1 1 auto;min-width:0;margin:0;font-size:12px;font-variant-numeric:tabular-nums}
+.tks_perfcol{min-width:0}
 /* The status column always owns its row, so the bar is never cut in half. */
-.ofm_perfcol.status{width:96px;flex:0 0 100%}
+.tks_perfcol.status{width:96px;flex:0 0 100%}
 /* The two figures then share the next row, each with room for a full reading
    (a value like 119.1t/s needs about 48px). */
-.ofm_perfcol.value{flex:1 1 60px;min-width:52px}
-.ofm_perflabel{display:flex;align-items:center;justify-content:space-between;gap:4px;margin:0;font-size:11px;line-height:16px;color:var(--dsw-alias-label-tertiary);white-space:nowrap;min-width:0}
-.ofm_perfnum{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--dsw-alias-label-secondary)}
-.ofm_perflabel .ofm_perfnum{font-size:11px}
+.tks_perfcol.value{flex:1 1 60px;min-width:52px}
+.tks_perflabel{display:flex;align-items:center;justify-content:space-between;gap:4px;margin:0;font-size:11px;line-height:16px;color:var(--dsw-alias-label-tertiary);white-space:nowrap;min-width:0}
+.tks_perfnum{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--dsw-alias-label-secondary)}
+.tks_perflabel .tks_perfnum{font-size:11px}
 /* A figure that still does not fit is clipped, never allowed to run past the
    card's edge: an ellipsis reads as "too narrow here", a number hanging outside
    the border reads as a broken layout. */
-.ofm_perfnum.wide{display:block;margin-top:4px;font-size:12px;line-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--dsw-alias-label-primary)}
-.ofm_perfbars{display:flex;align-items:center;gap:1px;height:12px;width:96px;max-width:100%;margin:4px 0 0;overflow:hidden}
+.tks_perfnum.wide{display:block;margin-top:4px;font-size:12px;line-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--dsw-alias-label-primary)}
+.tks_perfbars{display:flex;align-items:center;gap:1px;height:12px;width:96px;max-width:100%;margin:4px 0 0;overflow:hidden}
 /* Each tick keeps the site's 3px at full width and shrinks proportionally when
    the column is narrower — the bar must never widen the card it sits in. */
-.ofm_perfbar{flex:0 1 3px;min-width:0;height:100%;border-radius:2px;background:var(--dsw-alias-border-l1)}
-.ofm_perfbar.good{background:#34d399}
-.ofm_perfbar.fair{background:#f59e0b}
-.ofm_perfbar.poor{background:#ef4444}
-.ofm_perfbar.none{background:color-mix(in srgb,var(--dsw-alias-border-l1) 70%,transparent)}
-.ofm_perfmore{display:inline-flex;align-items:center;gap:4px;flex:none;height:26px;padding:0 10px;border-radius:13px;border:1px solid var(--dsw-alias-border-l1);background:transparent;font:inherit;font-size:12px;font-weight:500;color:var(--dsw-alias-label-primary);cursor:pointer;transition:background .15s ease,border-color .15s ease;margin-left:auto}
-.ofm_perfmore:hover{background:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 70%,transparent);border-color:var(--dsw-alias-border-l2)}
-.ofm_perfchev{font-size:9px;color:var(--dsw-alias-label-tertiary);line-height:1}
-.ofm_perfnote{flex-basis:100%;margin:0;font-size:11px;line-height:16px;color:var(--dsw-alias-label-tertiary)}
+.tks_perfbar{flex:0 1 3px;min-width:0;height:100%;border-radius:2px;background:var(--dsw-alias-border-l1)}
+.tks_perfbar.good{background:#34d399}
+.tks_perfbar.fair{background:#f59e0b}
+.tks_perfbar.poor{background:#ef4444}
+.tks_perfbar.none{background:color-mix(in srgb,var(--dsw-alias-border-l1) 70%,transparent)}
+.tks_perfmore{display:inline-flex;align-items:center;gap:4px;flex:none;height:26px;padding:0 10px;border-radius:13px;border:1px solid var(--dsw-alias-border-l1);background:transparent;font:inherit;font-size:12px;font-weight:500;color:var(--dsw-alias-label-primary);cursor:pointer;transition:background .15s ease,border-color .15s ease;margin-left:auto}
+.tks_perfmore:hover{background:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 70%,transparent);border-color:var(--dsw-alias-border-l2)}
+.tks_perfchev{font-size:9px;color:var(--dsw-alias-label-tertiary);line-height:1}
+.tks_perfnote{flex-basis:100%;margin:0;font-size:11px;line-height:16px;color:var(--dsw-alias-label-tertiary)}
 /* ══ 趋势图（详情展开：延迟趋势 + 可用率，站点同款） ═══════════════════ */
-.ofm_charts{flex-basis:100%;display:flex;flex-direction:column;gap:12px;margin-top:2px}
-.ofm_chartblock{display:flex;flex-direction:column;gap:4px}
-.ofm_charthead{display:flex;flex-direction:column;gap:1px}
-.ofm_charttitle{font-size:11.5px;font-weight:600;color:var(--dsw-alias-label-secondary)}
-.ofm_chartsub{font-size:10.5px;color:var(--dsw-alias-label-tertiary)}
-.ofm_chart{width:100%;height:auto;display:block;overflow:visible}
-.ofm_chartgrid{stroke:var(--dsw-alias-border-l1);stroke-width:.6}
-.ofm_chartaxis{font-size:6.4px;fill:var(--dsw-alias-label-tertiary);font-variant-numeric:tabular-nums}
-.ofm_chartdot{stroke:#fff;stroke-width:.6}
-.ofm_note{font-size:11px;color:var(--dsw-alias-label-tertiary);line-height:1.5}
+.tks_charts{flex-basis:100%;display:flex;flex-direction:column;gap:12px;margin-top:2px}
+.tks_chartblock{display:flex;flex-direction:column;gap:4px}
+.tks_charthead{display:flex;flex-direction:column;gap:1px}
+.tks_charttitle{font-size:11.5px;font-weight:600;color:var(--dsw-alias-label-secondary)}
+.tks_chartsub{font-size:10.5px;color:var(--dsw-alias-label-tertiary)}
+.tks_chart{width:100%;height:auto;display:block;overflow:visible}
+.tks_chartgrid{stroke:var(--dsw-alias-border-l1);stroke-width:.6}
+.tks_chartaxis{font-size:6.4px;fill:var(--dsw-alias-label-tertiary);font-variant-numeric:tabular-nums}
+.tks_chartdot{stroke:#fff;stroke-width:.6}
+.tks_note{font-size:11px;color:var(--dsw-alias-label-tertiary);line-height:1.5}
 /* ══ 面板 ══════════════════════════════════════════════════════════════ */
-.ofm_panel{padding:16px;border-radius:16px;border:1px solid var(--dsw-alias-border-l2);background:color-mix(in srgb,var(--dsw-alias-bg-layer-2) 82%,transparent);box-shadow:inset 0 1px 0 rgb(255 255 255 / 5%),0 2px 6px rgb(0 0 0 / 4%);display:flex;flex-direction:column;gap:12px}
-.ofm_paneltitle{font-size:12px;font-weight:680;letter-spacing:.2px;color:var(--dsw-alias-label-secondary);display:flex;align-items:center;gap:8px}
-.ofm_paneltitle .ofm_sec_hint{font-weight:400;letter-spacing:0}
-.ofm_row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.tks_panel{padding:16px;border-radius:16px;border:1px solid var(--dsw-alias-border-l2);background:color-mix(in srgb,var(--dsw-alias-bg-layer-2) 82%,transparent);box-shadow:inset 0 1px 0 rgb(255 255 255 / 5%),0 2px 6px rgb(0 0 0 / 4%);display:flex;flex-direction:column;gap:12px}
+.tks_paneltitle{font-size:12px;font-weight:680;letter-spacing:.2px;color:var(--dsw-alias-label-secondary);display:flex;align-items:center;gap:8px}
+.tks_paneltitle .tks_sec_hint{font-weight:400;letter-spacing:0}
+.tks_row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 /* ══ 请求热度图 ════════════════════════════════════════════════════════ */
-.ofm_heat{display:grid;grid-auto-flow:column;grid-auto-columns:12px;grid-template-rows:repeat(7,12px);justify-content:start;gap:2px;overflow-x:auto;padding:2px 0 6px}
-.ofm_cell{width:12px;height:12px;border-radius:3.5px;background:var(--dsw-alias-bg-layer-1);outline:1px solid var(--dsw-alias-border-l1);outline-offset:-1px;transition:transform .14s ease,background .3s ease}
-.ofm_cell:hover{transform:scale(1.25)}
-.ofm_cell.l1{background:color-mix(in srgb,var(--dsw-alias-state-business-primary) 24%,transparent);outline-color:transparent}
-.ofm_cell.l2{background:color-mix(in srgb,var(--dsw-alias-state-business-primary) 45%,transparent);outline-color:transparent}
-.ofm_cell.l3{background:color-mix(in srgb,var(--dsw-alias-state-business-primary) 68%,transparent);outline-color:transparent}
-.ofm_cell.l4{background:var(--dsw-alias-state-business-primary);outline-color:transparent}
-.ofm_scale{display:flex;align-items:center;gap:4px;font-size:10.5px;color:var(--dsw-alias-label-tertiary);margin-left:auto}
-.ofm_scale .ofm_cell{width:10px;height:10px}
+.tks_heat{display:grid;grid-auto-flow:column;grid-auto-columns:12px;grid-template-rows:repeat(7,12px);justify-content:start;gap:2px;overflow-x:auto;padding:2px 0 6px}
+.tks_cell{width:12px;height:12px;border-radius:3.5px;background:var(--dsw-alias-bg-layer-1);outline:1px solid var(--dsw-alias-border-l1);outline-offset:-1px;transition:transform .14s ease,background .3s ease}
+.tks_cell:hover{transform:scale(1.25)}
+.tks_cell.l1{background:color-mix(in srgb,var(--dsw-alias-state-business-primary) 24%,transparent);outline-color:transparent}
+.tks_cell.l2{background:color-mix(in srgb,var(--dsw-alias-state-business-primary) 45%,transparent);outline-color:transparent}
+.tks_cell.l3{background:color-mix(in srgb,var(--dsw-alias-state-business-primary) 68%,transparent);outline-color:transparent}
+.tks_cell.l4{background:var(--dsw-alias-state-business-primary);outline-color:transparent}
+.tks_scale{display:flex;align-items:center;gap:4px;font-size:10.5px;color:var(--dsw-alias-label-tertiary);margin-left:auto}
+.tks_scale .tks_cell{width:10px;height:10px}
 /* ══ 分段选择器 ════════════════════════════════════════════════════════ */
-.ofm_seg{display:inline-flex;padding:3px;border-radius:10px;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1);gap:2px;box-shadow:inset 0 1px 2px rgb(0 0 0 / 5%)}
-.ofm_seg button{border:0;background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:11.5px;font-weight:550;padding:3px 11px;border-radius:8px;cursor:pointer;transition:color .16s ease,background .16s ease,box-shadow .16s ease}
-.ofm_seg button:hover{color:var(--dsw-alias-label-primary)}
-.ofm_seg button[aria-pressed="true"]{background:var(--dsw-alias-bg-layer-3);color:var(--dsw-alias-label-primary);box-shadow:0 1px 3px rgb(0 0 0 / 12%),inset 0 1px 0 rgb(255 255 255 / 6%)}
-.ofm_svg{display:block;width:100%;height:auto;overflow:visible}
+.tks_seg{display:inline-flex;padding:3px;border-radius:10px;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1);gap:2px;box-shadow:inset 0 1px 2px rgb(0 0 0 / 5%)}
+.tks_seg button{border:0;background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:11.5px;font-weight:550;padding:3px 11px;border-radius:8px;cursor:pointer;transition:color .16s ease,background .16s ease,box-shadow .16s ease}
+.tks_seg button:hover{color:var(--dsw-alias-label-primary)}
+.tks_seg button[aria-pressed="true"]{background:var(--dsw-alias-bg-layer-3);color:var(--dsw-alias-label-primary);box-shadow:0 1px 3px rgb(0 0 0 / 12%),inset 0 1px 0 rgb(255 255 255 / 6%)}
+.tks_svg{display:block;width:100%;height:auto;overflow:visible}
 /* ══ 筛选 chips ════════════════════════════════════════════════════════ */
-.ofm_chips{display:flex;gap:6px;flex-wrap:wrap}
-.ofm_chip{display:inline-flex;align-items:center;gap:6px;font-size:11px;padding:3px 10px;border-radius:999px;border:1px solid var(--dsw-alias-border-l1);background:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 72%,transparent);cursor:pointer;color:var(--dsw-alias-label-secondary);transition:border-color .16s ease,color .16s ease,background .16s ease}
-.ofm_chip:hover{color:var(--dsw-alias-label-primary);border-color:var(--dsw-alias-border-l2)}
-.ofm_chip[aria-pressed="true"]{border-color:color-mix(in srgb,currentColor 55%,transparent);background:color-mix(in srgb,var(--dsw-alias-bg-layer-2) 70%,transparent)}
-.ofm_swatch{width:8px;height:8px;border-radius:3px;flex:none}
+.tks_chips{display:flex;gap:6px;flex-wrap:wrap}
+.tks_chip{display:inline-flex;align-items:center;gap:6px;font-size:11px;padding:3px 10px;border-radius:999px;border:1px solid var(--dsw-alias-border-l1);background:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 72%,transparent);cursor:pointer;color:var(--dsw-alias-label-secondary);transition:border-color .16s ease,color .16s ease,background .16s ease}
+.tks_chip:hover{color:var(--dsw-alias-label-primary);border-color:var(--dsw-alias-border-l2)}
+.tks_chip[aria-pressed="true"]{border-color:color-mix(in srgb,currentColor 55%,transparent);background:color-mix(in srgb,var(--dsw-alias-bg-layer-2) 70%,transparent)}
+.tks_swatch{width:8px;height:8px;border-radius:3px;flex:none}
 /* ══ 数据表格 ══════════════════════════════════════════════════════════ */
-.ofm_table{width:100%;min-width:760px;border-collapse:collapse;font-size:11.5px}
-.ofm_tablewrap{overflow-x:auto;max-width:100%}
-.ofm_table th{text-align:left;font-weight:560;font-size:10.5px;letter-spacing:.4px;text-transform:uppercase;color:var(--dsw-alias-label-tertiary);padding:0 10px 8px;border-bottom:1px solid var(--dsw-alias-border-l1);white-space:nowrap}
-.ofm_table td{padding:7px 10px;border-bottom:1px solid color-mix(in srgb,var(--dsw-alias-border-l1) 62%,transparent);font-variant-numeric:tabular-nums}
-.ofm_table td:first-child{font-weight:600}
-.ofm_table tbody tr{transition:background .15s ease}
-.ofm_table tbody tr:hover td{background:color-mix(in srgb,var(--dsw-alias-state-business-primary) 5%,transparent)}
-.ofm_table tr:last-child td{border-bottom:0}
-.ofm_num{text-align:right}
+.tks_table{width:100%;min-width:760px;border-collapse:collapse;font-size:11.5px}
+.tks_tablewrap{overflow-x:auto;max-width:100%}
+.tks_table th{text-align:left;font-weight:560;font-size:10.5px;letter-spacing:.4px;text-transform:uppercase;color:var(--dsw-alias-label-tertiary);padding:0 10px 8px;border-bottom:1px solid var(--dsw-alias-border-l1);white-space:nowrap}
+.tks_table td{padding:7px 10px;border-bottom:1px solid color-mix(in srgb,var(--dsw-alias-border-l1) 62%,transparent);font-variant-numeric:tabular-nums}
+.tks_table td:first-child{font-weight:600}
+.tks_table tbody tr{transition:background .15s ease}
+.tks_table tbody tr:hover td{background:color-mix(in srgb,var(--dsw-alias-state-business-primary) 5%,transparent)}
+.tks_table tr:last-child td{border-bottom:0}
+.tks_num{text-align:right}
 /* ══ 按钮（分层状态） ══════════════════════════════════════════════════ */
-.ofm_btn{font:inherit;font-size:12px;font-weight:580;padding:6px 14px;border-radius:9px;border:1px solid var(--dsw-alias-border-l2);background:color-mix(in srgb,var(--dsw-alias-bg-layer-3) 84%,transparent);box-shadow:inset 0 1px 0 rgb(255 255 255 / 5%),0 1px 2px rgb(0 0 0 / 6%);color:var(--dsw-alias-label-primary);cursor:pointer;transition:transform .18s var(--ease-instrument),border-color .2s var(--ease-instrument),background .2s var(--ease-instrument),box-shadow .22s var(--ease-instrument),opacity .16s ease}
-.ofm_btn:hover:not(:disabled){border-color:color-mix(in srgb,var(--dsw-alias-state-business-primary) 62%,var(--dsw-alias-border-l2));background:color-mix(in srgb,var(--dsw-alias-state-business-primary) 7%,var(--dsw-alias-bg-layer-3));transform:translateY(-1px);box-shadow:inset 0 1px 0 rgb(255 255 255 / 7%),0 3px 8px rgb(0 0 0 / 9%)}
-.ofm_btn:active:not(:disabled){transform:scale(.985);transition-duration:.1s;box-shadow:inset 0 1px 0 rgb(255 255 255 / 4%)}
-.ofm_btn:disabled{opacity:.45;cursor:default;box-shadow:none;transform:none}
-.ofm_btn.primary{background:linear-gradient(180deg,color-mix(in srgb,var(--dsw-alias-state-business-primary) 88%,#fff),var(--dsw-alias-state-business-primary));border-color:color-mix(in srgb,var(--dsw-alias-state-business-primary) 82%,#000);color:var(--dsw-alias-label-on-accent,#fff);box-shadow:inset 0 1px 0 rgb(255 255 255 / 18%),0 2px 8px color-mix(in srgb,var(--dsw-alias-state-business-primary) 32%,transparent)}
-.ofm_btn.primary:hover:not(:disabled){background:linear-gradient(180deg,var(--dsw-alias-state-business-primary),color-mix(in srgb,var(--dsw-alias-state-business-primary) 88%,#000));border-color:var(--dsw-alias-state-business-primary);box-shadow:inset 0 1px 0 rgb(255 255 255 / 20%),0 4px 14px color-mix(in srgb,var(--dsw-alias-state-business-primary) 42%,transparent)}
-.ofm_btn.ghost{background:transparent;box-shadow:none;border-color:transparent;color:var(--dsw-alias-label-secondary)}
-.ofm_btn.ghost:hover:not(:disabled){background:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 80%,transparent);border-color:var(--dsw-alias-border-l1);color:var(--dsw-alias-label-primary)}
-.ofm_minibtn{font:inherit;font-size:11px;font-weight:540;padding:3px 9px;border-radius:8px;border:1px solid color-mix(in srgb,var(--dsw-alias-border-l2) 85%,transparent);background:color-mix(in srgb,var(--dsw-alias-bg-layer-3) 70%,transparent);color:var(--dsw-alias-label-secondary);cursor:pointer;transition:transform .12s ease,border-color .16s ease,color .16s ease,background .16s ease,opacity .16s ease}
-.ofm_minibtn:hover:not(:disabled){border-color:color-mix(in srgb,var(--dsw-alias-state-business-primary) 60%,transparent);color:var(--dsw-alias-label-primary);background:color-mix(in srgb,var(--dsw-alias-state-business-primary) 7%,transparent);transform:translateY(-1px)}
-.ofm_minibtn:active:not(:disabled){transform:scale(.96)}
-.ofm_minibtn:disabled{opacity:.45;cursor:default;transform:none}
-.ofm_minibtn.danger:hover:not(:disabled){border-color:color-mix(in srgb,var(--dsw-alias-state-error-primary) 60%,transparent);color:var(--dsw-alias-state-error-primary);background:color-mix(in srgb,var(--dsw-alias-state-error-primary) 7%,transparent)}
+.tks_btn{font:inherit;font-size:12px;font-weight:580;padding:6px 14px;border-radius:9px;border:1px solid var(--dsw-alias-border-l2);background:color-mix(in srgb,var(--dsw-alias-bg-layer-3) 84%,transparent);box-shadow:inset 0 1px 0 rgb(255 255 255 / 5%),0 1px 2px rgb(0 0 0 / 6%);color:var(--dsw-alias-label-primary);cursor:pointer;transition:transform .18s var(--ease-instrument),border-color .2s var(--ease-instrument),background .2s var(--ease-instrument),box-shadow .22s var(--ease-instrument),opacity .16s ease}
+.tks_btn:hover:not(:disabled){border-color:color-mix(in srgb,var(--dsw-alias-state-business-primary) 62%,var(--dsw-alias-border-l2));background:color-mix(in srgb,var(--dsw-alias-state-business-primary) 7%,var(--dsw-alias-bg-layer-3));transform:translateY(-1px);box-shadow:inset 0 1px 0 rgb(255 255 255 / 7%),0 3px 8px rgb(0 0 0 / 9%)}
+.tks_btn:active:not(:disabled){transform:scale(.985);transition-duration:.1s;box-shadow:inset 0 1px 0 rgb(255 255 255 / 4%)}
+.tks_btn:disabled{opacity:.45;cursor:default;box-shadow:none;transform:none}
+.tks_btn.primary{background:linear-gradient(180deg,color-mix(in srgb,var(--dsw-alias-state-business-primary) 88%,#fff),var(--dsw-alias-state-business-primary));border-color:color-mix(in srgb,var(--dsw-alias-state-business-primary) 82%,#000);color:var(--dsw-alias-label-on-accent,#fff);box-shadow:inset 0 1px 0 rgb(255 255 255 / 18%),0 2px 8px color-mix(in srgb,var(--dsw-alias-state-business-primary) 32%,transparent)}
+.tks_btn.primary:hover:not(:disabled){background:linear-gradient(180deg,var(--dsw-alias-state-business-primary),color-mix(in srgb,var(--dsw-alias-state-business-primary) 88%,#000));border-color:var(--dsw-alias-state-business-primary);box-shadow:inset 0 1px 0 rgb(255 255 255 / 20%),0 4px 14px color-mix(in srgb,var(--dsw-alias-state-business-primary) 42%,transparent)}
+.tks_btn.ghost{background:transparent;box-shadow:none;border-color:transparent;color:var(--dsw-alias-label-secondary)}
+.tks_btn.ghost:hover:not(:disabled){background:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 80%,transparent);border-color:var(--dsw-alias-border-l1);color:var(--dsw-alias-label-primary)}
+.tks_minibtn{font:inherit;font-size:11px;font-weight:540;padding:3px 9px;border-radius:8px;border:1px solid color-mix(in srgb,var(--dsw-alias-border-l2) 85%,transparent);background:color-mix(in srgb,var(--dsw-alias-bg-layer-3) 70%,transparent);color:var(--dsw-alias-label-secondary);cursor:pointer;transition:transform .12s ease,border-color .16s ease,color .16s ease,background .16s ease,opacity .16s ease}
+.tks_minibtn:hover:not(:disabled){border-color:color-mix(in srgb,var(--dsw-alias-state-business-primary) 60%,transparent);color:var(--dsw-alias-label-primary);background:color-mix(in srgb,var(--dsw-alias-state-business-primary) 7%,transparent);transform:translateY(-1px)}
+.tks_minibtn:active:not(:disabled){transform:scale(.96)}
+.tks_minibtn:disabled{opacity:.45;cursor:default;transform:none}
+.tks_minibtn.danger:hover:not(:disabled){border-color:color-mix(in srgb,var(--dsw-alias-state-error-primary) 60%,transparent);color:var(--dsw-alias-state-error-primary);background:color-mix(in srgb,var(--dsw-alias-state-error-primary) 7%,transparent)}
 /* ══ 表单 ══════════════════════════════════════════════════════════════ */
-.ofm_field{display:flex;flex-direction:column;gap:4px;min-width:120px}
-.ofm_field>span{font-size:11px;color:var(--dsw-alias-label-tertiary)}
-.ofm_input{font:inherit;font-size:12px;padding:6px 10px;border-radius:9px;border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-1);box-shadow:inset 0 1px 2px rgb(0 0 0 / 5%);color:var(--dsw-alias-label-primary);min-width:0;width:100%;transition:border-color .16s ease,box-shadow .16s ease}
-.ofm_input::placeholder{color:var(--dsw-alias-label-tertiary)}
-.ofm_input:hover{border-color:color-mix(in srgb,var(--dsw-alias-border-l2) 60%,var(--dsw-alias-label-tertiary))}
-.ofm_input:focus{outline:none;border-color:var(--dsw-alias-state-business-primary);box-shadow:0 0 0 3px color-mix(in srgb,var(--dsw-alias-state-business-primary) 20%,transparent)}
+.tks_field{display:flex;flex-direction:column;gap:4px;min-width:120px}
+.tks_field>span{font-size:11px;color:var(--dsw-alias-label-tertiary)}
+.tks_input{font:inherit;font-size:12px;padding:6px 10px;border-radius:9px;border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-1);box-shadow:inset 0 1px 2px rgb(0 0 0 / 5%);color:var(--dsw-alias-label-primary);min-width:0;width:100%;transition:border-color .16s ease,box-shadow .16s ease}
+.tks_input::placeholder{color:var(--dsw-alias-label-tertiary)}
+.tks_input:hover{border-color:color-mix(in srgb,var(--dsw-alias-border-l2) 60%,var(--dsw-alias-label-tertiary))}
+.tks_input:focus{outline:none;border-color:var(--dsw-alias-state-business-primary);box-shadow:0 0 0 3px color-mix(in srgb,var(--dsw-alias-state-business-primary) 20%,transparent)}
 /* ══ 开关（spring 滑块） ═══════════════════════════════════════════════ */
-.ofm_switch{display:inline-flex;align-items:center;gap:9px;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent;appearance:none;background:transparent;border:0;padding:0;font:inherit;color:inherit}
-.ofm_switch i{width:36px;height:20px;border-radius:999px;background:var(--dsw-alias-bg-layer-1);border:1px solid var(--dsw-alias-border-l2);box-shadow:inset 0 1px 3px rgb(0 0 0 / 8%);position:relative;transition:background .2s ease,border-color .2s ease,box-shadow .2s ease;flex:none}
-.ofm_switch:hover i{filter:brightness(1.05)}
-.ofm_switch[aria-checked="true"]:hover i{filter:brightness(1.08)}
-.ofm_switch i::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:var(--dsw-alias-label-secondary);box-shadow:0 1px 3px rgb(0 0 0 / 22%);transition:transform .26s cubic-bezier(.34,1.3,.64,1),background .2s ease,width .16s ease}
-.ofm_switch:active i::after{width:17px}
-.ofm_switch[aria-checked="true"] i{background:var(--dsw-alias-state-business-primary);border-color:color-mix(in srgb,var(--dsw-alias-state-business-primary) 85%,#000);box-shadow:inset 0 1px 3px rgb(0 0 0 / 12%)}
-.ofm_switch[aria-checked="true"] i::after{transform:translateX(16px);background:#fff}
-.ofm_switch[aria-checked="true"]:active i::after{transform:translateX(13px)}
-.ofm_switch:focus-visible i{box-shadow:0 0 0 3px color-mix(in srgb,var(--dsw-alias-state-business-primary) 22%,transparent)}
-.ofm_mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;padding:7px 10px;border-radius:9px;background:var(--dsw-alias-bg-layer-1);border:1px solid var(--dsw-alias-border-l1);overflow-x:auto;white-space:pre;color:var(--dsw-alias-label-secondary)}
+.tks_switch{display:inline-flex;align-items:center;gap:9px;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent;appearance:none;background:transparent;border:0;padding:0;font:inherit;color:inherit}
+.tks_switch i{width:36px;height:20px;border-radius:999px;background:var(--dsw-alias-bg-layer-1);border:1px solid var(--dsw-alias-border-l2);box-shadow:inset 0 1px 3px rgb(0 0 0 / 8%);position:relative;transition:background .2s ease,border-color .2s ease,box-shadow .2s ease;flex:none}
+.tks_switch:hover i{filter:brightness(1.05)}
+.tks_switch[aria-checked="true"]:hover i{filter:brightness(1.08)}
+.tks_switch i::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:var(--dsw-alias-label-secondary);box-shadow:0 1px 3px rgb(0 0 0 / 22%);transition:transform .26s cubic-bezier(.34,1.3,.64,1),background .2s ease,width .16s ease}
+.tks_switch:active i::after{width:17px}
+.tks_switch[aria-checked="true"] i{background:var(--dsw-alias-state-business-primary);border-color:color-mix(in srgb,var(--dsw-alias-state-business-primary) 85%,#000);box-shadow:inset 0 1px 3px rgb(0 0 0 / 12%)}
+.tks_switch[aria-checked="true"] i::after{transform:translateX(16px);background:#fff}
+.tks_switch[aria-checked="true"]:active i::after{transform:translateX(13px)}
+.tks_switch:focus-visible i{box-shadow:0 0 0 3px color-mix(in srgb,var(--dsw-alias-state-business-primary) 22%,transparent)}
+.tks_mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;padding:7px 10px;border-radius:9px;background:var(--dsw-alias-bg-layer-1);border:1px solid var(--dsw-alias-border-l1);overflow-x:auto;white-space:pre;color:var(--dsw-alias-label-secondary)}
 /* ══ 提示条 ════════════════════════════════════════════════════════════ */
-.ofm_callout{display:flex;gap:9px;padding:10px 12px;border-radius:11px;border:1px solid color-mix(in srgb,var(--dsw-alias-state-warning-primary,#f0a441) 45%,transparent);background:color-mix(in srgb,var(--dsw-alias-state-warning-primary,#f0a441) 9%,transparent);font-size:11.5px;line-height:1.5;color:var(--dsw-alias-label-primary)}
-.ofm_error{border-color:color-mix(in srgb,var(--dsw-alias-state-error-primary) 45%,transparent);background:color-mix(in srgb,var(--dsw-alias-state-error-primary) 9%,transparent)}
+.tks_callout{display:flex;gap:9px;padding:10px 12px;border-radius:11px;border:1px solid color-mix(in srgb,var(--dsw-alias-state-warning-primary,#f0a441) 45%,transparent);background:color-mix(in srgb,var(--dsw-alias-state-warning-primary,#f0a441) 9%,transparent);font-size:11.5px;line-height:1.5;color:var(--dsw-alias-label-primary)}
+.tks_error{border-color:color-mix(in srgb,var(--dsw-alias-state-error-primary) 45%,transparent);background:color-mix(in srgb,var(--dsw-alias-state-error-primary) 9%,transparent)}
 /* ══ 小组件统计 ════════════════════════════════════════════════════════ */
-.ofm_stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:8px}
-.ofm_stat{padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 78%,transparent);border:1px solid var(--dsw-alias-border-l1);box-shadow:inset 0 1px 0 rgb(255 255 255 / 4%)}
-.ofm_stat b{display:block;font-size:16px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.3px}
-.ofm_stat span{font-size:10.5px;color:var(--dsw-alias-label-tertiary)}
+.tks_stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:8px}
+.tks_stat{padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 78%,transparent);border:1px solid var(--dsw-alias-border-l1);box-shadow:inset 0 1px 0 rgb(255 255 255 / 4%)}
+.tks_stat b{display:block;font-size:16px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.3px}
+.tks_stat span{font-size:10.5px;color:var(--dsw-alias-label-tertiary)}
 /* ══ 公告（首次引导） ══════════════════════════════════════════════════ */
     /* The onboarding slot is mounted inside the shell, but Announcement portals its
        scrim into document.body so third-party sidebar stacking contexts cannot trap
        the fixed overlay. Mask colour, blur and z-index mirror the Modal layer of the
        shell so this reads as first-party. */
-.ofm_scrim{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box;background:var(--dsw-alias-bg-mask-1, rgb(0 0 0 / 32%));backdrop-filter:var(--dsw-mask-blur, blur(8px)) saturate(140%);-webkit-backdrop-filter:var(--dsw-mask-blur, blur(8px)) saturate(140%);animation:ofm-fadein .24s ease}
-@keyframes ofm-fadein{from{opacity:0}to{opacity:1}}
-.ofm_ann{width:min(620px,92vw);max-height:min(86vh,640px);border-radius:18px;border:1px solid var(--dsw-alias-border-l2);background:color-mix(in srgb,var(--dsw-alias-bg-layer-2) 94%,transparent);box-shadow:inset 0 1px 0 rgb(255 255 255 / 8%),0 28px 80px rgb(0 0 0 / 40%);overflow:hidden;display:flex;flex-direction:column;animation:ofm-popin .36s cubic-bezier(.16,1,.3,1)}
-@keyframes ofm-popin{from{opacity:0;transform:translateY(16px) scale(.965)}to{opacity:1;transform:none}}
-.ofm_annhead{padding:18px 22px 12px;display:flex;flex-direction:column;gap:8px;background:linear-gradient(150deg,color-mix(in srgb,var(--dsw-alias-state-business-primary) 8%,transparent),transparent 75%)}
-.ofm_anntitle{margin:0;font-size:18px;font-weight:730;letter-spacing:-.4px}
-.ofm_annsub{margin:0;font-size:12px;color:var(--dsw-alias-label-tertiary)}
-.ofm_steps{display:flex;gap:6px;padding:0 22px 14px}
-.ofm_step{height:3px;flex:1;border-radius:99px;background:var(--dsw-alias-border-l2);transition:background .3s ease}
-.ofm_step[data-on="true"]{background:var(--dsw-alias-state-business-primary);box-shadow:0 0 6px color-mix(in srgb,var(--dsw-alias-state-business-primary) 55%,transparent)}
-.ofm_annbody{padding:2px 22px 18px;max-height:min(48vh,420px);overflow:auto;display:flex;flex-direction:column;gap:12px}
-.ofm_annbody h3{margin:0;font-size:13.5px;font-weight:660}
-.ofm_annbody p,.ofm_annbody li{font-size:12.5px;line-height:1.72;color:var(--dsw-alias-label-secondary);margin:0}
-.ofm_annbody ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:5px}
-.ofm_annfoot{display:flex;align-items:center;gap:10px;padding:13px 22px;border-top:1px solid var(--dsw-alias-border-l1);background:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 72%,transparent)}
-.ofm_annfoot .spacer{margin-left:auto}
-.ofm_linkbtn{appearance:none;background:none;border:0;padding:2px 6px;font:inherit;font-size:11.5px;color:var(--dsw-alias-label-tertiary);cursor:pointer;border-radius:6px;text-decoration:underline;text-underline-offset:3px;text-decoration-color:color-mix(in srgb,currentColor 40%,transparent)}
-.ofm_linkbtn:hover{color:var(--dsw-alias-label-secondary)}
-.ofm_kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
-.ofm_kvc{padding:9px 12px;border-radius:12px;border:1px solid var(--dsw-alias-border-l1);background:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 74%,transparent);box-shadow:inset 0 1px 0 rgb(255 255 255 / 4%);display:flex;flex-direction:column;gap:3px}
-.ofm_kvc b{font-size:12.5px;font-variant-numeric:tabular-nums}
-.ofm_kvc span{font-size:10.5px;color:var(--dsw-alias-label-tertiary)}
-.ofm_two{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px}
+.tks_scrim{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box;background:var(--dsw-alias-bg-mask-1, rgb(0 0 0 / 32%));backdrop-filter:var(--dsw-mask-blur, blur(8px)) saturate(140%);-webkit-backdrop-filter:var(--dsw-mask-blur, blur(8px)) saturate(140%);animation:tks-fadein .24s ease}
+@keyframes tks-fadein{from{opacity:0}to{opacity:1}}
+.tks_ann{width:min(620px,92vw);max-height:min(86vh,640px);border-radius:18px;border:1px solid var(--dsw-alias-border-l2);background:color-mix(in srgb,var(--dsw-alias-bg-layer-2) 94%,transparent);box-shadow:inset 0 1px 0 rgb(255 255 255 / 8%),0 28px 80px rgb(0 0 0 / 40%);overflow:hidden;display:flex;flex-direction:column;animation:tks-popin .36s cubic-bezier(.16,1,.3,1)}
+@keyframes tks-popin{from{opacity:0;transform:translateY(16px) scale(.965)}to{opacity:1;transform:none}}
+.tks_annhead{padding:18px 22px 12px;display:flex;flex-direction:column;gap:8px;background:linear-gradient(150deg,color-mix(in srgb,var(--dsw-alias-state-business-primary) 8%,transparent),transparent 75%)}
+.tks_anntitle{margin:0;font-size:18px;font-weight:730;letter-spacing:-.4px}
+.tks_annsub{margin:0;font-size:12px;color:var(--dsw-alias-label-tertiary)}
+.tks_steps{display:flex;gap:6px;padding:0 22px 14px}
+.tks_step{height:3px;flex:1;border-radius:99px;background:var(--dsw-alias-border-l2);transition:background .3s ease}
+.tks_step[data-on="true"]{background:var(--dsw-alias-state-business-primary);box-shadow:0 0 6px color-mix(in srgb,var(--dsw-alias-state-business-primary) 55%,transparent)}
+.tks_annbody{padding:2px 22px 18px;max-height:min(48vh,420px);overflow:auto;display:flex;flex-direction:column;gap:12px}
+.tks_annbody h3{margin:0;font-size:13.5px;font-weight:660}
+.tks_annbody p,.tks_annbody li{font-size:12.5px;line-height:1.72;color:var(--dsw-alias-label-secondary);margin:0}
+.tks_annbody ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:5px}
+.tks_annfoot{display:flex;align-items:center;gap:10px;padding:13px 22px;border-top:1px solid var(--dsw-alias-border-l1);background:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 72%,transparent)}
+.tks_annfoot .spacer{margin-left:auto}
+.tks_linkbtn{appearance:none;background:none;border:0;padding:2px 6px;font:inherit;font-size:11.5px;color:var(--dsw-alias-label-tertiary);cursor:pointer;border-radius:6px;text-decoration:underline;text-underline-offset:3px;text-decoration-color:color-mix(in srgb,currentColor 40%,transparent)}
+.tks_linkbtn:hover{color:var(--dsw-alias-label-secondary)}
+.tks_kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.tks_kvc{padding:9px 12px;border-radius:12px;border:1px solid var(--dsw-alias-border-l1);background:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 74%,transparent);box-shadow:inset 0 1px 0 rgb(255 255 255 / 4%);display:flex;flex-direction:column;gap:3px}
+.tks_kvc b{font-size:12.5px;font-variant-numeric:tabular-nums}
+.tks_kvc span{font-size:10.5px;color:var(--dsw-alias-label-tertiary)}
+.tks_two{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px}
 /* ══ 公告中心 ══════════════════════════════════════════════════════════ */
-.ofm_news{display:flex;flex-direction:column;gap:10px}
-.ofm_newsitem{display:flex;flex-direction:column;gap:7px;padding:13px 15px;border-radius:13px;border:1px solid var(--dsw-alias-border-l2);background:color-mix(in srgb,var(--dsw-alias-bg-layer-3) 80%,transparent);box-shadow:inset 0 1px 0 rgb(255 255 255 / 4%);position:relative;transition:border-color .18s ease,transform .2s cubic-bezier(.32,.72,0,1),box-shadow .22s ease}
-.ofm_newsitem:hover{transform:translateY(-1px);box-shadow:inset 0 1px 0 rgb(255 255 255 / 7%),0 8px 22px rgb(0 0 0 / 10%)}
-.ofm_newsitem.unread{border-color:color-mix(in srgb,var(--dsw-alias-state-business-primary) 55%,transparent)}
-.ofm_newsdot{position:absolute;top:14px;right:14px;width:8px;height:8px;border-radius:50%;background:var(--dsw-alias-state-business-primary);box-shadow:0 0 0 3px color-mix(in srgb,var(--dsw-alias-state-business-primary) 18%,transparent)}
-.ofm_newshead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-right:16px}
-.ofm_newstitle{font-size:13px;font-weight:650;letter-spacing:-.1px}
-.ofm_level{font-size:10.5px;font-weight:600;padding:2px 9px;border-radius:999px;border:1px solid var(--dsw-alias-border-l1);color:var(--dsw-alias-label-secondary);white-space:nowrap}
-.ofm_level.info{color:var(--dsw-alias-state-business-primary);border-color:color-mix(in srgb,var(--dsw-alias-state-business-primary) 45%,transparent);background:color-mix(in srgb,var(--dsw-alias-state-business-primary) 9%,transparent)}
-.ofm_level.update{color:var(--dsw-alias-state-success-primary);border-color:color-mix(in srgb,var(--dsw-alias-state-success-primary) 45%,transparent);background:color-mix(in srgb,var(--dsw-alias-state-success-primary) 9%,transparent)}
-.ofm_level.warn{color:var(--dsw-alias-state-warning-primary,#f0a441);border-color:color-mix(in srgb,var(--dsw-alias-state-warning-primary,#f0a441) 45%,transparent);background:color-mix(in srgb,var(--dsw-alias-state-warning-primary,#f0a441) 9%,transparent)}
-.ofm_level.urgent{color:#fff;background:var(--dsw-alias-state-error-primary);border-color:color-mix(in srgb,var(--dsw-alias-state-error-primary) 85%,#000)}
-.ofm_newsmeta{display:flex;gap:10px;font-size:11px;color:var(--dsw-alias-label-tertiary);flex-wrap:wrap}
-.ofm_newsbody{font-size:12.5px;line-height:1.7;color:var(--dsw-alias-label-secondary);overflow-wrap:anywhere}
-.ofm_newsbody p{margin:0 0 6px}
-.ofm_newsbody p:last-child{margin-bottom:0}
-.ofm_newsbody h1,.ofm_newsbody h2,.ofm_newsbody h3,.ofm_newsbody h4{margin:6px 0 4px;font-size:13px;line-height:1.4}
-.ofm_newsbody ul,.ofm_newsbody ol{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:3px}
-.ofm_newsbody code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;background:var(--dsw-alias-bg-layer-1);border:1px solid var(--dsw-alias-border-l1);border-radius:6px;padding:1px 5px}
-.ofm_newsbody pre{margin:4px 0;padding:8px 10px;border-radius:10px;background:var(--dsw-alias-bg-layer-1);border:1px solid var(--dsw-alias-border-l1);overflow-x:auto}
-.ofm_newsbody pre code{background:transparent;border:0;padding:0}
-.ofm_newsbody blockquote{margin:4px 0;padding:2px 10px;border-left:3px solid color-mix(in srgb,var(--dsw-alias-state-business-primary) 55%,transparent);color:var(--dsw-alias-label-tertiary)}
-.ofm_newsbody img{max-width:100%;border-radius:8px}
-.ofm_newsbody a{color:var(--dsw-alias-state-business-primary);text-decoration:none}
-.ofm_newsbody a:hover{text-decoration:underline}
-.ofm_newsbody table{border-collapse:collapse;font-size:12px}
-.ofm_newsbody th,.ofm_newsbody td{border:1px solid var(--dsw-alias-border-l1);padding:3px 8px}
-.ofm_newsbody hr{border:0;border-top:1px solid var(--dsw-alias-border-l1);margin:8px 0}
-.ofm_newsbody mark{background:color-mix(in srgb,var(--dsw-alias-state-warning-primary,#f0a441) 30%,transparent);border-radius:2px;padding:0 2px}
-.ofm_upgradecards{display:flex;gap:8px;flex-wrap:wrap}
-.ofm_upnotes{max-height:220px;overflow:auto;padding:10px 12px;border-radius:10px;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1)}
+.tks_news{display:flex;flex-direction:column;gap:10px}
+.tks_newsitem{display:flex;flex-direction:column;gap:7px;padding:13px 15px;border-radius:13px;border:1px solid var(--dsw-alias-border-l2);background:color-mix(in srgb,var(--dsw-alias-bg-layer-3) 80%,transparent);box-shadow:inset 0 1px 0 rgb(255 255 255 / 4%);position:relative;transition:border-color .18s ease,transform .2s cubic-bezier(.32,.72,0,1),box-shadow .22s ease}
+.tks_newsitem:hover{transform:translateY(-1px);box-shadow:inset 0 1px 0 rgb(255 255 255 / 7%),0 8px 22px rgb(0 0 0 / 10%)}
+.tks_newsitem.unread{border-color:color-mix(in srgb,var(--dsw-alias-state-business-primary) 55%,transparent)}
+.tks_newsdot{position:absolute;top:14px;right:14px;width:8px;height:8px;border-radius:50%;background:var(--dsw-alias-state-business-primary);box-shadow:0 0 0 3px color-mix(in srgb,var(--dsw-alias-state-business-primary) 18%,transparent)}
+.tks_newshead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-right:16px}
+.tks_newstitle{font-size:13px;font-weight:650;letter-spacing:-.1px}
+.tks_level{font-size:10.5px;font-weight:600;padding:2px 9px;border-radius:999px;border:1px solid var(--dsw-alias-border-l1);color:var(--dsw-alias-label-secondary);white-space:nowrap}
+.tks_level.info{color:var(--dsw-alias-state-business-primary);border-color:color-mix(in srgb,var(--dsw-alias-state-business-primary) 45%,transparent);background:color-mix(in srgb,var(--dsw-alias-state-business-primary) 9%,transparent)}
+.tks_level.update{color:var(--dsw-alias-state-success-primary);border-color:color-mix(in srgb,var(--dsw-alias-state-success-primary) 45%,transparent);background:color-mix(in srgb,var(--dsw-alias-state-success-primary) 9%,transparent)}
+.tks_level.warn{color:var(--dsw-alias-state-warning-primary,#f0a441);border-color:color-mix(in srgb,var(--dsw-alias-state-warning-primary,#f0a441) 45%,transparent);background:color-mix(in srgb,var(--dsw-alias-state-warning-primary,#f0a441) 9%,transparent)}
+.tks_level.urgent{color:#fff;background:var(--dsw-alias-state-error-primary);border-color:color-mix(in srgb,var(--dsw-alias-state-error-primary) 85%,#000)}
+.tks_newsmeta{display:flex;gap:10px;font-size:11px;color:var(--dsw-alias-label-tertiary);flex-wrap:wrap}
+.tks_newsbody{font-size:12.5px;line-height:1.7;color:var(--dsw-alias-label-secondary);overflow-wrap:anywhere}
+.tks_newsbody p{margin:0 0 6px}
+.tks_newsbody p:last-child{margin-bottom:0}
+.tks_newsbody h1,.tks_newsbody h2,.tks_newsbody h3,.tks_newsbody h4{margin:6px 0 4px;font-size:13px;line-height:1.4}
+.tks_newsbody ul,.tks_newsbody ol{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:3px}
+.tks_newsbody code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;background:var(--dsw-alias-bg-layer-1);border:1px solid var(--dsw-alias-border-l1);border-radius:6px;padding:1px 5px}
+.tks_newsbody pre{margin:4px 0;padding:8px 10px;border-radius:10px;background:var(--dsw-alias-bg-layer-1);border:1px solid var(--dsw-alias-border-l1);overflow-x:auto}
+.tks_newsbody pre code{background:transparent;border:0;padding:0}
+.tks_newsbody blockquote{margin:4px 0;padding:2px 10px;border-left:3px solid color-mix(in srgb,var(--dsw-alias-state-business-primary) 55%,transparent);color:var(--dsw-alias-label-tertiary)}
+.tks_newsbody img{max-width:100%;border-radius:8px}
+.tks_newsbody a{color:var(--dsw-alias-state-business-primary);text-decoration:none}
+.tks_newsbody a:hover{text-decoration:underline}
+.tks_newsbody table{border-collapse:collapse;font-size:12px}
+.tks_newsbody th,.tks_newsbody td{border:1px solid var(--dsw-alias-border-l1);padding:3px 8px}
+.tks_newsbody hr{border:0;border-top:1px solid var(--dsw-alias-border-l1);margin:8px 0}
+.tks_newsbody mark{background:color-mix(in srgb,var(--dsw-alias-state-warning-primary,#f0a441) 30%,transparent);border-radius:2px;padding:0 2px}
+.tks_upgradecards{display:flex;gap:8px;flex-wrap:wrap}
+.tks_upnotes{max-height:220px;overflow:auto;padding:10px 12px;border-radius:10px;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1)}
 /* ══ 进度条 ════════════════════════════════════════════════════════════ */
-.ofm_prog{height:4px;border-radius:99px;background:var(--dsw-alias-bg-layer-1);box-shadow:inset 0 1px 2px rgb(0 0 0 / 6%);overflow:hidden}
-.ofm_prog i{display:block;height:100%;width:40%;border-radius:99px;background:linear-gradient(90deg,color-mix(in srgb,var(--dsw-alias-state-business-primary) 55%,transparent),var(--dsw-alias-state-business-primary));animation:ofm-prog-slide 1.1s ease-in-out infinite}
-.ofm_prog i{position:relative;overflow:hidden}
-.ofm_prog i::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,color-mix(in srgb,var(--dsw-alias-bg-layer-1) 60%,transparent) 50%,transparent 70%);transform:translateX(-100%);animation:ofm-prog-shine 1.6s ease-in-out infinite}
-@keyframes ofm-prog-shine{0%{transform:translateX(-100%)}60%,100%{transform:translateX(100%)}}
-@keyframes ofm-prog-slide{0%{transform:translateX(-100%)}100%{transform:translateX(260%)}}
+.tks_prog{height:4px;border-radius:99px;background:var(--dsw-alias-bg-layer-1);box-shadow:inset 0 1px 2px rgb(0 0 0 / 6%);overflow:hidden}
+.tks_prog i{display:block;height:100%;width:40%;border-radius:99px;background:linear-gradient(90deg,color-mix(in srgb,var(--dsw-alias-state-business-primary) 55%,transparent),var(--dsw-alias-state-business-primary));animation:tks-prog-slide 1.1s ease-in-out infinite}
+.tks_prog i{position:relative;overflow:hidden}
+.tks_prog i::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,color-mix(in srgb,var(--dsw-alias-bg-layer-1) 60%,transparent) 50%,transparent 70%);transform:translateX(-100%);animation:tks-prog-shine 1.6s ease-in-out infinite}
+@keyframes tks-prog-shine{0%{transform:translateX(-100%)}60%,100%{transform:translateX(100%)}}
+@keyframes tks-prog-slide{0%{transform:translateX(-100%)}100%{transform:translateX(260%)}}
 /* ══ Toast（fixed 到视口，浮在所有层之上） ════════════════════════════ */
-.ofm_toasts{position:fixed;right:18px;bottom:18px;z-index:1200;display:flex;flex-direction:column;gap:10px;max-width:min(380px,calc(100vw - 36px));font-family:inherit}
-.ofm_toast{position:relative;display:flex;flex-direction:column;gap:6px;padding:12px 14px 12px 16px;border-radius:13px;border:1px solid var(--dsw-alias-border-l2);background:color-mix(in srgb,var(--dsw-alias-bg-layer-2) 94%,transparent);backdrop-filter:blur(14px) saturate(150%);-webkit-backdrop-filter:blur(14px) saturate(150%);box-shadow:inset 0 1px 0 rgb(255 255 255 / 7%),0 14px 40px rgb(0 0 0 / 26%);font-size:12.5px;line-height:1.5;color:var(--dsw-alias-label-primary);animation:ofm-toast-rise .32s cubic-bezier(.16,1,.3,1);overflow:hidden}
-.ofm_toast{transform-origin:bottom right;will-change:transform}
-.ofm_toast::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--dsw-alias-state-business-primary)}
-.ofm_toast.warn::before{background:var(--dsw-alias-state-warning-primary,#f0a441)}
-.ofm_toast.urgent::before{background:var(--dsw-alias-state-error-primary)}
-.ofm_toast.warn{border-color:color-mix(in srgb,var(--dsw-alias-state-warning-primary,#f0a441) 42%,var(--dsw-alias-border-l2))}
+.tks_toasts{position:fixed;right:18px;bottom:18px;z-index:1200;display:flex;flex-direction:column;gap:10px;max-width:min(380px,calc(100vw - 36px));font-family:inherit}
+.tks_toast{position:relative;display:flex;flex-direction:column;gap:6px;padding:12px 14px 12px 16px;border-radius:13px;border:1px solid var(--dsw-alias-border-l2);background:color-mix(in srgb,var(--dsw-alias-bg-layer-2) 94%,transparent);backdrop-filter:blur(14px) saturate(150%);-webkit-backdrop-filter:blur(14px) saturate(150%);box-shadow:inset 0 1px 0 rgb(255 255 255 / 7%),0 14px 40px rgb(0 0 0 / 26%);font-size:12.5px;line-height:1.5;color:var(--dsw-alias-label-primary);animation:tks-toast-rise .32s cubic-bezier(.16,1,.3,1);overflow:hidden}
+.tks_toast{transform-origin:bottom right;will-change:transform}
+.tks_toast::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--dsw-alias-state-business-primary)}
+.tks_toast.warn::before{background:var(--dsw-alias-state-warning-primary,#f0a441)}
+.tks_toast.urgent::before{background:var(--dsw-alias-state-error-primary)}
+.tks_toast.warn{border-color:color-mix(in srgb,var(--dsw-alias-state-warning-primary,#f0a441) 42%,var(--dsw-alias-border-l2))}
 /* urgent 弹层的关闭倒计时提示：弱化、右对齐到按钮旁 */
-.ofm_holdhint{font-size:11.5px;color:var(--dsw-alias-label-tertiary);font-variant-numeric:tabular-nums}
-.ofm_toast.urgent{border-color:color-mix(in srgb,var(--dsw-alias-state-error-primary) 42%,var(--dsw-alias-border-l2))}
-.ofm_toast .ofm_toasttitle{font-weight:660;font-size:12.5px;display:flex;align-items:center;gap:7px}
-.ofm_toast .ofm_toastbody{color:var(--dsw-alias-label-secondary);max-height:180px;overflow:auto;overflow-wrap:anywhere}
-.ofm_toast .ofm_toastbody p{margin:0 0 5px}
-.ofm_toast .ofm_toastbody p:last-child{margin-bottom:0}
-.ofm_toast .ofm_toastbody img{max-width:100%}
-.ofm_toastactions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
-.ofm_toastclose{margin-left:auto;background:transparent;border:0;color:var(--dsw-alias-label-tertiary);cursor:pointer;font:inherit;font-size:13px;padding:0 2px;transition:color .14s ease}
-.ofm_toastclose:hover{color:var(--dsw-alias-label-primary)}
-@keyframes ofm-toast-rise{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
+.tks_holdhint{font-size:11.5px;color:var(--dsw-alias-label-tertiary);font-variant-numeric:tabular-nums}
+.tks_toast.urgent{border-color:color-mix(in srgb,var(--dsw-alias-state-error-primary) 42%,var(--dsw-alias-border-l2))}
+.tks_toast .tks_toasttitle{font-weight:660;font-size:12.5px;display:flex;align-items:center;gap:7px}
+.tks_toast .tks_toastbody{color:var(--dsw-alias-label-secondary);max-height:180px;overflow:auto;overflow-wrap:anywhere}
+.tks_toast .tks_toastbody p{margin:0 0 5px}
+.tks_toast .tks_toastbody p:last-child{margin-bottom:0}
+.tks_toast .tks_toastbody img{max-width:100%}
+.tks_toastactions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.tks_toastclose{margin-left:auto;background:transparent;border:0;color:var(--dsw-alias-label-tertiary);cursor:pointer;font:inherit;font-size:13px;padding:0 2px;transition:color .14s ease}
+.tks_toastclose:hover{color:var(--dsw-alias-label-primary)}
+@keyframes tks-toast-rise{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
 /* ══ 模态 ══════════════════════════════════════════════════════════════ */
-.ofm_modal{width:min(520px,92vw);max-height:min(80vh,600px);border-radius:18px;border:1px solid var(--dsw-alias-border-l2);background:color-mix(in srgb,var(--dsw-alias-bg-layer-2) 95%,transparent);box-shadow:inset 0 1px 0 rgb(255 255 255 / 8%),0 28px 80px rgb(0 0 0 / 42%);display:flex;flex-direction:column;overflow:hidden;animation:ofm-popin .34s cubic-bezier(.16,1,.3,1)}
-.ofm_modalhead{padding:17px 20px 11px;display:flex;align-items:center;gap:10px;font-size:15px;font-weight:720;letter-spacing:-.2px}
-.ofm_modalbody{padding:4px 20px 16px;overflow:auto;font-size:12.5px;line-height:1.7;color:var(--dsw-alias-label-secondary)}
-.ofm_modalbody p{margin:0 0 6px}
-.ofm_modalfoot{display:flex;justify-content:flex-end;gap:8px;padding:12px 20px;border-top:1px solid var(--dsw-alias-border-l1);background:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 72%,transparent)}
-@media (max-width:720px){.ofm_sec_hint{margin-left:0;width:100%}.ofm_pills{margin-left:0;width:100%}}
+.tks_modal{width:min(520px,92vw);max-height:min(80vh,600px);border-radius:18px;border:1px solid var(--dsw-alias-border-l2);background:color-mix(in srgb,var(--dsw-alias-bg-layer-2) 95%,transparent);box-shadow:inset 0 1px 0 rgb(255 255 255 / 8%),0 28px 80px rgb(0 0 0 / 42%);display:flex;flex-direction:column;overflow:hidden;animation:tks-popin .34s cubic-bezier(.16,1,.3,1)}
+.tks_modalhead{padding:17px 20px 11px;display:flex;align-items:center;gap:10px;font-size:15px;font-weight:720;letter-spacing:-.2px}
+.tks_modalbody{padding:4px 20px 16px;overflow:auto;font-size:12.5px;line-height:1.7;color:var(--dsw-alias-label-secondary)}
+.tks_modalbody p{margin:0 0 6px}
+.tks_modalfoot{display:flex;justify-content:flex-end;gap:8px;padding:12px 20px;border-top:1px solid var(--dsw-alias-border-l1);background:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 72%,transparent)}
+@media (max-width:720px){.tks_sec_hint{margin-left:0;width:100%}.tks_pills{margin-left:0;width:100%}}
 /* ══ GitHub star 按钮 ══════════════════════════════════════════════════ */
-.ofm_starbtn{position:relative;display:inline-flex;gap:7px;align-items:center;padding:7px 15px;border-radius:999px;border:1px solid color-mix(in srgb,var(--dsw-alias-state-business-primary) 55%,transparent);background:linear-gradient(140deg,color-mix(in srgb,var(--dsw-alias-state-business-primary) 16%,transparent),transparent 70%);color:var(--dsw-alias-state-business-primary);text-decoration:none;font-weight:650;font-size:12.5px;transition:transform .18s ease,box-shadow .22s ease,color .22s ease,background .22s ease;white-space:nowrap;overflow:hidden}
-.ofm_starbtn svg{transition:transform .5s cubic-bezier(.34,1.56,.64,1)}
-.ofm_starbtn:hover svg{transform:rotate(72deg) scale(1.12)}
-.ofm_starbtn:hover{box-shadow:0 0 0 4px color-mix(in srgb,var(--dsw-alias-state-business-primary) 10%,transparent),0 6px 16px color-mix(in srgb,var(--dsw-alias-state-business-primary) 22%,transparent)}
-.ofm_starbtn:active svg{transform:rotate(72deg) scale(.94)}
-.ofm_starbtn svg{width:14px;height:14px;fill:currentColor;transition:transform .3s cubic-bezier(.34,1.56,.64,1)}
-.ofm_starbtn:hover{transform:translateY(-1px);box-shadow:0 8px 22px color-mix(in srgb,var(--dsw-alias-state-business-primary) 34%,transparent);background:linear-gradient(140deg,var(--dsw-alias-state-business-primary),color-mix(in srgb,var(--dsw-alias-state-business-primary) 72%,#3ECFA0));color:#fff}
-.ofm_starbtn:active{transform:scale(.97)}
-.ofm_starbtn:hover svg{transform:rotate(-72deg) scale(1.12)}
-.ofm_starbtn::after{content:"";position:absolute;top:0;bottom:0;width:38%;left:-45%;background:linear-gradient(100deg,transparent,rgb(255 255 255 / 34%),transparent);transform:skewX(-18deg);transition:left .55s ease}
-.ofm_starbtn:hover::after{left:112%}
-.ofm_starlink{display:inline-flex;align-items:center;gap:6px;text-decoration:none}
+.tks_starbtn{position:relative;display:inline-flex;gap:7px;align-items:center;padding:7px 15px;border-radius:999px;border:1px solid color-mix(in srgb,var(--dsw-alias-state-business-primary) 55%,transparent);background:linear-gradient(140deg,color-mix(in srgb,var(--dsw-alias-state-business-primary) 16%,transparent),transparent 70%);color:var(--dsw-alias-state-business-primary);text-decoration:none;font-weight:650;font-size:12.5px;transition:transform .18s ease,box-shadow .22s ease,color .22s ease,background .22s ease;white-space:nowrap;overflow:hidden}
+.tks_starbtn svg{transition:transform .5s cubic-bezier(.34,1.56,.64,1)}
+.tks_starbtn:hover svg{transform:rotate(72deg) scale(1.12)}
+.tks_starbtn:hover{box-shadow:0 0 0 4px color-mix(in srgb,var(--dsw-alias-state-business-primary) 10%,transparent),0 6px 16px color-mix(in srgb,var(--dsw-alias-state-business-primary) 22%,transparent)}
+.tks_starbtn:active svg{transform:rotate(72deg) scale(.94)}
+.tks_starbtn svg{width:14px;height:14px;fill:currentColor;transition:transform .3s cubic-bezier(.34,1.56,.64,1)}
+.tks_starbtn:hover{transform:translateY(-1px);box-shadow:0 8px 22px color-mix(in srgb,var(--dsw-alias-state-business-primary) 34%,transparent);background:linear-gradient(140deg,var(--dsw-alias-state-business-primary),color-mix(in srgb,var(--dsw-alias-state-business-primary) 72%,#3ECFA0));color:#fff}
+.tks_starbtn:active{transform:scale(.97)}
+.tks_starbtn:hover svg{transform:rotate(-72deg) scale(1.12)}
+.tks_starbtn::after{content:"";position:absolute;top:0;bottom:0;width:38%;left:-45%;background:linear-gradient(100deg,transparent,rgb(255 255 255 / 34%),transparent);transform:skewX(-18deg);transition:left .55s ease}
+.tks_starbtn:hover::after{left:112%}
+.tks_starlink{display:inline-flex;align-items:center;gap:6px;text-decoration:none}
 /* ══ 鱼缸（品牌装饰：玻璃缸 + 水位 + 波光 + 鱼群） ════════════════════ */
-.ofm_tank{position:relative;width:206px;height:128px;border-radius:16px;overflow:hidden;flex:none;background:linear-gradient(180deg,rgba(127,166,255,.10),rgba(127,166,255,.03));box-shadow:inset 0 0 0 1px var(--dsw-alias-border-l1)}
-.ofm_tankwater{position:absolute;left:0;right:0;bottom:0;height:var(--lvl,0%);transition:height 1.4s cubic-bezier(.22,.61,.36,1)}
-.ofm_tank.ok .ofm_tankwater{background:linear-gradient(180deg,color-mix(in srgb,var(--dsw-alias-state-business-primary) 72%,transparent),var(--dsw-alias-state-business-primary))}
-.ofm_tank.busy .ofm_tankwater{background:linear-gradient(180deg,color-mix(in srgb,var(--dsw-alias-state-warning-primary,#f0a441) 72%,transparent),var(--dsw-alias-state-warning-primary,#f0a441))}
-.ofm_tank.over .ofm_tankwater{background:linear-gradient(180deg,color-mix(in srgb,var(--dsw-alias-state-error-primary) 72%,transparent),var(--dsw-alias-state-error-primary))}
-.ofm_tankdeep{position:absolute;inset:0;overflow:hidden}
-.ofm_wave{position:absolute;left:0;top:-6px;width:200%;height:7px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 8' preserveAspectRatio='none'%3E%3Cpath d='M0 4 Q15 0 30 4 T60 4 T90 4 T120 4 V8 H0Z' fill='rgba(255,255,255,.45)'/%3E%3C/svg%3E") repeat-x;background-size:60px 7px;animation:ofmwave 5.5s linear infinite}
-.ofm_wave.w2{top:-4px;opacity:.45;animation-duration:8.5s;animation-direction:reverse}
-@keyframes ofmwave{to{transform:translateX(60px)}}
-.ofm_bubble{position:absolute;bottom:-8px;width:5px;height:5px;border-radius:50%;background:rgba(255,255,255,.5);opacity:0;animation:ofmbub 7s ease-in infinite}
-.ofm_bubble.b1{left:14%;animation-delay:0s}
-.ofm_bubble.b2{left:32%;width:3px;height:3px;animation-delay:2.2s;animation-duration:9s}
-.ofm_bubble.b3{left:55%;animation-delay:4.1s}
-.ofm_bubble.b4{left:71%;width:7px;height:7px;animation-delay:1.3s;animation-duration:8s}
-.ofm_bubble.b5{left:86%;width:4px;height:4px;animation-delay:5.4s;animation-duration:10s}
-@keyframes ofmbub{0%{transform:translateY(0);opacity:0}12%{opacity:.75}100%{transform:translateY(-136px);opacity:0}}
-.ofm_fish{position:absolute;left:-34px;width:26px;height:13px;animation:ofmswim 12s linear infinite;will-change:transform;filter:drop-shadow(0 1px 2px rgb(0 0 0 / 18%))}
-.ofm_fish.f1{bottom:14px}
-.ofm_fish.f1 svg,.ofm_fish.f3 svg{transform:scaleX(-1)}
-.ofm_fish.f2{bottom:44px;animation-duration:16s;animation-delay:-7s;animation-name:ofmswimrev}
-.ofm_fish.f3{bottom:68px;width:19px;height:10px;animation-duration:9.5s;animation-delay:-3.5s}
-.ofm_fish svg{display:block;width:100%;height:100%;fill:rgba(255,255,255,.82)}
-@keyframes ofmswim{0%{transform:translateX(0)}100%{transform:translateX(270px)}}
-@keyframes ofmswimrev{0%{transform:translateX(270px)}100%{transform:translateX(0)}}
-.ofm_tankglass{position:absolute;inset:0;pointer-events:none;border-radius:16px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16),inset 0 18px 32px rgba(255,255,255,.06),inset 0 -12px 24px rgba(0,0,0,.10)}
-.ofm_tankrays{position:absolute;inset:-30% -12%;pointer-events:none;opacity:.5;background:repeating-linear-gradient(104deg,rgb(255 255 255 / 7%) 0 9px,transparent 9px 30px);mix-blend-mode:soft-light;animation:ofmrays 11s ease-in-out infinite alternate}
-@keyframes ofmrays{from{transform:translateX(-14px) rotate(-.4deg)}to{transform:translateX(14px) rotate(.4deg)}}
-.ofm_tankshine{position:absolute;inset:0;pointer-events:none;background:linear-gradient(196deg,rgb(255 255 255 / 13%) 0%,transparent 32%)}
-@media (prefers-reduced-motion:reduce){.ofm_wave,.ofm_bubble,.ofm_fish,.ofm_tankrays{animation:none}}
+.tks_tank{position:relative;width:206px;height:128px;border-radius:16px;overflow:hidden;flex:none;background:linear-gradient(180deg,rgba(127,166,255,.10),rgba(127,166,255,.03));box-shadow:inset 0 0 0 1px var(--dsw-alias-border-l1)}
+.tks_tankwater{position:absolute;left:0;right:0;bottom:0;height:var(--lvl,0%);transition:height 1.4s cubic-bezier(.22,.61,.36,1)}
+.tks_tank.ok .tks_tankwater{background:linear-gradient(180deg,color-mix(in srgb,var(--dsw-alias-state-business-primary) 72%,transparent),var(--dsw-alias-state-business-primary))}
+.tks_tank.busy .tks_tankwater{background:linear-gradient(180deg,color-mix(in srgb,var(--dsw-alias-state-warning-primary,#f0a441) 72%,transparent),var(--dsw-alias-state-warning-primary,#f0a441))}
+.tks_tank.over .tks_tankwater{background:linear-gradient(180deg,color-mix(in srgb,var(--dsw-alias-state-error-primary) 72%,transparent),var(--dsw-alias-state-error-primary))}
+.tks_tankdeep{position:absolute;inset:0;overflow:hidden}
+.tks_wave{position:absolute;left:0;top:-6px;width:200%;height:7px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 8' preserveAspectRatio='none'%3E%3Cpath d='M0 4 Q15 0 30 4 T60 4 T90 4 T120 4 V8 H0Z' fill='rgba(255,255,255,.45)'/%3E%3C/svg%3E") repeat-x;background-size:60px 7px;animation:tkswave 5.5s linear infinite}
+.tks_wave.w2{top:-4px;opacity:.45;animation-duration:8.5s;animation-direction:reverse}
+@keyframes tkswave{to{transform:translateX(60px)}}
+.tks_bubble{position:absolute;bottom:-8px;width:5px;height:5px;border-radius:50%;background:rgba(255,255,255,.5);opacity:0;animation:tksbub 7s ease-in infinite}
+.tks_bubble.b1{left:14%;animation-delay:0s}
+.tks_bubble.b2{left:32%;width:3px;height:3px;animation-delay:2.2s;animation-duration:9s}
+.tks_bubble.b3{left:55%;animation-delay:4.1s}
+.tks_bubble.b4{left:71%;width:7px;height:7px;animation-delay:1.3s;animation-duration:8s}
+.tks_bubble.b5{left:86%;width:4px;height:4px;animation-delay:5.4s;animation-duration:10s}
+@keyframes tksbub{0%{transform:translateY(0);opacity:0}12%{opacity:.75}100%{transform:translateY(-136px);opacity:0}}
+.tks_fish{position:absolute;left:-34px;width:26px;height:13px;animation:tksswim 12s linear infinite;will-change:transform;filter:drop-shadow(0 1px 2px rgb(0 0 0 / 18%))}
+.tks_fish.f1{bottom:14px}
+.tks_fish.f1 svg,.tks_fish.f3 svg{transform:scaleX(-1)}
+.tks_fish.f2{bottom:44px;animation-duration:16s;animation-delay:-7s;animation-name:tksswimrev}
+.tks_fish.f3{bottom:68px;width:19px;height:10px;animation-duration:9.5s;animation-delay:-3.5s}
+.tks_fish svg{display:block;width:100%;height:100%;fill:rgba(255,255,255,.82)}
+@keyframes tksswim{0%{transform:translateX(0)}100%{transform:translateX(270px)}}
+@keyframes tksswimrev{0%{transform:translateX(270px)}100%{transform:translateX(0)}}
+.tks_tankglass{position:absolute;inset:0;pointer-events:none;border-radius:16px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16),inset 0 18px 32px rgba(255,255,255,.06),inset 0 -12px 24px rgba(0,0,0,.10)}
+.tks_tankrays{position:absolute;inset:-30% -12%;pointer-events:none;opacity:.5;background:repeating-linear-gradient(104deg,rgb(255 255 255 / 7%) 0 9px,transparent 9px 30px);mix-blend-mode:soft-light;animation:tksrays 11s ease-in-out infinite alternate}
+@keyframes tksrays{from{transform:translateX(-14px) rotate(-.4deg)}to{transform:translateX(14px) rotate(.4deg)}}
+.tks_tankshine{position:absolute;inset:0;pointer-events:none;background:linear-gradient(196deg,rgb(255 255 255 / 13%) 0%,transparent 32%)}
+@media (prefers-reduced-motion:reduce){.tks_wave,.tks_bubble,.tks_fish,.tks_tankrays{animation:none}}
 /* ══ 三页外壳：极光底 · 毛玻璃导航 · 页过渡 ═════════════════════════════
    The aurora is a fixed layer *inside* our root: a flat shell background gives
    backdrop-filter nothing to sample, so every glass surface would read as a
    plain translucent box. It sits at z-index:-1 with isolation:isolate on the
    shell, which keeps it behind our content and above the app background without
    ever escaping into the shell's own stacking order. */
-.ofm_shell{position:relative;display:flex;flex-direction:column;gap:18px;max-width:1120px;isolation:isolate}
-@keyframes ofmdrift{0%{transform:translate3d(0,0,0) scale(1)}50%{transform:translate3d(3vw,2vh,0) scale(1.09)}100%{transform:translate3d(-3vw,-2vh,0) scale(.96)}}
-.ofm_nav{position:sticky;top:0;z-index:30;display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px 12px;padding:10px 12px;border-radius:16px;border:1px solid color-mix(in srgb,var(--dsw-alias-border-l2) 82%,transparent);background:color-mix(in srgb,var(--dsw-alias-bg-layer-2) 62%,transparent);backdrop-filter:blur(20px) saturate(160%);-webkit-backdrop-filter:blur(20px) saturate(160%);box-shadow:inset 0 1px 0 rgb(255 255 255 / 7%),0 8px 26px rgb(0 0 0 / 10%)}
-.ofm_navbrand{display:flex;align-items:center;gap:9px;font-weight:700;font-size:14px;letter-spacing:-.2px;white-space:nowrap}
-.ofm_navmark{width:26px;height:26px;border-radius:9px;display:grid;place-items:center;flex:none;background:linear-gradient(145deg,var(--dsw-alias-state-business-primary),color-mix(in srgb,var(--dsw-alias-state-business-primary) 42%,#3ECFA0));box-shadow:0 4px 12px color-mix(in srgb,var(--dsw-alias-state-business-primary) 40%,transparent),inset 0 1px 0 rgb(255 255 255 / 22%)}
-.ofm_navmark svg{width:16px;height:16px;fill:#fff}
-.ofm_tabs{position:relative;grid-column:1 / -1;display:flex;flex-wrap:wrap;gap:2px;padding:3px;border-radius:13px;border:1px solid color-mix(in srgb,var(--dsw-alias-border-l1) 80%,transparent);background:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 62%,transparent);box-shadow:inset 0 1px 2px rgb(0 0 0 / 4%)}
-.ofm_tabglider{position:absolute;top:0;left:0;border-radius:10px;background:linear-gradient(150deg,color-mix(in srgb,var(--dsw-alias-bg-layer-3) 92%,transparent),color-mix(in srgb,var(--dsw-alias-bg-layer-2) 88%,transparent));box-shadow:0 3px 10px rgb(0 0 0 / 14%),inset 0 1px 0 rgb(255 255 255 / 9%);transition:transform .34s cubic-bezier(.22,.61,.36,1),width .34s cubic-bezier(.22,.61,.36,1),height .34s cubic-bezier(.22,.61,.36,1);pointer-events:none}
-.ofm_tab{position:relative;z-index:1;font:inherit;font-size:12px;font-weight:600;padding:6px 13px;border-radius:10px;border:0;background:transparent;color:var(--dsw-alias-label-secondary);cursor:pointer;white-space:nowrap;transition:color .2s ease}
-.ofm_tab[data-on="true"]{color:var(--dsw-alias-label-primary)}
-.ofm_tab:hover{color:var(--dsw-alias-label-primary)}
-.ofm_tab .ofm_tabnum{font-variant-numeric:tabular-nums;font-weight:600;color:var(--dsw-alias-label-tertiary);margin-left:6px;font-size:11px}
+.tks_shell{position:relative;display:flex;flex-direction:column;gap:18px;max-width:1120px;isolation:isolate}
+@keyframes tksdrift{0%{transform:translate3d(0,0,0) scale(1)}50%{transform:translate3d(3vw,2vh,0) scale(1.09)}100%{transform:translate3d(-3vw,-2vh,0) scale(.96)}}
+.tks_nav{position:sticky;top:0;z-index:30;display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px 12px;padding:10px 12px;border-radius:16px;border:1px solid color-mix(in srgb,var(--dsw-alias-border-l2) 82%,transparent);background:color-mix(in srgb,var(--dsw-alias-bg-layer-2) 62%,transparent);backdrop-filter:blur(20px) saturate(160%);-webkit-backdrop-filter:blur(20px) saturate(160%);box-shadow:inset 0 1px 0 rgb(255 255 255 / 7%),0 8px 26px rgb(0 0 0 / 10%)}
+.tks_navbrand{display:flex;align-items:center;gap:9px;font-weight:700;font-size:14px;letter-spacing:-.2px;white-space:nowrap}
+.tks_navmark{width:26px;height:26px;border-radius:9px;display:grid;place-items:center;flex:none;background:linear-gradient(145deg,var(--dsw-alias-state-business-primary),color-mix(in srgb,var(--dsw-alias-state-business-primary) 42%,#3ECFA0));box-shadow:0 4px 12px color-mix(in srgb,var(--dsw-alias-state-business-primary) 40%,transparent),inset 0 1px 0 rgb(255 255 255 / 22%)}
+.tks_navmark svg{width:16px;height:16px;fill:#fff}
+.tks_tabs{position:relative;grid-column:1 / -1;display:flex;flex-wrap:wrap;gap:2px;padding:3px;border-radius:13px;border:1px solid color-mix(in srgb,var(--dsw-alias-border-l1) 80%,transparent);background:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 62%,transparent);box-shadow:inset 0 1px 2px rgb(0 0 0 / 4%)}
+.tks_tabglider{position:absolute;top:0;left:0;border-radius:10px;background:linear-gradient(150deg,color-mix(in srgb,var(--dsw-alias-bg-layer-3) 92%,transparent),color-mix(in srgb,var(--dsw-alias-bg-layer-2) 88%,transparent));box-shadow:0 3px 10px rgb(0 0 0 / 14%),inset 0 1px 0 rgb(255 255 255 / 9%);transition:transform .34s cubic-bezier(.22,.61,.36,1),width .34s cubic-bezier(.22,.61,.36,1),height .34s cubic-bezier(.22,.61,.36,1);pointer-events:none}
+.tks_tab{position:relative;z-index:1;font:inherit;font-size:12px;font-weight:600;padding:6px 13px;border-radius:10px;border:0;background:transparent;color:var(--dsw-alias-label-secondary);cursor:pointer;white-space:nowrap;transition:color .2s ease}
+.tks_tab[data-on="true"]{color:var(--dsw-alias-label-primary)}
+.tks_tab:hover{color:var(--dsw-alias-label-primary)}
+.tks_tab .tks_tabnum{font-variant-numeric:tabular-nums;font-weight:600;color:var(--dsw-alias-label-tertiary);margin-left:6px;font-size:11px}
 /* The star belongs beside the brand: grid auto-placement would push it below
    the tabs row (they come first in the DOM) and stretch it across the row. */
-.ofm_nav .ofm_starbtn{grid-column:2;grid-row:1;justify-self:end}
-.ofm_page{display:flex;flex-direction:column;gap:20px;animation:ofmpagein .4s cubic-bezier(.16,1,.3,1)}
-@keyframes ofmpagein{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.tks_nav .tks_starbtn{grid-column:2;grid-row:1;justify-self:end}
+.tks_page{display:flex;flex-direction:column;gap:20px;animation:tkspagein .4s cubic-bezier(.16,1,.3,1)}
+@keyframes tkspagein{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 /* ── 毛玻璃表面：只给大块面用 backdrop-filter，小卡片用半透明叠层，滚动更顺 */
-.ofm_glass{background:color-mix(in srgb,var(--dsw-alias-bg-layer-2) 68%,transparent);backdrop-filter:blur(16px) saturate(150%);-webkit-backdrop-filter:blur(16px) saturate(150%);border:1px solid color-mix(in srgb,var(--dsw-alias-border-l2) 78%,transparent);box-shadow:inset 0 1px 0 rgb(255 255 255 / 6%),0 12px 34px rgb(0 0 0 / 9%)}
-.ofm_root .ofm_hero,.ofm_root .ofm_panel,.ofm_root .ofm_ann,.ofm_root .ofm_modal{background:color-mix(in srgb,var(--dsw-alias-bg-layer-2) 70%,transparent);backdrop-filter:blur(18px) saturate(155%);-webkit-backdrop-filter:blur(18px) saturate(155%);box-shadow:inset 0 1px 0 rgb(255 255 255 / 7%),0 14px 40px rgb(0 0 0 / 10%)}
+.tks_glass{background:color-mix(in srgb,var(--dsw-alias-bg-layer-2) 68%,transparent);backdrop-filter:blur(16px) saturate(150%);-webkit-backdrop-filter:blur(16px) saturate(150%);border:1px solid color-mix(in srgb,var(--dsw-alias-border-l2) 78%,transparent);box-shadow:inset 0 1px 0 rgb(255 255 255 / 6%),0 12px 34px rgb(0 0 0 / 9%)}
+.tks_root .tks_hero,.tks_root .tks_panel,.tks_root .tks_ann,.tks_root .tks_modal{background:color-mix(in srgb,var(--dsw-alias-bg-layer-2) 70%,transparent);backdrop-filter:blur(18px) saturate(155%);-webkit-backdrop-filter:blur(18px) saturate(155%);box-shadow:inset 0 1px 0 rgb(255 255 255 / 7%),0 14px 40px rgb(0 0 0 / 10%)}
 /* ══ 鱼缸加大版（页头） ════════════════════════════════════════════════ */
-.ofm_tankrow{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
-.ofm_tankside{flex:1;min-width:236px;display:flex;flex-direction:column;gap:11px;justify-content:center}
-.ofm_tank.xl{width:264px;height:148px;border-radius:20px;box-shadow:inset 0 0 0 1px rgb(255 255 255 / 12%),0 16px 40px rgb(0 0 0 / 14%)}
-.ofm_tank.xl .ofm_tankglass{border-radius:20px}
+.tks_tankrow{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.tks_tankside{flex:1;min-width:236px;display:flex;flex-direction:column;gap:11px;justify-content:center}
+.tks_tank.xl{width:264px;height:148px;border-radius:20px;box-shadow:inset 0 0 0 1px rgb(255 255 255 / 12%),0 16px 40px rgb(0 0 0 / 14%)}
+.tks_tank.xl .tks_tankglass{border-radius:20px}
 /* ══ 渠道接入页 ════════════════════════════════════════════════════════ */
-.ofm_chanwrap{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:14px}
-.ofm_chan{position:relative;display:flex;flex-direction:column;gap:12px;padding:16px 17px 15px;border-radius:16px;border:1px solid var(--dsw-alias-border-l2);background:color-mix(in srgb,var(--dsw-alias-bg-layer-3) 78%,transparent);box-shadow:inset 0 1px 0 rgb(255 255 255 / 5%),0 1px 2px rgb(0 0 0 / 5%);overflow:hidden;transition:transform .22s cubic-bezier(.32,.72,0,1),box-shadow .24s ease,border-color .2s ease}
-.ofm_chan::before{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:linear-gradient(90deg,var(--chan-accent,var(--dsw-alias-state-business-primary)),transparent 78%);opacity:.95}
-.ofm_chan:hover{transform:translateY(-3px);box-shadow:inset 0 1px 0 rgb(255 255 255 / 8%),0 18px 40px rgb(0 0 0 / 15%);border-color:color-mix(in srgb,var(--chan-accent,var(--dsw-alias-state-business-primary)) 55%,transparent)}
-.ofm_chan.off{opacity:.62}
-.ofm_chanhead{display:flex;align-items:center;gap:11px}
-.ofm_chanlogo{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;flex:none;font-weight:800;font-size:13px;color:#fff;letter-spacing:-.3px;background:linear-gradient(150deg,var(--chan-accent,var(--dsw-alias-state-business-primary)),color-mix(in srgb,var(--chan-accent,var(--dsw-alias-state-business-primary)) 45%,#101828));box-shadow:0 6px 16px color-mix(in srgb,var(--chan-accent,var(--dsw-alias-state-business-primary)) 34%,transparent),inset 0 1px 0 rgb(255 255 255 / 22%)}
-.ofm_chan:hover .ofm_chanlogo{transform:scale(1.06) rotate(-3deg);transition:transform .35s cubic-bezier(.34,1.56,.64,1)}
-.ofm_chanlogo{transition:transform .35s cubic-bezier(.34,1.56,.64,1)}
-.ofm_chanid{display:flex;flex-direction:column;gap:2px;min-width:0}
-.ofm_chanid b{font-size:14px;font-weight:700;letter-spacing:-.2px}
-.ofm_chanid span{font-size:11px;color:var(--dsw-alias-label-tertiary)}
-.ofm_chanstate{margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-size:11px;color:var(--dsw-alias-label-secondary);padding:3px 10px;border-radius:999px;border:1px solid color-mix(in srgb,var(--dsw-alias-border-l1) 90%,transparent);background:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 70%,transparent);white-space:nowrap}
-.ofm_chanmeta{display:flex;gap:14px;flex-wrap:wrap;font-size:11.5px;color:var(--dsw-alias-label-tertiary)}
-.ofm_chanmeta b{color:var(--dsw-alias-label-secondary);font-weight:650;font-variant-numeric:tabular-nums}
-.ofm_chanacts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.ofm_acctlist{display:flex;flex-direction:column;gap:6px}
-.ofm_acct{display:flex;align-items:center;flex-wrap:wrap;gap:9px;padding:7px 10px;border-radius:11px;border:1px solid color-mix(in srgb,var(--dsw-alias-border-l1) 82%,transparent);background:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 62%,transparent);font-size:12px;transition:border-color .16s ease,background .16s ease}
-.ofm_acct:hover{border-color:var(--dsw-alias-border-l2);background:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 88%,transparent)}
-.ofm_acct.pending{border-style:dashed}
-.ofm_acctname{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:180px}
-.ofm_acctmeta{font-size:10.5px;color:var(--dsw-alias-label-tertiary);white-space:nowrap}
-.ofm_balanceerror{flex-basis:100%;overflow-wrap:anywhere;color:var(--dsw-alias-state-error-primary);font-size:11px}
-.ofm_acctacts{margin-left:auto;display:flex;gap:5px;flex-wrap:wrap}
-.ofm_modellist{display:flex;flex-direction:column;gap:4px;max-height:238px;overflow:auto;padding-right:2px}
-.ofm_modelrow{display:flex;align-items:center;gap:8px;padding:5px 8px;border-radius:9px;background:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 55%,transparent);font-size:11.5px;transition:background .15s ease}
-.ofm_modelrow:hover{background:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 85%,transparent)}
-.ofm_modelrow.off{opacity:.5}
-.ofm_modelrow .ofm_id{flex:1;min-width:0}
-.ofm_tagpill{font-size:10px;font-weight:560;padding:1px 8px;border-radius:999px;border:1px solid color-mix(in srgb,var(--dsw-alias-border-l1) 90%,transparent);color:var(--dsw-alias-label-tertiary);white-space:nowrap}
-.ofm_tagpill.free{color:var(--dsw-alias-state-success-primary);border-color:color-mix(in srgb,var(--dsw-alias-state-success-primary) 55%,transparent);background:color-mix(in srgb,var(--dsw-alias-state-success-primary) 8%,transparent)}
-.ofm_tagpill.dead{color:var(--dsw-alias-state-error-primary);border-color:color-mix(in srgb,var(--dsw-alias-state-error-primary) 55%,transparent);background:color-mix(in srgb,var(--dsw-alias-state-error-primary) 8%,transparent)}
-.ofm_chanfold{border-top:1px dashed color-mix(in srgb,var(--dsw-alias-border-l1) 85%,transparent);padding-top:10px;display:flex;flex-direction:column;gap:8px}
-.ofm_foldtoggle{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:var(--dsw-alias-label-secondary);background:transparent;border:0;cursor:pointer;font-family:inherit;padding:0;transition:color .15s ease}
-.ofm_foldtoggle svg{transition:transform .3s cubic-bezier(.32,.72,0,1)}
-.ofm_foldtoggle:hover svg{transform:translateY(1px)}
-.ofm_foldtoggle:hover{color:var(--dsw-alias-label-primary)}
-.ofm_foldtoggle svg{width:10px;height:10px;fill:currentColor;transition:transform .22s ease}
-.ofm_foldtoggle[data-open="true"] svg{transform:rotate(90deg)}
+.tks_chanwrap{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:14px}
+.tks_chan{position:relative;display:flex;flex-direction:column;gap:12px;padding:16px 17px 15px;border-radius:16px;border:1px solid var(--dsw-alias-border-l2);background:color-mix(in srgb,var(--dsw-alias-bg-layer-3) 78%,transparent);box-shadow:inset 0 1px 0 rgb(255 255 255 / 5%),0 1px 2px rgb(0 0 0 / 5%);overflow:hidden;transition:transform .22s cubic-bezier(.32,.72,0,1),box-shadow .24s ease,border-color .2s ease}
+.tks_chan::before{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:linear-gradient(90deg,var(--chan-accent,var(--dsw-alias-state-business-primary)),transparent 78%);opacity:.95}
+.tks_chan:hover{transform:translateY(-3px);box-shadow:inset 0 1px 0 rgb(255 255 255 / 8%),0 18px 40px rgb(0 0 0 / 15%);border-color:color-mix(in srgb,var(--chan-accent,var(--dsw-alias-state-business-primary)) 55%,transparent)}
+.tks_chan.off{opacity:.62}
+.tks_chanhead{display:flex;align-items:center;gap:11px}
+.tks_chanlogo{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;flex:none;font-weight:800;font-size:13px;color:#fff;letter-spacing:-.3px;background:linear-gradient(150deg,var(--chan-accent,var(--dsw-alias-state-business-primary)),color-mix(in srgb,var(--chan-accent,var(--dsw-alias-state-business-primary)) 45%,#101828));box-shadow:0 6px 16px color-mix(in srgb,var(--chan-accent,var(--dsw-alias-state-business-primary)) 34%,transparent),inset 0 1px 0 rgb(255 255 255 / 22%)}
+.tks_chan:hover .tks_chanlogo{transform:scale(1.06) rotate(-3deg);transition:transform .35s cubic-bezier(.34,1.56,.64,1)}
+.tks_chanlogo{transition:transform .35s cubic-bezier(.34,1.56,.64,1)}
+.tks_chanid{display:flex;flex-direction:column;gap:2px;min-width:0}
+.tks_chanid b{font-size:14px;font-weight:700;letter-spacing:-.2px}
+.tks_chanid span{font-size:11px;color:var(--dsw-alias-label-tertiary)}
+.tks_chanstate{margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-size:11px;color:var(--dsw-alias-label-secondary);padding:3px 10px;border-radius:999px;border:1px solid color-mix(in srgb,var(--dsw-alias-border-l1) 90%,transparent);background:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 70%,transparent);white-space:nowrap}
+.tks_chanmeta{display:flex;gap:14px;flex-wrap:wrap;font-size:11.5px;color:var(--dsw-alias-label-tertiary)}
+.tks_chanmeta b{color:var(--dsw-alias-label-secondary);font-weight:650;font-variant-numeric:tabular-nums}
+.tks_chanacts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.tks_acctlist{display:flex;flex-direction:column;gap:6px}
+.tks_acct{display:flex;align-items:center;flex-wrap:wrap;gap:9px;padding:7px 10px;border-radius:11px;border:1px solid color-mix(in srgb,var(--dsw-alias-border-l1) 82%,transparent);background:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 62%,transparent);font-size:12px;transition:border-color .16s ease,background .16s ease}
+.tks_acct:hover{border-color:var(--dsw-alias-border-l2);background:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 88%,transparent)}
+.tks_acct.pending{border-style:dashed}
+.tks_acctname{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:180px}
+.tks_acctmeta{font-size:10.5px;color:var(--dsw-alias-label-tertiary);white-space:nowrap}
+.tks_balanceerror{flex-basis:100%;overflow-wrap:anywhere;color:var(--dsw-alias-state-error-primary);font-size:11px}
+.tks_acctacts{margin-left:auto;display:flex;gap:5px;flex-wrap:wrap}
+.tks_modellist{display:flex;flex-direction:column;gap:4px;max-height:238px;overflow:auto;padding-right:2px}
+.tks_modelrow{display:flex;align-items:center;gap:8px;padding:5px 8px;border-radius:9px;background:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 55%,transparent);font-size:11.5px;transition:background .15s ease}
+.tks_modelrow:hover{background:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 85%,transparent)}
+.tks_modelrow.off{opacity:.5}
+.tks_modelrow .tks_id{flex:1;min-width:0}
+.tks_tagpill{font-size:10px;font-weight:560;padding:1px 8px;border-radius:999px;border:1px solid color-mix(in srgb,var(--dsw-alias-border-l1) 90%,transparent);color:var(--dsw-alias-label-tertiary);white-space:nowrap}
+.tks_tagpill.free{color:var(--dsw-alias-state-success-primary);border-color:color-mix(in srgb,var(--dsw-alias-state-success-primary) 55%,transparent);background:color-mix(in srgb,var(--dsw-alias-state-success-primary) 8%,transparent)}
+.tks_tagpill.dead{color:var(--dsw-alias-state-error-primary);border-color:color-mix(in srgb,var(--dsw-alias-state-error-primary) 55%,transparent);background:color-mix(in srgb,var(--dsw-alias-state-error-primary) 8%,transparent)}
+.tks_chanfold{border-top:1px dashed color-mix(in srgb,var(--dsw-alias-border-l1) 85%,transparent);padding-top:10px;display:flex;flex-direction:column;gap:8px}
+.tks_foldtoggle{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:var(--dsw-alias-label-secondary);background:transparent;border:0;cursor:pointer;font-family:inherit;padding:0;transition:color .15s ease}
+.tks_foldtoggle svg{transition:transform .3s cubic-bezier(.32,.72,0,1)}
+.tks_foldtoggle:hover svg{transform:translateY(1px)}
+.tks_foldtoggle:hover{color:var(--dsw-alias-label-primary)}
+.tks_foldtoggle svg{width:10px;height:10px;fill:currentColor;transition:transform .22s ease}
+.tks_foldtoggle[data-open="true"] svg{transform:rotate(90deg)}
 /* Compact account and provider directories. */
-.ofm_directoryhero{display:flex;flex-direction:column;gap:12px;padding:4px 0 16px;border-bottom:1px solid var(--dsw-alias-border-l2)}
-.ofm_directoryhero>.ofm_btn{align-self:flex-start}
-.ofm_directoryhero h2{font-size:20px;letter-spacing:0;background:none;-webkit-text-fill-color:currentColor}
-.ofm_directorytools{display:flex;align-items:end;flex-wrap:wrap;gap:10px}
-.ofm_directorytools label{display:flex;flex-direction:column;gap:5px;font-size:11px;color:var(--dsw-alias-label-secondary);min-width:0;flex:1 1 140px}
-.ofm_directorytools label:first-child{flex:3 1 220px}
-.ofm_directorytools .ofm_input{width:100%;min-width:0;box-sizing:border-box}
-.ofm_directory{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,310px),1fr));align-items:start;gap:10px}
-.ofm_directorycount{font-size:11px;color:var(--dsw-alias-label-tertiary);font-variant-numeric:tabular-nums}
-.ofm_chan.compact,.ofm_provider{min-width:0;padding:14px;border:1px solid var(--dsw-alias-border-l2);border-radius:8px;background:var(--dsw-alias-bg-layer-1);box-shadow:none;display:flex;flex-direction:column;gap:10px;overflow-wrap:anywhere}
-.ofm_chan.compact::before{display:none}
-.ofm_chan.compact:hover{transform:none;box-shadow:none}
-.ofm_chan.compact .ofm_chanhead{gap:8px;flex-wrap:wrap}
-.ofm_chan.compact .ofm_chanid{flex:1;min-width:100px}
-.ofm_chan.compact .ofm_chanlogo{width:32px;height:32px;border-radius:6px;letter-spacing:0;box-shadow:none;transform:none}
-.ofm_chan.compact .ofm_chanid b{letter-spacing:0}
-.ofm_chan.compact .ofm_chanmeta{gap:10px}
-.ofm_directoryactions{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
-.ofm_directorydetail{display:flex;flex-direction:column;gap:10px;padding-top:12px;border-top:1px solid var(--dsw-alias-border-l1);min-width:0}
-.ofm_directorydetail .ofm_duo{grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr))}
-.ofm_directorydetail .ofm_input{min-width:0;width:100%;box-sizing:border-box}
-.ofm_provider .ofm_cardhead{flex-wrap:wrap;gap:8px}
-.ofm_provider .ofm_cardname{font-size:14px;letter-spacing:0;white-space:normal;overflow-wrap:anywhere}
-.ofm_provider .ofm_starlink{color:var(--dsw-alias-state-business-primary);font-size:11px;text-decoration:none}
-.ofm_provider .ofm_starlink:hover{text-decoration:underline}
-.ofm_subform{display:flex;flex-direction:column;gap:14px;padding:16px 0;border-block:1px solid var(--dsw-alias-border-l1);min-width:0}
-.ofm_subform label{display:flex;flex-direction:column;gap:6px;min-width:0;font-size:12px}
-.ofm_subform .ofm_input{box-sizing:border-box;border-radius:6px;width:100%;max-width:100%}
-.ofm_subform textarea{resize:vertical;min-height:84px}
-.ofm_subform .ofm_duo{grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
-.ofm_subscriptions .ofm_row{flex-wrap:wrap;min-width:0}
-.ofm_subscriptions .ofm_btn{border-radius:6px;max-width:100%;white-space:normal;overflow-wrap:anywhere}
-.ofm_subaccount{display:flex;flex-direction:column;gap:12px;padding:16px 0;border-bottom:1px solid var(--dsw-alias-border-l1);min-width:0;overflow-wrap:anywhere}
-.ofm_subaccount h3{font-size:14px;font-weight:600;margin:0;letter-spacing:0}
-.ofm_submeta{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:12px;color:var(--dsw-alias-label-secondary)}
-.ofm_subwindows{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:14px}
-.ofm_subwindow{display:flex;flex-direction:column;gap:5px;min-width:0;font-size:12px}
-.ofm_subwindow strong{font-size:13px;font-variant-numeric:tabular-nums}
-.ofm_subwindow progress{appearance:none;width:100%;height:5px;border:0;border-radius:2px;background:var(--dsw-alias-border-l1);accent-color:var(--dsw-alias-state-business-primary)}
-.ofm_subwindow progress::-webkit-progress-bar{background:var(--dsw-alias-border-l1);border-radius:2px}
-.ofm_subwindow progress::-webkit-progress-value{background:var(--dsw-alias-state-business-primary);border-radius:2px}
-.ofm_submodels{display:flex;flex-wrap:wrap;gap:5px;margin:0;padding:0;list-style:none;font-size:11px;color:var(--dsw-alias-label-secondary)}
-.ofm_submodels li{max-width:100%;overflow-wrap:anywhere}
-.ofm_submodels li+li::before{content:"/";padding-right:5px;color:var(--dsw-alias-label-tertiary)}
-.ofm_subcandidates{padding:10px 0;display:flex;flex-direction:column;gap:10px;border-bottom:1px solid var(--dsw-alias-border-l1)}
+.tks_directoryhero{display:flex;flex-direction:column;gap:12px;padding:4px 0 16px;border-bottom:1px solid var(--dsw-alias-border-l2)}
+.tks_directoryhero>.tks_btn{align-self:flex-start}
+.tks_directoryhero h2{font-size:20px;letter-spacing:0;background:none;-webkit-text-fill-color:currentColor}
+.tks_directorytools{display:flex;align-items:end;flex-wrap:wrap;gap:10px}
+.tks_directorytools label{display:flex;flex-direction:column;gap:5px;font-size:11px;color:var(--dsw-alias-label-secondary);min-width:0;flex:1 1 140px}
+.tks_directorytools label:first-child{flex:3 1 220px}
+.tks_directorytools .tks_input{width:100%;min-width:0;box-sizing:border-box}
+.tks_directory{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,310px),1fr));align-items:start;gap:10px}
+.tks_directorycount{font-size:11px;color:var(--dsw-alias-label-tertiary);font-variant-numeric:tabular-nums}
+.tks_chan.compact,.tks_provider{min-width:0;padding:14px;border:1px solid var(--dsw-alias-border-l2);border-radius:8px;background:var(--dsw-alias-bg-layer-1);box-shadow:none;display:flex;flex-direction:column;gap:10px;overflow-wrap:anywhere}
+.tks_chan.compact::before{display:none}
+.tks_chan.compact:hover{transform:none;box-shadow:none}
+.tks_chan.compact .tks_chanhead{gap:8px;flex-wrap:wrap}
+.tks_chan.compact .tks_chanid{flex:1;min-width:100px}
+.tks_chan.compact .tks_chanlogo{width:32px;height:32px;border-radius:6px;letter-spacing:0;box-shadow:none;transform:none}
+.tks_chan.compact .tks_chanid b{letter-spacing:0}
+.tks_chan.compact .tks_chanmeta{gap:10px}
+.tks_directoryactions{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.tks_directorydetail{display:flex;flex-direction:column;gap:10px;padding-top:12px;border-top:1px solid var(--dsw-alias-border-l1);min-width:0}
+.tks_directorydetail .tks_duo{grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr))}
+.tks_directorydetail .tks_input{min-width:0;width:100%;box-sizing:border-box}
+.tks_provider .tks_cardhead{flex-wrap:wrap;gap:8px}
+.tks_provider .tks_cardname{font-size:14px;letter-spacing:0;white-space:normal;overflow-wrap:anywhere}
+.tks_provider .tks_starlink{color:var(--dsw-alias-state-business-primary);font-size:11px;text-decoration:none}
+.tks_provider .tks_starlink:hover{text-decoration:underline}
+.tks_subform{display:flex;flex-direction:column;gap:14px;padding:16px 0;border-block:1px solid var(--dsw-alias-border-l1);min-width:0}
+.tks_subform label{display:flex;flex-direction:column;gap:6px;min-width:0;font-size:12px}
+.tks_subform .tks_input{box-sizing:border-box;border-radius:6px;width:100%;max-width:100%}
+.tks_subform textarea{resize:vertical;min-height:84px}
+.tks_subform .tks_duo{grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
+.tks_subscriptions .tks_row{flex-wrap:wrap;min-width:0}
+.tks_subscriptions .tks_btn{border-radius:6px;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.tks_subaccount{display:flex;flex-direction:column;gap:12px;padding:16px 0;border-bottom:1px solid var(--dsw-alias-border-l1);min-width:0;overflow-wrap:anywhere}
+.tks_subaccount h3{font-size:14px;font-weight:600;margin:0;letter-spacing:0}
+.tks_submeta{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:12px;color:var(--dsw-alias-label-secondary)}
+.tks_subwindows{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:14px}
+.tks_subwindow{display:flex;flex-direction:column;gap:5px;min-width:0;font-size:12px}
+.tks_subwindow strong{font-size:13px;font-variant-numeric:tabular-nums}
+.tks_subwindow progress{appearance:none;width:100%;height:5px;border:0;border-radius:2px;background:var(--dsw-alias-border-l1);accent-color:var(--dsw-alias-state-business-primary)}
+.tks_subwindow progress::-webkit-progress-bar{background:var(--dsw-alias-border-l1);border-radius:2px}
+.tks_subwindow progress::-webkit-progress-value{background:var(--dsw-alias-state-business-primary);border-radius:2px}
+.tks_submodels{display:flex;flex-wrap:wrap;gap:5px;margin:0;padding:0;list-style:none;font-size:11px;color:var(--dsw-alias-label-secondary)}
+.tks_submodels li{max-width:100%;overflow-wrap:anywhere}
+.tks_submodels li+li::before{content:"/";padding-right:5px;color:var(--dsw-alias-label-tertiary)}
+.tks_subcandidates{padding:10px 0;display:flex;flex-direction:column;gap:10px;border-bottom:1px solid var(--dsw-alias-border-l1)}
 /* ══ 骨架屏 ════════════════════════════════════════════════════════════ */
-.ofm_skel{position:relative;overflow:hidden;border-radius:12px;background:color-mix(in srgb,var(--dsw-alias-bg-layer-2) 60%,transparent);border:1px solid color-mix(in srgb,var(--dsw-alias-border-l1) 60%,transparent);min-height:96px;animation:ofmpulse 1.8s ease-in-out infinite}
-.ofm_skel::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(100deg,transparent 30%,color-mix(in srgb,var(--dsw-alias-bg-layer-1) 55%,transparent) 50%,transparent 70%);transform:translateX(-100%);animation:ofm-skel-shine 1.8s ease-in-out infinite}
-@keyframes ofm-skel-shine{0%{transform:translateX(-100%)}60%,100%{transform:translateX(100%)}}
-.ofm_skel::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent,rgb(255 255 255 / 8%) 42%,transparent 74%);animation:ofmshine 1.5s ease-in-out infinite}
-@keyframes ofmshine{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
-@keyframes ofmpulse{0%,100%{opacity:1}50%{opacity:.55}}
+.tks_skel{position:relative;overflow:hidden;border-radius:12px;background:color-mix(in srgb,var(--dsw-alias-bg-layer-2) 60%,transparent);border:1px solid color-mix(in srgb,var(--dsw-alias-border-l1) 60%,transparent);min-height:96px;animation:tkspulse 1.8s ease-in-out infinite}
+.tks_skel::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(100deg,transparent 30%,color-mix(in srgb,var(--dsw-alias-bg-layer-1) 55%,transparent) 50%,transparent 70%);transform:translateX(-100%);animation:tks-skel-shine 1.8s ease-in-out infinite}
+@keyframes tks-skel-shine{0%{transform:translateX(-100%)}60%,100%{transform:translateX(100%)}}
+.tks_skel::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent,rgb(255 255 255 / 8%) 42%,transparent 74%);animation:tksshine 1.5s ease-in-out infinite}
+@keyframes tksshine{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+@keyframes tkspulse{0%,100%{opacity:1}50%{opacity:.55}}
 /* ══ 登录引导 ══════════════════════════════════════════════════════════ */
-.ofm_loginbody{display:flex;flex-direction:column;gap:14px}
-.ofm_loginstep{display:flex;gap:11px;align-items:flex-start;font-size:12.5px;line-height:1.6;color:var(--dsw-alias-label-secondary)}
-.ofm_loginstep b{flex:none;width:21px;height:21px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:650;background:color-mix(in srgb,var(--dsw-alias-state-business-primary) 14%,transparent);border:1px solid color-mix(in srgb,var(--dsw-alias-state-business-primary) 35%,transparent);color:var(--dsw-alias-state-business-primary)}
-.ofm_scanline{animation:ofmscan 2.2s ease-in-out infinite}
-@keyframes ofmscan{0%,100%{opacity:.35}50%{opacity:.85}}
+.tks_loginbody{display:flex;flex-direction:column;gap:14px}
+.tks_loginstep{display:flex;gap:11px;align-items:flex-start;font-size:12.5px;line-height:1.6;color:var(--dsw-alias-label-secondary)}
+.tks_loginstep b{flex:none;width:21px;height:21px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:650;background:color-mix(in srgb,var(--dsw-alias-state-business-primary) 14%,transparent);border:1px solid color-mix(in srgb,var(--dsw-alias-state-business-primary) 35%,transparent);color:var(--dsw-alias-state-business-primary)}
+.tks_scanline{animation:tksscan 2.2s ease-in-out infinite}
+@keyframes tksscan{0%,100%{opacity:.35}50%{opacity:.85}}
 /* ══ 数据看板 KPI ══════════════════════════════════════════════════════ */
-.ofm_kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
-.ofm_kpi{display:flex;flex-direction:column;gap:6px;padding:15px 17px;border-radius:16px;border:1px solid var(--dsw-alias-border-l2);background:color-mix(in srgb,var(--dsw-alias-bg-layer-3) 78%,transparent);box-shadow:inset 0 1px 0 rgb(255 255 255 / 5%),0 1px 2px rgb(0 0 0 / 5%);transition:transform .22s cubic-bezier(.32,.72,0,1),box-shadow .24s ease,border-color .2s ease}
-.ofm_kpi:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--dsw-alias-state-business-primary) 45%,var(--dsw-alias-border-l2));box-shadow:inset 0 1px 0 rgb(255 255 255 / 8%),0 16px 36px rgb(0 0 0 / 13%)}
-.ofm_kpilabel{font-size:11px;font-weight:560;letter-spacing:.4px;text-transform:uppercase;color:var(--dsw-alias-label-tertiary)}
-.ofm_kpivalue{font-size:25px;font-weight:760;letter-spacing:-.7px;line-height:1.15;font-variant-numeric:tabular-nums;background:linear-gradient(120deg,var(--dsw-alias-label-primary),color-mix(in srgb,var(--dsw-alias-state-business-primary) 55%,var(--dsw-alias-label-primary)));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
-.ofm_kpi:hover .ofm_kpivalue{transform:translateY(-1px);transition:transform .3s cubic-bezier(.34,1.56,.64,1)}
-.ofm_kpivalue{transition:transform .3s cubic-bezier(.34,1.56,.64,1);display:inline-block}
-.ofm_kpisub{font-size:11px;color:var(--dsw-alias-label-tertiary);font-variant-numeric:tabular-nums}
-.ofm_kpi.warn .ofm_kpivalue{-webkit-text-fill-color:var(--dsw-alias-state-warning-primary,#f0a441);background:none}
-.ofm_logfailed td{background:color-mix(in srgb,var(--dsw-alias-state-error-primary) 5%,transparent)}
+.tks_kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.tks_kpi{display:flex;flex-direction:column;gap:6px;padding:15px 17px;border-radius:16px;border:1px solid var(--dsw-alias-border-l2);background:color-mix(in srgb,var(--dsw-alias-bg-layer-3) 78%,transparent);box-shadow:inset 0 1px 0 rgb(255 255 255 / 5%),0 1px 2px rgb(0 0 0 / 5%);transition:transform .22s cubic-bezier(.32,.72,0,1),box-shadow .24s ease,border-color .2s ease}
+.tks_kpi:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--dsw-alias-state-business-primary) 45%,var(--dsw-alias-border-l2));box-shadow:inset 0 1px 0 rgb(255 255 255 / 8%),0 16px 36px rgb(0 0 0 / 13%)}
+.tks_kpilabel{font-size:11px;font-weight:560;letter-spacing:.4px;text-transform:uppercase;color:var(--dsw-alias-label-tertiary)}
+.tks_kpivalue{font-size:25px;font-weight:760;letter-spacing:-.7px;line-height:1.15;font-variant-numeric:tabular-nums;background:linear-gradient(120deg,var(--dsw-alias-label-primary),color-mix(in srgb,var(--dsw-alias-state-business-primary) 55%,var(--dsw-alias-label-primary)));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.tks_kpi:hover .tks_kpivalue{transform:translateY(-1px);transition:transform .3s cubic-bezier(.34,1.56,.64,1)}
+.tks_kpivalue{transition:transform .3s cubic-bezier(.34,1.56,.64,1);display:inline-block}
+.tks_kpisub{font-size:11px;color:var(--dsw-alias-label-tertiary);font-variant-numeric:tabular-nums}
+.tks_kpi.warn .tks_kpivalue{-webkit-text-fill-color:var(--dsw-alias-state-warning-primary,#f0a441);background:none}
+.tks_logfailed td{background:color-mix(in srgb,var(--dsw-alias-state-error-primary) 5%,transparent)}
 /* ══ 真实图标与积分展示 ════════════════════════════════════════════════ */
-.ofm_navmark img,.ofm_chanlogo img{width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block}
-.ofm_chanlogo{padding:0;overflow:hidden}
-.ofm_credittotal b{color:var(--dsw-alias-state-success-primary);font-variant-numeric:tabular-nums}
-.ofm_creditbadge{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;font-weight:600;padding:2px 9px;border-radius:999px;border:1px solid color-mix(in srgb,var(--dsw-alias-state-warning-primary,#f0a441) 50%,transparent);background:color-mix(in srgb,var(--dsw-alias-state-warning-primary,#f0a441) 9%,transparent);color:var(--dsw-alias-state-warning-primary,#f0a441);white-space:nowrap}
-.ofm_creditbadge.strong{max-width:100%;white-space:normal;overflow-wrap:anywhere;color:var(--dsw-alias-state-success-primary);border-color:color-mix(in srgb,var(--dsw-alias-state-success-primary) 50%,transparent);background:color-mix(in srgb,var(--dsw-alias-state-success-primary) 9%,transparent)}
+.tks_navmark img,.tks_chanlogo img{width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block}
+.tks_chanlogo{padding:0;overflow:hidden}
+.tks_credittotal b{color:var(--dsw-alias-state-success-primary);font-variant-numeric:tabular-nums}
+.tks_creditbadge{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;font-weight:600;padding:2px 9px;border-radius:999px;border:1px solid color-mix(in srgb,var(--dsw-alias-state-warning-primary,#f0a441) 50%,transparent);background:color-mix(in srgb,var(--dsw-alias-state-warning-primary,#f0a441) 9%,transparent);color:var(--dsw-alias-state-warning-primary,#f0a441);white-space:nowrap}
+.tks_creditbadge.strong{max-width:100%;white-space:normal;overflow-wrap:anywhere;color:var(--dsw-alias-state-success-primary);border-color:color-mix(in srgb,var(--dsw-alias-state-success-primary) 50%,transparent);background:color-mix(in srgb,var(--dsw-alias-state-success-primary) 9%,transparent)}
 /* ══ 账号池状态 ════════════════════════════════════════════════════════ */
-.ofm_pooltop{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-.ofm_poolbadge{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:999px;border:1px solid var(--dsw-alias-border-l1);background:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 72%,transparent);box-shadow:inset 0 1px 0 rgb(255 255 255 / 4%);font-size:12.5px;font-weight:650;white-space:nowrap}
-.ofm_pooldot{width:8px;height:8px;border-radius:50%;flex:none;background:var(--dsw-alias-label-tertiary)}
-.ofm_poolbadge.ok{color:var(--dsw-alias-state-success-primary);border-color:color-mix(in srgb,var(--dsw-alias-state-success-primary) 40%,transparent)}
-.ofm_poolbadge.ok .ofm_pooldot{background:var(--dsw-alias-state-success-primary);box-shadow:0 0 0 3px color-mix(in srgb,var(--dsw-alias-state-success-primary) 18%,transparent)}
-.ofm_poolbadge.busy{color:var(--dsw-alias-state-warning-primary,#f0a441);border-color:color-mix(in srgb,var(--dsw-alias-state-warning-primary,#f0a441) 40%,transparent)}
-.ofm_poolbadge.busy .ofm_pooldot{background:var(--dsw-alias-state-warning-primary,#f0a441);animation:ofmpulse 1.4s ease-in-out infinite}
-.ofm_poolbadge.over{color:var(--dsw-alias-state-error-primary);border-color:color-mix(in srgb,var(--dsw-alias-state-error-primary) 40%,transparent)}
-.ofm_poolbadge.over .ofm_pooldot{background:var(--dsw-alias-state-error-primary);animation:ofmpulse .8s ease-in-out infinite}
-.ofm_poolstats{display:flex;gap:22px;flex-wrap:wrap}
-.ofm_poolstats .ofm_stat b{font-size:19px}
-.ofm_poolstats .ofm_stat.hot b{color:var(--dsw-alias-state-error-primary)}
-.ofm_poolmeta{display:flex;gap:8px 18px;align-items:baseline;flex-wrap:wrap;justify-content:space-between}
-@media (max-width:760px){.ofm_tank.xl{width:100%;max-width:340px}.ofm_tab{flex:1 1 auto;text-align:center}}
+.tks_pooltop{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.tks_poolbadge{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:999px;border:1px solid var(--dsw-alias-border-l1);background:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 72%,transparent);box-shadow:inset 0 1px 0 rgb(255 255 255 / 4%);font-size:12.5px;font-weight:650;white-space:nowrap}
+.tks_pooldot{width:8px;height:8px;border-radius:50%;flex:none;background:var(--dsw-alias-label-tertiary)}
+.tks_poolbadge.ok{color:var(--dsw-alias-state-success-primary);border-color:color-mix(in srgb,var(--dsw-alias-state-success-primary) 40%,transparent)}
+.tks_poolbadge.ok .tks_pooldot{background:var(--dsw-alias-state-success-primary);box-shadow:0 0 0 3px color-mix(in srgb,var(--dsw-alias-state-success-primary) 18%,transparent)}
+.tks_poolbadge.busy{color:var(--dsw-alias-state-warning-primary,#f0a441);border-color:color-mix(in srgb,var(--dsw-alias-state-warning-primary,#f0a441) 40%,transparent)}
+.tks_poolbadge.busy .tks_pooldot{background:var(--dsw-alias-state-warning-primary,#f0a441);animation:tkspulse 1.4s ease-in-out infinite}
+.tks_poolbadge.over{color:var(--dsw-alias-state-error-primary);border-color:color-mix(in srgb,var(--dsw-alias-state-error-primary) 40%,transparent)}
+.tks_poolbadge.over .tks_pooldot{background:var(--dsw-alias-state-error-primary);animation:tkspulse .8s ease-in-out infinite}
+.tks_poolstats{display:flex;gap:22px;flex-wrap:wrap}
+.tks_poolstats .tks_stat b{font-size:19px}
+.tks_poolstats .tks_stat.hot b{color:var(--dsw-alias-state-error-primary)}
+.tks_poolmeta{display:flex;gap:8px 18px;align-items:baseline;flex-wrap:wrap;justify-content:space-between}
+@media (max-width:760px){.tks_tank.xl{width:100%;max-width:340px}.tks_tab{flex:1 1 auto;text-align:center}}
 /* ══ 动效降级：用户系统开启"减少动态效果"时全部收敛 ═══════════════════ */
 /* —— 交互锚点增强：激活态 / 状态色 / 加载态（additive，不改既有规则） —— */
 /* tab：激活项在滑块底衬之上再补一道品牌下划线，选中更明确 */
-.ofm_tab[aria-selected="true"]{color:var(--dsw-alias-label-primary)}
-.ofm_tab[aria-selected="true"]::after{content:"";position:absolute;left:12px;right:12px;bottom:3px;height:2px;border-radius:2px;background:var(--dsw-alias-state-business-primary);opacity:.85;transition:opacity .18s cubic-bezier(.32,.72,0,1)}
+.tks_tab[aria-selected="true"]{color:var(--dsw-alias-label-primary)}
+.tks_tab[aria-selected="true"]::after{content:"";position:absolute;left:12px;right:12px;bottom:3px;height:2px;border-radius:2px;background:var(--dsw-alias-state-business-primary);opacity:.85;transition:opacity .18s cubic-bezier(.32,.72,0,1)}
 /* 渠道卡：随接入状态着色顶部 hairline 与外发光（已接入=品牌色、关闭=灰、待接入=琥珀弱化） */
-.ofm_chan[data-state="on"]::before{background:linear-gradient(90deg,var(--chan-accent,var(--dsw-alias-state-business-primary)),color-mix(in srgb,var(--chan-accent,var(--dsw-alias-state-business-primary)) 30%,transparent));opacity:1}
-.ofm_chan[data-state="on"]{border-color:color-mix(in srgb,var(--chan-accent,var(--dsw-alias-state-business-primary)) 34%,var(--dsw-alias-border-l2))}
-.ofm_chan[data-state="idle"]::before{background:linear-gradient(90deg,var(--dsw-alias-state-warning-primary,#f0a441),transparent);opacity:.6}
-.ofm_chan[data-state="off"]::before{background:linear-gradient(90deg,var(--dsw-alias-label-tertiary),transparent);opacity:.5}
+.tks_chan[data-state="on"]::before{background:linear-gradient(90deg,var(--chan-accent,var(--dsw-alias-state-business-primary)),color-mix(in srgb,var(--chan-accent,var(--dsw-alias-state-business-primary)) 30%,transparent));opacity:1}
+.tks_chan[data-state="on"]{border-color:color-mix(in srgb,var(--chan-accent,var(--dsw-alias-state-business-primary)) 34%,var(--dsw-alias-border-l2))}
+.tks_chan[data-state="idle"]::before{background:linear-gradient(90deg,var(--dsw-alias-state-warning-primary,#f0a441),transparent);opacity:.6}
+.tks_chan[data-state="off"]::before{background:linear-gradient(90deg,var(--dsw-alias-label-tertiary),transparent);opacity:.5}
 /* 按钮：异步进行中显示内联 spinner（aria-busy 锚点，文字仍保留占位避免布局跳动） */
-.ofm_btn[aria-busy="true"]{position:relative;color:transparent !important;pointer-events:none}
-.ofm_btn[aria-busy="true"]::after{content:"";position:absolute;left:50%;top:50%;width:13px;height:13px;margin:-6.5px 0 0 -6.5px;border-radius:50%;border:2px solid color-mix(in srgb,currentColor 30%,var(--dsw-alias-label-secondary));border-top-color:var(--dsw-alias-label-primary);animation:ofm-btn-spin .7s linear infinite}
-@keyframes ofm-btn-spin{to{transform:rotate(360deg)}}
-@media (prefers-reduced-motion:reduce){.ofm_root *,.ofm_root *::before,.ofm_root *::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}}
+.tks_btn[aria-busy="true"]{position:relative;color:transparent !important;pointer-events:none}
+.tks_btn[aria-busy="true"]::after{content:"";position:absolute;left:50%;top:50%;width:13px;height:13px;margin:-6.5px 0 0 -6.5px;border-radius:50%;border:2px solid color-mix(in srgb,currentColor 30%,var(--dsw-alias-label-secondary));border-top-color:var(--dsw-alias-label-primary);animation:tks-btn-spin .7s linear infinite}
+@keyframes tks-btn-spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.tks_root *,.tks_root *::before,.tks_root *::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}}
 /* ═══ 精密仪器精修层（世界观：原厂仪器手感）：颜色听宿主，质感在阻尼。曲线 --ease-instrument 冲得快落得稳，--ease-settle 极轻过冲。退场比进场快。 ═══ */
-.ofm_glass{transition:border-color .22s var(--ease-instrument),box-shadow .26s var(--ease-instrument),transform .22s var(--ease-instrument),background .22s var(--ease-instrument)}
-.ofm_glass:hover{border-color:color-mix(in srgb,var(--dsw-alias-border-l2) 92%,var(--dsw-alias-state-business-primary));box-shadow:0 1px 2px rgb(0 0 0 / 5%),0 10px 28px -14px color-mix(in srgb,var(--dsw-alias-state-business-primary) 18%,transparent)}
-.ofm_kpi{transition:border-color .22s var(--ease-instrument),transform .22s var(--ease-instrument),box-shadow .26s var(--ease-instrument)}
-.ofm_kpi:hover{transform:translateY(-1px)}
-.ofm_kpivalue{transition:transform .3s var(--ease-settle),color .2s var(--ease-instrument);display:inline-block}
-.ofm_kpi:hover .ofm_kpivalue{transform:translateY(-1px) scale(1.015);color:var(--dsw-alias-label-primary)}
-.ofm_table tbody tr{transition:background .14s var(--ease-instrument)}
-.ofm_seg button,.ofm_chip{transition:background .2s var(--ease-instrument),color .2s var(--ease-instrument),border-color .2s var(--ease-instrument),box-shadow .22s var(--ease-settle)}
-.ofm_prog i{transition:width .5s var(--ease-instrument)}
-.ofm_minibtn{transition:transform .14s var(--ease-instrument),border-color .18s var(--ease-instrument),color .18s var(--ease-instrument),background .18s var(--ease-instrument)}
-.ofm_minibtn:active:not(:disabled){transform:scale(.98);transition-duration:.09s}
-.ofm_root input,.ofm_root select,.ofm_root textarea{transition:border-color .18s var(--ease-instrument),box-shadow .2s var(--ease-instrument),background .18s var(--ease-instrument)}
-@media (prefers-reduced-motion:reduce){.ofm_glass,.ofm_kpi,.ofm_kpivalue,.ofm_minibtn,.ofm_prog i{transition:none!important}.ofm_kpi:hover,.ofm_kpi:hover .ofm_kpivalue{transform:none}}
+.tks_glass{transition:border-color .22s var(--ease-instrument),box-shadow .26s var(--ease-instrument),transform .22s var(--ease-instrument),background .22s var(--ease-instrument)}
+.tks_glass:hover{border-color:color-mix(in srgb,var(--dsw-alias-border-l2) 92%,var(--dsw-alias-state-business-primary));box-shadow:0 1px 2px rgb(0 0 0 / 5%),0 10px 28px -14px color-mix(in srgb,var(--dsw-alias-state-business-primary) 18%,transparent)}
+.tks_kpi{transition:border-color .22s var(--ease-instrument),transform .22s var(--ease-instrument),box-shadow .26s var(--ease-instrument)}
+.tks_kpi:hover{transform:translateY(-1px)}
+.tks_kpivalue{transition:transform .3s var(--ease-settle),color .2s var(--ease-instrument);display:inline-block}
+.tks_kpi:hover .tks_kpivalue{transform:translateY(-1px) scale(1.015);color:var(--dsw-alias-label-primary)}
+.tks_table tbody tr{transition:background .14s var(--ease-instrument)}
+.tks_seg button,.tks_chip{transition:background .2s var(--ease-instrument),color .2s var(--ease-instrument),border-color .2s var(--ease-instrument),box-shadow .22s var(--ease-settle)}
+.tks_prog i{transition:width .5s var(--ease-instrument)}
+.tks_minibtn{transition:transform .14s var(--ease-instrument),border-color .18s var(--ease-instrument),color .18s var(--ease-instrument),background .18s var(--ease-instrument)}
+.tks_minibtn:active:not(:disabled){transform:scale(.98);transition-duration:.09s}
+.tks_root input,.tks_root select,.tks_root textarea{transition:border-color .18s var(--ease-instrument),box-shadow .2s var(--ease-instrument),background .18s var(--ease-instrument)}
+@media (prefers-reduced-motion:reduce){.tks_glass,.tks_kpi,.tks_kpivalue,.tks_minibtn,.tks_prog i{transition:none!important}.tks_kpi:hover,.tks_kpi:hover .tks_kpivalue{transform:none}}
 
 /* ==== V5 INSTRUMENT START ==== */
 /* 精密仪器·样板间覆盖层：1px细边+内高光，无外投影；颜色全部听宿主 var(--dsw-alias-*)。
    夜(暗)高光更刃、纹理更显；昼(亮)高光收敛、纹理近乎哑。reduced-motion 去位移留状态。 */
 
-/* ── ① 面板卡片 .ofm_panel / .ofm_card ─────────────────────────── */
+/* ── ① 面板卡片 .tks_panel / .tks_card ─────────────────────────── */
 /* 双基底：拉丝细纹(repeating-linear-gradient)垫底，实体色覆盖在上，从边缘隐约透出拉丝感 */
-.ofm_root .ofm_panel{
+.tks_root .tks_panel{
   background:
     repeating-linear-gradient(115deg, rgb(255 255 255 / 4.5%) 0 1px, transparent 1px 2.5px) padding-box,
     color-mix(in srgb, var(--dsw-alias-bg-layer-2) 86%, transparent) !important;
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 7%), inset 0 -14px 28px -18px rgb(0 0 0 / 16%) !important;
   transition: border-color .22s var(--ease-instrument), box-shadow .26s var(--ease-instrument), transform .22s var(--ease-instrument) !important;
 }
-.ofm_root .ofm_card{
+.tks_root .tks_card{
   background:
     repeating-linear-gradient(115deg, rgb(255 255 255 / 4.5%) 0 1px, transparent 1px 2.5px) padding-box,
     color-mix(in srgb, var(--dsw-alias-bg-layer-3) 84%, transparent) !important;
@@ -2073,21 +2073,21 @@ const sharedFactory = require => {
   transition: transform .22s var(--ease-instrument), box-shadow .26s var(--ease-instrument), border-color .2s var(--ease-instrument) !important;
 }
 /* hover：kinetic tension —— 位移压浅(-1px)，去掉外投影，靠边色提亮+高光增强传递"浮起" */
-.ofm_root .ofm_card:hover{
+.tks_root .tks_card:hover{
   transform: translateY(-1px) !important;
   border-color: color-mix(in srgb, var(--dsw-alias-state-business-primary) 58%, var(--dsw-alias-border-l2)) !important;
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 11%), inset 0 -12px 24px -16px rgb(0 0 0 / 10%) !important;
 }
 
-/* ── ② 按钮 .ofm_btn ─────────────────────────── */
+/* ── ② 按钮 .tks_btn ─────────────────────────── */
 /* kinetic tension：外壳 active 陷落(scale .985)，内部 ::after 扫光条反向滑过形成"外陷内顶" */
-.ofm_root .ofm_btn{
+.tks_root .tks_btn{
   position: relative !important;
   overflow: hidden !important;
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 7%) !important;
   transition: transform .16s var(--ease-settle), border-color .2s var(--ease-instrument), background .2s var(--ease-instrument), box-shadow .2s var(--ease-instrument), opacity .16s var(--ease-instrument) !important;
 }
-.ofm_root .ofm_btn::after{
+.tks_root .tks_btn::after{
   content: "" !important;
   position: absolute !important;
   top: 0 !important; bottom: 0 !important;
@@ -2098,36 +2098,36 @@ const sharedFactory = require => {
   pointer-events: none !important;
 }
 /* hover：扫光滑过（exit slower than press）；去掉原外投影，仅留顶部高光 */
-.ofm_root .ofm_btn:hover:not(:disabled){
+.tks_root .tks_btn:hover:not(:disabled){
   transform: translateY(-1px) !important;
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 10%) !important;
 }
-.ofm_root .ofm_btn:hover:not(:disabled)::after{
+.tks_root .tks_btn:hover:not(:disabled)::after{
   left: 118% !important;
 }
 /* active：快速陷落(.09s) + 内阴影加深=物理按压；松开靠 --ease-settle 回弹 */
-.ofm_root .ofm_btn:active:not(:disabled){
+.tks_root .tks_btn:active:not(:disabled){
   transform: scale(.985) !important;
   transition-duration: .09s !important;
   box-shadow: inset 0 2px 5px rgb(0 0 0 / 14%), inset 0 1px 0 rgb(255 255 255 / 3%) !important;
 }
 /* primary 按钮保留主色渐变，仅把外投影换成更克制的内高光+轻凹槽 */
-.ofm_root .ofm_btn.primary{
+.tks_root .tks_btn.primary{
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 22%), inset 0 -10px 18px -12px rgb(0 0 0 / 24%) !important;
 }
-.ofm_root .ofm_btn.primary:hover:not(:disabled){
+.tks_root .tks_btn.primary:hover:not(:disabled){
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 26%), inset 0 -10px 18px -12px rgb(0 0 0 / 18%) !important;
 }
 
-/* ── ③ 表格行 hover .ofm_table tbody tr ─────────────────────────── */
+/* ── ③ 表格行 hover .tks_table tbody tr ─────────────────────────── */
 /* 行首 2px 主色竖条用 transform:scaleY 展开(不触发布局)；exit(.12s) 比 entrance(.16s) 快 */
-.ofm_root .ofm_table tbody tr{
+.tks_root .tks_table tbody tr{
   transition: background .16s var(--ease-instrument) !important;
 }
-.ofm_root .ofm_table tbody tr td:first-child{
+.tks_root .tks_table tbody tr td:first-child{
   position: relative !important;
 }
-.ofm_root .ofm_table tbody tr td:first-child::before{
+.tks_root .tks_table tbody tr td:first-child::before{
   content: "" !important;
   position: absolute !important;
   left: 0 !important; top: 6px !important; bottom: 6px !important;
@@ -2139,12 +2139,12 @@ const sharedFactory = require => {
   transition: transform .16s var(--ease-instrument), opacity .12s var(--ease-instrument) !important;
   pointer-events: none !important;
 }
-.ofm_root .ofm_table tbody tr:hover td:first-child::before{
+.tks_root .tks_table tbody tr:hover td:first-child::before{
   transform: scaleY(1) !important;
   opacity: 1 !important;
 }
 /* 数字列表针走格感：tabular-nums + pl5-tick 机械顿挫(steps) */
-.ofm_root .ofm_table td{
+.tks_root .tks_table td{
   font-variant-numeric: tabular-nums !important;
 }
 /* 表针走格：离散百分比快照模拟 steps 顿挫——同值连帧=停格，瞬间跳格=机械感；@keyframes 里用不了 steps() 函数，用帧堆出来 */
@@ -2157,30 +2157,30 @@ const sharedFactory = require => {
 
 /* ── 昼(not-dark)收敛：高光更哑、拉丝更隐、回弹更小 ─────────────── */
 @media not (prefers-color-scheme: dark){
-  .ofm_root .ofm_panel,
-  .ofm_root .ofm_card{
+  .tks_root .tks_panel,
+  .tks_root .tks_card{
     background:
       repeating-linear-gradient(115deg, rgb(255 255 255 / 4%) 0 1px, transparent 1px 2.5px) padding-box,
       color-mix(in srgb, var(--dsw-alias-bg-layer-2) 90%, transparent) !important;
   }
-  .ofm_root .ofm_card{
+  .tks_root .tks_card{
     background:
       repeating-linear-gradient(115deg, rgb(255 255 255 / 4%) 0 1px, transparent 1px 2.5px) padding-box,
       color-mix(in srgb, var(--dsw-alias-bg-layer-3) 88%, transparent) !important;
   }
-  .ofm_root .ofm_panel{
+  .tks_root .tks_panel{
     box-shadow: inset 0 1px 0 rgb(255 255 255 / 45%), inset 0 -14px 28px -18px rgb(0 0 0 / 7%) !important;
   }
-  .ofm_root .ofm_card{
+  .tks_root .tks_card{
     box-shadow: inset 0 1px 0 rgb(255 255 255 / 50%), inset 0 -12px 24px -16px rgb(0 0 0 / 6%) !important;
   }
-  .ofm_root .ofm_card:hover{
+  .tks_root .tks_card:hover{
     box-shadow: inset 0 1px 0 rgb(255 255 255 / 60%), inset 0 -12px 24px -16px rgb(0 0 0 / 5%) !important;
   }
-  .ofm_root .ofm_btn{
+  .tks_root .tks_btn{
     box-shadow: inset 0 1px 0 rgb(255 255 255 / 50%) !important;
   }
-  .ofm_root .ofm_btn:hover:not(:disabled){
+  .tks_root .tks_btn:hover:not(:disabled){
     box-shadow: inset 0 1px 0 rgb(255 255 255 / 62%) !important;
   }
 }
@@ -2188,98 +2188,98 @@ const sharedFactory = require => {
 /* ── reduced-motion 降级：去位移/回弹/扫光/顿挫，保留颜色与不透明度反馈 ── */
 @media (prefers-reduced-motion: reduce){
   /* 统一过渡降级：所有交互件只留颜色/不透明度反馈，去位移 */
-  .ofm_root .ofm_card,
-  .ofm_root .ofm_panel,
-  .ofm_root .ofm_btn,
-  .ofm_root .ofm_table tbody tr,
-  .ofm_root .ofm_table tbody tr td:first-child::before,
-  .ofm_root .ofm_switch i,
-  .ofm_root .ofm_switch i::after,
-  .ofm_root .ofm_seg button,
-  .ofm_root .ofm_stat,
-  .ofm_root .ofm_kvc,
-  .ofm_root .ofm_input,
-  .ofm_root .ofm_starbtn,
-  .ofm_root .ofm_chanlogo{
+  .tks_root .tks_card,
+  .tks_root .tks_panel,
+  .tks_root .tks_btn,
+  .tks_root .tks_table tbody tr,
+  .tks_root .tks_table tbody tr td:first-child::before,
+  .tks_root .tks_switch i,
+  .tks_root .tks_switch i::after,
+  .tks_root .tks_seg button,
+  .tks_root .tks_stat,
+  .tks_root .tks_kvc,
+  .tks_root .tks_input,
+  .tks_root .tks_starbtn,
+  .tks_root .tks_chanlogo{
     transition: border-color .12s ease, background .12s ease, box-shadow .12s ease, opacity .12s ease, color .12s ease !important;
   }
   /* 去位移/回弹/陷落 */
-  .ofm_root .ofm_card:hover,
-  .ofm_root .ofm_btn:hover:not(:disabled),
-  .ofm_root .ofm_btn:active:not(:disabled),
-  .ofm_root .ofm_stat:hover,
-  .ofm_root .ofm_kvc:hover,
-  .ofm_root .ofm_seg button:active:not([aria-pressed="true"]),
-  .ofm_root .ofm_starbtn:active,
-  .ofm_root .ofm_chan:hover .ofm_chanlogo{
+  .tks_root .tks_card:hover,
+  .tks_root .tks_btn:hover:not(:disabled),
+  .tks_root .tks_btn:active:not(:disabled),
+  .tks_root .tks_stat:hover,
+  .tks_root .tks_kvc:hover,
+  .tks_root .tks_seg button:active:not([aria-pressed="true"]),
+  .tks_root .tks_starbtn:active,
+  .tks_root .tks_chan:hover .tks_chanlogo{
     transform: none !important;
   }
   /* 开关捏扁还原 */
-  .ofm_root .ofm_switch:active i::after{
+  .tks_root .tks_switch:active i::after{
     width: 14px !important;
   }
   /* 扫光条砍掉 */
-  .ofm_root .ofm_btn::after,
-  .ofm_root .ofm_starbtn::after{
+  .tks_root .tks_btn::after,
+  .tks_root .tks_starbtn::after{
     content: none !important;
   }
   /* 呼吸灯停跳，但保留颜色状态 */
-  .ofm_root .ofm_dot.ok{
+  .tks_root .tks_dot.ok{
     animation: none !important;
     opacity: 1 !important;
   }
   /* 表针走格动画停走，但保留数字本身 */
-  .ofm_root .ofm_kpi:hover .ofm_kpivalue,
-  .ofm_root .ofm_stat:hover b{
+  .tks_root .tks_kpi:hover .tks_kpivalue,
+  .tks_root .tks_stat:hover b{
     animation: none !important;
   }
 }
 
-/* ── ④ 输入框 .ofm_input：仪器凹槽手感 ─────────────────────────── */
+/* ── ④ 输入框 .tks_input：仪器凹槽手感 ─────────────────────────── */
 /* 常态凹槽(inset 顶高光+底内阴影)；focus 时凹槽不动，只换边色+外发光，像仪器被点亮 */
-.ofm_root .ofm_input{
+.tks_root .tks_input{
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 6%), inset 0 2px 6px -2px rgb(0 0 0 / 10%) !important;
   transition: border-color .18s var(--ease-instrument), box-shadow .2s var(--ease-instrument), background .18s var(--ease-instrument) !important;
 }
-.ofm_root .ofm_input:hover{
+.tks_root .tks_input:hover{
   border-color: color-mix(in srgb, var(--dsw-alias-border-l2) 55%, var(--dsw-alias-state-business-primary)) !important;
 }
-.ofm_root .ofm_input:focus{
+.tks_root .tks_input:focus{
   border-color: var(--dsw-alias-state-business-primary) !important;
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 6%), inset 0 2px 6px -2px rgb(0 0 0 / 8%), 0 0 0 3px color-mix(in srgb, var(--dsw-alias-state-business-primary) 16%, transparent) !important;
 }
 
-/* ── ⑤ 开关 .ofm_switch：spring 滑块阻尼 ─────────────────────────── */
+/* ── ⑤ 开关 .tks_switch：spring 滑块阻尼 ─────────────────────────── */
 /* 滑块用 --ease-settle 带回弹；按下时滑块变宽=被"捏扁"，松开回弹归位 */
-.ofm_root .ofm_switch i{
+.tks_root .tks_switch i{
   box-shadow: inset 0 1px 3px rgb(0 0 0 / 10%), inset 0 -1px 0 rgb(255 255 255 / 4%) !important;
   transition: background .22s var(--ease-instrument), border-color .22s var(--ease-instrument), box-shadow .22s var(--ease-instrument) !important;
 }
-.ofm_root .ofm_switch i::after{
+.tks_root .tks_switch i::after{
   background: var(--dsw-alias-label-primary) !important;
   box-shadow: 0 1px 3px rgb(0 0 0 / 28%), inset 0 1px 0 rgb(255 255 255 / 20%) !important;
   transition: transform .28s var(--ease-settle), background .2s var(--ease-instrument), width .14s var(--ease-instrument) !important;
 }
-.ofm_root .ofm_switch[aria-checked="true"] i{
+.tks_root .tks_switch[aria-checked="true"] i{
   box-shadow: inset 0 1px 3px rgb(0 0 0 / 14%), inset 0 -1px 0 rgb(255 255 255 / 8%) !important;
 }
-.ofm_root .ofm_switch[aria-checked="true"] i::after{
+.tks_root .tks_switch[aria-checked="true"] i::after{
   background: var(--dsw-alias-label-on-accent, #fff) !important;
 }
-.ofm_root .ofm_switch:active i::after{
+.tks_root .tks_switch:active i::after{
   width: 17px !important;
 }
 
-/* ── ⑥ 徽章/药丸/标签 .ofm_badge/.ofm_pill/.ofm_tag/.ofm_chantag/.ofm_chip ── */
+/* ── ⑥ 徽章/药丸/标签 .tks_badge/.tks_pill/.tks_tag/.tks_chantag/.tks_chip ── */
 /* 统一加顶部发丝高光；状态色只用 color-mix 调透明度，不换色相 */
-.ofm_root .ofm_pill,
-.ofm_root .ofm_tag,
-.ofm_root .ofm_chip,
-.ofm_root .ofm_chantag{
+.tks_root .tks_pill,
+.tks_root .tks_tag,
+.tks_root .tks_chip,
+.tks_root .tks_chantag{
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 5%) !important;
   transition: border-color .2s var(--ease-instrument), color .2s var(--ease-instrument), background .2s var(--ease-instrument), transform .18s var(--ease-settle) !important;
 }
-.ofm_root .ofm_badge{
+.tks_root .tks_badge{
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 6%) !important;
   transition: border-color .2s var(--ease-instrument), color .2s var(--ease-instrument), background .2s var(--ease-instrument) !important;
 }
@@ -2288,38 +2288,38 @@ const sharedFactory = require => {
   0%,100%{ opacity:1; }
   50%{ opacity:.45; }
 }
-.ofm_root .ofm_dot.ok{
+.tks_root .tks_dot.ok{
   animation: pl5-dot-breathe 2.4s cubic-bezier(.4,0,.6,1) infinite !important;
 }
 /* 分段控件选中块：加顶部高光，按下时微微陷落 */
-.ofm_root .ofm_seg button[aria-pressed="true"]{
+.tks_root .tks_seg button[aria-pressed="true"]{
   box-shadow: 0 1px 3px rgb(0 0 0 / 10%), inset 0 1px 0 rgb(255 255 255 / 8%) !important;
   transition: color .18s var(--ease-instrument), background .18s var(--ease-instrument), box-shadow .2s var(--ease-settle) !important;
 }
-.ofm_root .ofm_seg button:active:not([aria-pressed="true"]){
+.tks_root .tks_seg button:active:not([aria-pressed="true"]){
   transform: scale(.97) !important;
 }
 
 /* ── ⑦ 原生件接管：滚动条 / selection / caret / 聚焦环 ─────────────── */
 /* 滚动条：仪器滑轨——thumb 加顶部高光与底部凹槽，hover 时轻微增亮 */
-.ofm_root ::-webkit-scrollbar-thumb{
+.tks_root ::-webkit-scrollbar-thumb{
   background: color-mix(in srgb, var(--dsw-alias-label-tertiary) 30%, transparent) !important;
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 8%), inset 0 -1px 0 rgb(0 0 0 / 10%) !important;
   transition: background .2s var(--ease-instrument) !important;
 }
-.ofm_root ::-webkit-scrollbar-thumb:hover{
+.tks_root ::-webkit-scrollbar-thumb:hover{
   background: color-mix(in srgb, var(--dsw-alias-label-tertiary) 48%, transparent) !important;
 }
 /* 文本选择：主色薄涂，昼模式再淡一点避免刺眼 */
-.ofm_root ::selection{
+.tks_root ::selection{
   background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 20%, transparent) !important;
 }
 /* 光标：跟随主色 */
-.ofm_root input, .ofm_root textarea{
+.tks_root input, .tks_root textarea{
   caret-color: var(--dsw-alias-state-business-primary) !important;
 }
 /* 聚焦环：仪器刻度环——细环+外晕，用 --ease-instrument 淡入 */
-.ofm_root :focus-visible{
+.tks_root :focus-visible{
   outline: 2px solid color-mix(in srgb, var(--dsw-alias-state-business-primary) 72%, transparent) !important;
   outline-offset: 2px !important;
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--dsw-alias-state-business-primary) 10%, transparent) !important;
@@ -2328,24 +2328,24 @@ const sharedFactory = require => {
 
 /* ── ⑧【师傅批改①】拉丝纹理增强：金属感要真的能摸到 ─────────────── */
 /* 夜模式 3% → 4.5%，昼模式 1.5% → 2.8%，纹理间隔收紧让拉丝更密 */
-.ofm_root .ofm_panel{
+.tks_root .tks_panel{
   background:
     repeating-linear-gradient(115deg, rgb(255 255 255 / 4.5%) 0 1px, transparent 1px 2.5px) padding-box,
     color-mix(in srgb, var(--dsw-alias-bg-layer-2) 86%, transparent) !important;
 }
-.ofm_root .ofm_card{
+.tks_root .tks_card{
   background:
     repeating-linear-gradient(115deg, rgb(255 255 255 / 4.5%) 0 1px, transparent 1px 2.5px) padding-box,
     color-mix(in srgb, var(--dsw-alias-bg-layer-3) 84%, transparent) !important;
 }
 @media not (prefers-color-scheme: dark){
-  .ofm_root .ofm_panel,
-  .ofm_root .ofm_card{
+  .tks_root .tks_panel,
+  .tks_root .tks_card{
     background:
       repeating-linear-gradient(115deg, rgb(255 255 255 / 4%) 0 1px, transparent 1px 2.5px) padding-box,
       color-mix(in srgb, var(--dsw-alias-bg-layer-2) 90%, transparent) !important;
   }
-  .ofm_root .ofm_card{
+  .tks_root .tks_card{
     background:
       repeating-linear-gradient(115deg, rgb(255 255 255 / 4%) 0 1px, transparent 1px 2.5px) padding-box,
       color-mix(in srgb, var(--dsw-alias-bg-layer-3) 88%, transparent) !important;
@@ -2354,253 +2354,253 @@ const sharedFactory = require => {
 
 /* ── ⑧【师傅批改②】昼模式高光压暗：45-62% → 30-38%，更克制 ─────────── */
 @media not (prefers-color-scheme: dark){
-  .ofm_root .ofm_panel{
+  .tks_root .tks_panel{
     box-shadow: inset 0 1px 0 rgb(255 255 255 / 34%), inset 0 -14px 28px -18px rgb(0 0 0 / 6%) !important;
   }
-  .ofm_root .ofm_card{
+  .tks_root .tks_card{
     box-shadow: inset 0 1px 0 rgb(255 255 255 / 38%), inset 0 -12px 24px -16px rgb(0 0 0 / 5%) !important;
   }
-  .ofm_root .ofm_card:hover{
+  .tks_root .tks_card:hover{
     box-shadow: inset 0 1px 0 rgb(255 255 255 / 42%), inset 0 -12px 24px -16px rgb(0 0 0 / 4%) !important;
   }
-  .ofm_root .ofm_btn{
+  .tks_root .tks_btn{
     box-shadow: inset 0 1px 0 rgb(255 255 255 / 36%) !important;
   }
-  .ofm_root .ofm_btn:hover:not(:disabled){
+  .tks_root .tks_btn:hover:not(:disabled){
     box-shadow: inset 0 1px 0 rgb(255 255 255 / 44%) !important;
   }
-  .ofm_root .ofm_pill,
-  .ofm_root .ofm_tag,
-  .ofm_root .ofm_chip,
-  .ofm_root .ofm_chantag,
-  .ofm_root .ofm_badge{
+  .tks_root .tks_pill,
+  .tks_root .tks_tag,
+  .tks_root .tks_chip,
+  .tks_root .tks_chantag,
+  .tks_root .tks_badge{
     box-shadow: inset 0 1px 0 rgb(255 255 255 / 30%) !important;
   }
-  .ofm_root .ofm_input{
+  .tks_root .tks_input{
     box-shadow: inset 0 1px 0 rgb(255 255 255 / 34%), inset 0 2px 6px -2px rgb(0 0 0 / 6%) !important;
   }
 }
 
 /* ── ⑧【师傅批改③】表格竖条语言统一：所有表格行 hover 都带主色竖条 ── */
-/* .ofm_newsbody table 是内容型表格，保持朴素；仅给数据表 .ofm_table 统一竖条。
-   同时把 .ofm_kvc / .ofm_stat 等"类表格"卡片也纳入 hover 微提亮，保持语言一致 */
-.ofm_root .ofm_stat,
-.ofm_root .ofm_kvc{
+/* .tks_newsbody table 是内容型表格，保持朴素；仅给数据表 .tks_table 统一竖条。
+   同时把 .tks_kvc / .tks_stat 等"类表格"卡片也纳入 hover 微提亮，保持语言一致 */
+.tks_root .tks_stat,
+.tks_root .tks_kvc{
   transition: border-color .2s var(--ease-instrument), box-shadow .22s var(--ease-instrument), transform .2s var(--ease-settle) !important;
 }
-.ofm_root .ofm_stat:hover,
-.ofm_root .ofm_kvc:hover{
+.tks_root .tks_stat:hover,
+.tks_root .tks_kvc:hover{
   border-color: color-mix(in srgb, var(--dsw-alias-state-business-primary) 38%, var(--dsw-alias-border-l1)) !important;
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 7%) !important;
   transform: translateY(-1px) !important;
 }
 
 /* ── ⑩【返工·收编租界】星按钮/导航标/渠道标 全部听宿主变量 ─────────────── */
-/* L1130 .ofm_starbtn:hover 混 #3ECFA0、L1181 .ofm_navmark 混 #3ECFA0 —— 统一改混 label-primary，零品牌色 */
-.ofm_root .ofm_starbtn{
+/* L1130 .tks_starbtn:hover 混 #3ECFA0、L1181 .tks_navmark 混 #3ECFA0 —— 统一改混 label-primary，零品牌色 */
+.tks_root .tks_starbtn{
   transition: transform .16s var(--ease-settle), box-shadow .2s var(--ease-instrument), color .2s var(--ease-instrument), background .2s var(--ease-instrument) !important;
 }
-.ofm_root .ofm_starbtn:hover{
+.tks_root .tks_starbtn:hover{
   background: linear-gradient(140deg, var(--dsw-alias-state-business-primary), color-mix(in srgb, var(--dsw-alias-state-business-primary) 76%, var(--dsw-alias-label-primary))) !important;
   color: var(--dsw-alias-label-on-accent, #fff) !important;
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--dsw-alias-state-business-primary) 10%, transparent), 0 6px 16px color-mix(in srgb, var(--dsw-alias-state-business-primary) 22%, transparent) !important;
 }
-.ofm_root .ofm_starbtn:active{
+.tks_root .tks_starbtn:active{
   transform: scale(.97) !important;
 }
-/* 扫光条改走 --ease-instrument，与 .ofm_btn 同语言 */
-.ofm_root .ofm_starbtn::after{
+/* 扫光条改走 --ease-instrument，与 .tks_btn 同语言 */
+.tks_root .tks_starbtn::after{
   transition: left .5s var(--ease-instrument) !important;
 }
 /* 导航标：去掉 #3ECFA0 混色，改混 label-primary；外投影换成内高光+轻凹槽 */
-.ofm_root .ofm_navmark{
+.tks_root .tks_navmark{
   background: linear-gradient(145deg, var(--dsw-alias-state-business-primary), color-mix(in srgb, var(--dsw-alias-state-business-primary) 58%, var(--dsw-alias-label-primary))) !important;
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 26%), inset 0 -6px 12px -8px rgb(0 0 0 / 20%) !important;
 }
-.ofm_root .ofm_navmark svg{
+.tks_root .tks_navmark svg{
   fill: var(--dsw-alias-label-on-accent, #fff) !important;
 }
 /* 渠道标：--chan-accent 兜底本来就是宿主变量，收编写死的 #fff / #101828，外投影换内高光 */
-.ofm_root .ofm_chanlogo{
+.tks_root .tks_chanlogo{
   color: var(--dsw-alias-label-on-accent, #fff) !important;
   background: linear-gradient(150deg, var(--chan-accent, var(--dsw-alias-state-business-primary)), color-mix(in srgb, var(--chan-accent, var(--dsw-alias-state-business-primary)) 52%, var(--dsw-alias-bg-layer-3))) !important;
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 24%), inset 0 -8px 14px -10px rgb(0 0 0 / 22%) !important;
   transition: transform .3s var(--ease-settle) !important;
 }
-.ofm_root .ofm_chan:hover .ofm_chanlogo{
+.tks_root .tks_chan:hover .tks_chanlogo{
   transform: scale(1.05) rotate(-2deg) !important;
 }
 
 /* ── ⑩【返工·收编 SEASON 落地件】色板/选中 chip/渠道卡顶条 ─────────────── */
 /* SEASON 数组在 JS(L1663) 里、靠内联 style 注入，CSS 改不了值；
    收编它落地的元素，让质感听宿主：色板加高光、chip 选中不再花、渠道卡顶条收敛 */
-.ofm_root .ofm_swatch{
+.tks_root .tks_swatch{
   border-radius: 3px !important;
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 30%), inset 0 -1px 0 rgb(0 0 0 / 16%) !important;
 }
 /* chip 选中态：JS 注入彩色背景，这里压回宿主语言——主色薄涂+主色边，去掉杂色 */
-.ofm_root .ofm_chip[aria-pressed="true"]{
+.tks_root .tks_chip[aria-pressed="true"]{
   background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 14%, transparent) !important;
   border-color: color-mix(in srgb, var(--dsw-alias-state-business-primary) 55%, transparent) !important;
   color: var(--dsw-alias-state-business-primary) !important;
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 8%) !important;
 }
 /* 渠道卡顶条(::before 用 --chan-accent)：收敛高度与发光，听宿主凹槽语言 */
-.ofm_root .ofm_chan::before{
+.tks_root .tks_chan::before{
   height: 2px !important;
   box-shadow: 0 1px 0 rgb(255 255 255 / 6%) !important;
 }
-.ofm_root .ofm_chan[data-state="on"]{
+.tks_root .tks_chan[data-state="on"]{
   border-color: color-mix(in srgb, var(--chan-accent, var(--dsw-alias-state-business-primary)) 30%, var(--dsw-alias-border-l2)) !important;
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 7%) !important;
 }
 
 /* ── ⑩【返工·接上 pl5-tick】KPI/统计数字获得表针走格感 ─────────────── */
 /* 挂到 KPI 大数字与统计卡数字：hover 时数字以机械顿挫走一格，模拟仪表指针跳动 */
-.ofm_root .ofm_kpivalue,
-.ofm_root .ofm_stat b{
+.tks_root .tks_kpivalue,
+.tks_root .tks_stat b{
   display: inline-block !important;
 }
-.ofm_root .ofm_kpi:hover .ofm_kpivalue,
-.ofm_root .ofm_stat:hover b{
+.tks_root .tks_kpi:hover .tks_kpivalue,
+.tks_root .tks_stat:hover b{
   animation: pl5-tick .34s var(--ease-instrument) 1 !important;
 }
 /* ==== V5 INSTRUMENT END ==== */
 /* ── 聚合渠道 / 省 Token / 路由：新页面的表面 ─────────────────────────────
    动效一律走 150–250ms 的短过渡，不弹跳；reduced-motion 下由文件末尾的
-   媒体查询整体关掉。ofm_rise 用 backwards 而不是 both：动画结束后元素回到
+   媒体查询整体关掉。tks_rise 用 backwards 而不是 both：动画结束后元素回到
    样式表里的 transform，卡片的 hover 抬升才不会被动画的终态钉死。 */
-.ofm_rise{animation:ofmrisein .22s cubic-bezier(.22,.61,.36,1) backwards}
-@keyframes ofmrisein{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-.ofm_duo{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(272px,100%),1fr));gap:12px;align-items:start}
-.ofm_duo>*{min-width:0}
-.ofm_picklist{display:grid;grid-template-columns:repeat(auto-fill,minmax(228px,1fr));gap:8px;max-height:330px;overflow:auto;padding:2px}
-.ofm_pickrow{display:flex;flex-direction:column;gap:5px;align-items:stretch;text-align:left;font:inherit;padding:9px 11px;border-radius:11px;border:1px solid var(--dsw-alias-border-l1);background:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 62%,transparent);color:var(--dsw-alias-label-primary);cursor:pointer;transition:border-color .16s ease,background .16s ease,transform .16s ease}
-.ofm_pickrow:hover:not(:disabled){border-color:var(--dsw-alias-state-business-primary);transform:translateY(-1px)}
-.ofm_pickrow[aria-pressed="true"]{border-color:var(--dsw-alias-state-business-primary);background:color-mix(in srgb,var(--dsw-alias-state-business-primary) 12%,transparent)}
-.ofm_pickrow:disabled{opacity:.55;cursor:default}
-.ofm_pickhead{display:flex;align-items:center;gap:7px;min-width:0}
-.ofm_pickhead b{font-size:12.5px;font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ofm_pickmeta{display:flex;gap:7px;flex-wrap:wrap;font-size:10.5px;color:var(--dsw-alias-label-tertiary);min-width:0}
-.ofm_picknote{font-size:10.5px;line-height:1.5;color:var(--dsw-alias-label-tertiary);overflow-wrap:anywhere}
-.ofm_meter{height:9px;border-radius:99px;background:var(--dsw-alias-bg-layer-1);border:1px solid var(--dsw-alias-border-l1);overflow:hidden}
-.ofm_meter i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,color-mix(in srgb,var(--dsw-alias-state-business-primary) 62%,transparent),var(--dsw-alias-state-business-primary));transition:width .55s cubic-bezier(.22,.61,.36,1)}
-.ofm_member{display:flex;align-items:center;gap:8px;padding:6px 9px;border-radius:10px;border:1px solid color-mix(in srgb,var(--dsw-alias-border-l1) 82%,transparent);background:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 58%,transparent);font-size:11.5px;transition:border-color .16s ease,background .16s ease}
-.ofm_member .ofm_id{flex:1;min-width:0}
-.ofm_snippet{margin:0;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;line-height:1.6;padding:9px 11px;border-radius:10px;background:var(--dsw-alias-bg-layer-1);border:1px solid var(--dsw-alias-border-l1);color:var(--dsw-alias-label-secondary);white-space:pre;overflow:auto;max-height:230px}
-@media (max-width:600px){.ofm_duo{grid-template-columns:1fr}.ofm_picklist{grid-template-columns:1fr}.ofm_member{flex-wrap:wrap}}
-@media (prefers-reduced-motion:reduce){.ofm_rise,.ofm_page{animation:none}.ofm_pickrow,.ofm_member,.ofm_meter i,.ofm_card,.ofm_kpi,.ofm_chan{transition:none}.ofm_root .ofm_card:hover,.ofm_pickrow:hover:not(:disabled){transform:none}}
+.tks_rise{animation:tksrisein .22s cubic-bezier(.22,.61,.36,1) backwards}
+@keyframes tksrisein{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.tks_duo{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(272px,100%),1fr));gap:12px;align-items:start}
+.tks_duo>*{min-width:0}
+.tks_picklist{display:grid;grid-template-columns:repeat(auto-fill,minmax(228px,1fr));gap:8px;max-height:330px;overflow:auto;padding:2px}
+.tks_pickrow{display:flex;flex-direction:column;gap:5px;align-items:stretch;text-align:left;font:inherit;padding:9px 11px;border-radius:11px;border:1px solid var(--dsw-alias-border-l1);background:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 62%,transparent);color:var(--dsw-alias-label-primary);cursor:pointer;transition:border-color .16s ease,background .16s ease,transform .16s ease}
+.tks_pickrow:hover:not(:disabled){border-color:var(--dsw-alias-state-business-primary);transform:translateY(-1px)}
+.tks_pickrow[aria-pressed="true"]{border-color:var(--dsw-alias-state-business-primary);background:color-mix(in srgb,var(--dsw-alias-state-business-primary) 12%,transparent)}
+.tks_pickrow:disabled{opacity:.55;cursor:default}
+.tks_pickhead{display:flex;align-items:center;gap:7px;min-width:0}
+.tks_pickhead b{font-size:12.5px;font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tks_pickmeta{display:flex;gap:7px;flex-wrap:wrap;font-size:10.5px;color:var(--dsw-alias-label-tertiary);min-width:0}
+.tks_picknote{font-size:10.5px;line-height:1.5;color:var(--dsw-alias-label-tertiary);overflow-wrap:anywhere}
+.tks_meter{height:9px;border-radius:99px;background:var(--dsw-alias-bg-layer-1);border:1px solid var(--dsw-alias-border-l1);overflow:hidden}
+.tks_meter i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,color-mix(in srgb,var(--dsw-alias-state-business-primary) 62%,transparent),var(--dsw-alias-state-business-primary));transition:width .55s cubic-bezier(.22,.61,.36,1)}
+.tks_member{display:flex;align-items:center;gap:8px;padding:6px 9px;border-radius:10px;border:1px solid color-mix(in srgb,var(--dsw-alias-border-l1) 82%,transparent);background:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 58%,transparent);font-size:11.5px;transition:border-color .16s ease,background .16s ease}
+.tks_member .tks_id{flex:1;min-width:0}
+.tks_snippet{margin:0;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;line-height:1.6;padding:9px 11px;border-radius:10px;background:var(--dsw-alias-bg-layer-1);border:1px solid var(--dsw-alias-border-l1);color:var(--dsw-alias-label-secondary);white-space:pre;overflow:auto;max-height:230px}
+@media (max-width:600px){.tks_duo{grid-template-columns:1fr}.tks_picklist{grid-template-columns:1fr}.tks_member{flex-wrap:wrap}}
+@media (prefers-reduced-motion:reduce){.tks_rise,.tks_page{animation:none}.tks_pickrow,.tks_member,.tks_meter i,.tks_card,.tks_kpi,.tks_chan{transition:none}.tks_root .tks_card:hover,.tks_pickrow:hover:not(:disabled){transform:none}}
 
 /* 装饰特效默认关闭；鱼缸独立保留。布局用的 transform 不受影响。 */
-.ofm_navtools{grid-column:2;grid-row:1;display:flex;align-items:center;justify-self:end;gap:12px;flex-wrap:wrap}
-.ofm_root[data-ofm-effects="off"]::before{content:none}
-.ofm_root[data-ofm-effects="off"],
-.ofm_root[data-ofm-effects="off"] :not(.ofm_tank):not(.ofm_tank *){
+.tks_navtools{grid-column:2;grid-row:1;display:flex;align-items:center;justify-self:end;gap:12px;flex-wrap:wrap}
+.tks_root[data-tks-effects="off"]::before{content:none}
+.tks_root[data-tks-effects="off"],
+.tks_root[data-tks-effects="off"] :not(.tks_tank):not(.tks_tank *){
  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;filter:none!important;
  animation:none!important;transition:none!important;will-change:auto!important;
 }
-.ofm_root[data-ofm-effects="off"] :not(.ofm_tank):not(.ofm_tank *)::before,
-.ofm_root[data-ofm-effects="off"] :not(.ofm_tank):not(.ofm_tank *)::after{
+.tks_root[data-tks-effects="off"] :not(.tks_tank):not(.tks_tank *)::before,
+.tks_root[data-tks-effects="off"] :not(.tks_tank):not(.tks_tank *)::after{
  animation:none!important;transition:none!important;filter:none!important;
 }
-.ofm_root[data-ofm-effects="off"] :is(.ofm_nav,.ofm_panel,.ofm_hero,.ofm_glass){background:var(--dsw-alias-bg-layer-2)!important}
-.ofm_root[data-ofm-effects="off"] :not(.ofm_tank):not(.ofm_tank *):is(:hover,:active){transform:none!important}
-.ofm_root[data-ofm-effects="off"] :is(.ofm_btn,.ofm_starbtn)::after{content:none!important}
-.ofm_tank[data-ofm-motion="off"] *{animation-play-state:paused!important}
-.ofm_root[data-ofm-active="false"] *,
-.ofm_root[data-ofm-active="false"] *::before,
-.ofm_root[data-ofm-active="false"] *::after{animation-play-state:paused!important}
+.tks_root[data-tks-effects="off"] :is(.tks_nav,.tks_panel,.tks_hero,.tks_glass){background:var(--dsw-alias-bg-layer-2)!important}
+.tks_root[data-tks-effects="off"] :not(.tks_tank):not(.tks_tank *):is(:hover,:active){transform:none!important}
+.tks_root[data-tks-effects="off"] :is(.tks_btn,.tks_starbtn)::after{content:none!important}
+.tks_tank[data-tks-motion="off"] *{animation-play-state:paused!important}
+.tks_root[data-tks-active="false"] *,
+.tks_root[data-tks-active="false"] *::before,
+.tks_root[data-tks-active="false"] *::after{animation-play-state:paused!important}
 @media(prefers-reduced-motion:reduce){
- .ofm_root *,.ofm_root *::before,.ofm_root *::after{animation:none!important;transition:none!important}
+ .tks_root *,.tks_root *::before,.tks_root *::after{animation:none!important;transition:none!important}
 }
 
 /* Preserve the upstream horizontal navigation within narrow settings panes. */
-.ofm_root.ofm_shell{width:100%;min-width:0;letter-spacing:0}
-.ofm_shell .ofm_navbrand{min-width:0;white-space:normal;letter-spacing:0}
-.ofm_shell .ofm_tabs{min-width:0}
-.ofm_shell .ofm_tab{letter-spacing:0}
-.ofm_workspace{min-width:0;max-width:100%;overflow-wrap:anywhere}
-.ofm_workspace>.ofm_page{min-width:0;width:100%}
-.ofm_tab:focus-visible{outline:2px solid var(--dsw-alias-state-business-primary);outline-offset:2px}
-.ofm_directory>*{animation:ofmrisein .3s ease backwards}
-.ofm_directory>*:nth-child(2){animation-delay:.03s}
-.ofm_directory>*:nth-child(3){animation-delay:.06s}
-.ofm_directory>*:nth-child(4){animation-delay:.09s}
-.ofm_directory>*:nth-child(5){animation-delay:.12s}
-.ofm_directory>*:nth-child(6){animation-delay:.15s}
-.ofm_directory>*:nth-child(n+7){animation-delay:.18s}
-.ofm_directory .ofm_chan.compact,.ofm_directory .ofm_provider{transition:border-color .18s ease,box-shadow .18s ease,transform .18s ease}
-.ofm_directory .ofm_chan.compact:hover,.ofm_directory .ofm_provider:hover{border-color:color-mix(in srgb,var(--dsw-alias-state-business-primary) 42%,var(--dsw-alias-border-l2));box-shadow:0 4px 16px rgb(0 0 0 / 7%);transform:translateY(-1px)}
-.ofm_subaccount{animation:ofmrisein .3s ease backwards}
-.ofm_subaccount:nth-child(2){animation-delay:.04s}
-.ofm_subaccount:nth-child(3){animation-delay:.08s}
-.ofm_subaccount:nth-child(n+4){animation-delay:.12s}
-.ofm_subwindow progress{transition:opacity .3s ease}
-.ofm_shell .ofm_grid{grid-template-columns:repeat(auto-fill,minmax(min(252px,100%),1fr))}
-.ofm_shell :is(input,textarea,select){max-width:100%}
+.tks_root.tks_shell{width:100%;min-width:0;letter-spacing:0}
+.tks_shell .tks_navbrand{min-width:0;white-space:normal;letter-spacing:0}
+.tks_shell .tks_tabs{min-width:0}
+.tks_shell .tks_tab{letter-spacing:0}
+.tks_workspace{min-width:0;max-width:100%;overflow-wrap:anywhere}
+.tks_workspace>.tks_page{min-width:0;width:100%}
+.tks_tab:focus-visible{outline:2px solid var(--dsw-alias-state-business-primary);outline-offset:2px}
+.tks_directory>*{animation:tksrisein .3s ease backwards}
+.tks_directory>*:nth-child(2){animation-delay:.03s}
+.tks_directory>*:nth-child(3){animation-delay:.06s}
+.tks_directory>*:nth-child(4){animation-delay:.09s}
+.tks_directory>*:nth-child(5){animation-delay:.12s}
+.tks_directory>*:nth-child(6){animation-delay:.15s}
+.tks_directory>*:nth-child(n+7){animation-delay:.18s}
+.tks_directory .tks_chan.compact,.tks_directory .tks_provider{transition:border-color .18s ease,box-shadow .18s ease,transform .18s ease}
+.tks_directory .tks_chan.compact:hover,.tks_directory .tks_provider:hover{border-color:color-mix(in srgb,var(--dsw-alias-state-business-primary) 42%,var(--dsw-alias-border-l2));box-shadow:0 4px 16px rgb(0 0 0 / 7%);transform:translateY(-1px)}
+.tks_subaccount{animation:tksrisein .3s ease backwards}
+.tks_subaccount:nth-child(2){animation-delay:.04s}
+.tks_subaccount:nth-child(3){animation-delay:.08s}
+.tks_subaccount:nth-child(n+4){animation-delay:.12s}
+.tks_subwindow progress{transition:opacity .3s ease}
+.tks_shell .tks_grid{grid-template-columns:repeat(auto-fill,minmax(min(252px,100%),1fr))}
+.tks_shell :is(input,textarea,select){max-width:100%}
 @media(max-width:420px){
- .ofm_shell .ofm_nav{gap:8px;padding:8px}
- .ofm_shell .ofm_navtools{gap:8px}
- .ofm_shell .ofm_navtools .ofm_switch span{display:none}
- .ofm_shell .ofm_navtools .ofm_starbtn{font-size:0;padding:6px;gap:0}
+ .tks_shell .tks_nav{gap:8px;padding:8px}
+ .tks_shell .tks_navtools{gap:8px}
+ .tks_shell .tks_navtools .tks_switch span{display:none}
+ .tks_shell .tks_navtools .tks_starbtn{font-size:0;padding:6px;gap:0}
 }
 /* ── 扩展市场卡片与详情抽屉（2.8.1 新增页签，其余样式全部复用既有令牌） ── */
-.ofm_extcard{gap:10px;padding-left:17px}
-.ofm_extcard::before{content:"";position:absolute;left:6px;top:13px;bottom:13px;width:3px;border-radius:999px;background:var(--dsw-alias-state-business-primary);opacity:.75;transition:opacity .2s var(--ease-instrument)}
-.ofm_extcard.channel::before{background:linear-gradient(180deg,var(--dsw-alias-state-business-primary),color-mix(in srgb,var(--dsw-alias-state-business-primary) 30%,transparent))}
-.ofm_extcard.enhancement::before{background:linear-gradient(180deg,var(--dsw-alias-state-success-primary),color-mix(in srgb,var(--dsw-alias-state-success-primary) 30%,transparent))}
-.ofm_extcard:hover::before{opacity:1}
-.ofm_extgrid>.ofm_extcard{animation:ofmrisein .4s var(--ease-instrument) backwards;animation-delay:calc(var(--i,0)*45ms)}
-.ofm_extskel{position:relative;overflow:hidden;border-radius:13px;border:1px solid var(--dsw-alias-border-l2);background:color-mix(in srgb,var(--dsw-alias-bg-layer-3) 80%,transparent);min-height:150px;padding:13px;display:flex;flex-direction:column;gap:9px;justify-content:center;animation:ofmrisein .4s var(--ease-instrument) backwards;animation-delay:calc(var(--i,0)*45ms)}
-.ofm_extskel::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(100deg,transparent 30%,color-mix(in srgb,var(--dsw-alias-bg-layer-1) 55%,transparent) 50%,transparent 70%);transform:translateX(-100%);animation:ofm-skel-shine 1.8s ease-in-out infinite}
-.ofm_extskel i{display:block;height:11px;border-radius:6px;background:color-mix(in srgb,var(--dsw-alias-label-secondary) 14%,transparent);animation:ofmpulse 1.8s ease-in-out infinite}
-.ofm_extdetail{width:min(560px,92vw)}
-.ofm_extdetail:focus{outline:none}
-.ofm_extcard .ofm_id{white-space:normal;text-overflow:clip;line-height:1.5}
+.tks_extcard{gap:10px;padding-left:17px}
+.tks_extcard::before{content:"";position:absolute;left:6px;top:13px;bottom:13px;width:3px;border-radius:999px;background:var(--dsw-alias-state-business-primary);opacity:.75;transition:opacity .2s var(--ease-instrument)}
+.tks_extcard.channel::before{background:linear-gradient(180deg,var(--dsw-alias-state-business-primary),color-mix(in srgb,var(--dsw-alias-state-business-primary) 30%,transparent))}
+.tks_extcard.enhancement::before{background:linear-gradient(180deg,var(--dsw-alias-state-success-primary),color-mix(in srgb,var(--dsw-alias-state-success-primary) 30%,transparent))}
+.tks_extcard:hover::before{opacity:1}
+.tks_extgrid>.tks_extcard{animation:tksrisein .4s var(--ease-instrument) backwards;animation-delay:calc(var(--i,0)*45ms)}
+.tks_extskel{position:relative;overflow:hidden;border-radius:13px;border:1px solid var(--dsw-alias-border-l2);background:color-mix(in srgb,var(--dsw-alias-bg-layer-3) 80%,transparent);min-height:150px;padding:13px;display:flex;flex-direction:column;gap:9px;justify-content:center;animation:tksrisein .4s var(--ease-instrument) backwards;animation-delay:calc(var(--i,0)*45ms)}
+.tks_extskel::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(100deg,transparent 30%,color-mix(in srgb,var(--dsw-alias-bg-layer-1) 55%,transparent) 50%,transparent 70%);transform:translateX(-100%);animation:tks-skel-shine 1.8s ease-in-out infinite}
+.tks_extskel i{display:block;height:11px;border-radius:6px;background:color-mix(in srgb,var(--dsw-alias-label-secondary) 14%,transparent);animation:tkspulse 1.8s ease-in-out infinite}
+.tks_extdetail{width:min(560px,92vw)}
+.tks_extdetail:focus{outline:none}
+.tks_extcard .tks_id{white-space:normal;text-overflow:clip;line-height:1.5}
 /* 卡片头：字母头像 + 标题列；详情弹层头复用同一行排布（后声明覆盖弹层的纵向列） */
-.ofm_exthead{display:flex;flex-direction:row;align-items:center;gap:10px;min-width:0}
-.ofm_exttitle{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
-.ofm_extavatar{flex:none;width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:750;color:var(--dsw-alias-label-on-accent,#fff);background:linear-gradient(135deg,var(--dsw-alias-state-business-primary),color-mix(in srgb,var(--dsw-alias-state-business-primary) 55%,#000));box-shadow:inset 0 1px 0 rgb(255 255 255 / 22%),0 2px 6px color-mix(in srgb,var(--dsw-alias-state-business-primary) 30%,transparent);transition:transform .2s var(--ease-instrument)}
-.ofm_extavatar.enhancement{background:linear-gradient(135deg,var(--dsw-alias-state-success-primary),color-mix(in srgb,var(--dsw-alias-state-success-primary) 55%,#000));box-shadow:inset 0 1px 0 rgb(255 255 255 / 22%),0 2px 6px color-mix(in srgb,var(--dsw-alias-state-success-primary) 30%,transparent)}
-.ofm_extcard:hover .ofm_extavatar{transform:scale(1.06)}
-.ofm_extcard .ofm_cardhead{gap:6px}
-.ofm_extblurb{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:0}
-.ofm_extfoot{display:flex;gap:8px;align-items:center;padding-top:9px;margin-top:auto;border-top:1px solid color-mix(in srgb,var(--dsw-alias-border-l1) 72%,transparent)}
-.ofm_extfoot .ofm_btn+.ofm_btn,.ofm_extfoot .ofm_badge{margin-left:auto}
+.tks_exthead{display:flex;flex-direction:row;align-items:center;gap:10px;min-width:0}
+.tks_exttitle{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.tks_extavatar{flex:none;width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:750;color:var(--dsw-alias-label-on-accent,#fff);background:linear-gradient(135deg,var(--dsw-alias-state-business-primary),color-mix(in srgb,var(--dsw-alias-state-business-primary) 55%,#000));box-shadow:inset 0 1px 0 rgb(255 255 255 / 22%),0 2px 6px color-mix(in srgb,var(--dsw-alias-state-business-primary) 30%,transparent);transition:transform .2s var(--ease-instrument)}
+.tks_extavatar.enhancement{background:linear-gradient(135deg,var(--dsw-alias-state-success-primary),color-mix(in srgb,var(--dsw-alias-state-success-primary) 55%,#000));box-shadow:inset 0 1px 0 rgb(255 255 255 / 22%),0 2px 6px color-mix(in srgb,var(--dsw-alias-state-success-primary) 30%,transparent)}
+.tks_extcard:hover .tks_extavatar{transform:scale(1.06)}
+.tks_extcard .tks_cardhead{gap:6px}
+.tks_extblurb{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:0}
+.tks_extfoot{display:flex;gap:8px;align-items:center;padding-top:9px;margin-top:auto;border-top:1px solid color-mix(in srgb,var(--dsw-alias-border-l1) 72%,transparent)}
+.tks_extfoot .tks_btn+.tks_btn,.tks_extfoot .tks_badge{margin-left:auto}
 /* 工具行：搜索框内嵌 / 快捷键角标 */
-.ofm_exttoolbar{flex-wrap:wrap}
+.tks_exttoolbar{flex-wrap:wrap}
 /* 空态与详情弹层 */
-.ofm_extorigins{display:flex;flex-wrap:wrap;gap:6px}
-.ofm_extorigins code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10.5px;padding:3px 8px;border-radius:7px;border:1px solid var(--dsw-alias-border-l1);background:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 74%,transparent);color:var(--dsw-alias-label-secondary)}
-.ofm_extdetail .ofm_anntitle{font-size:16.5px}
-.ofm_extdetail .ofm_annsub{overflow-wrap:anywhere}
-.ofm_extdetail .ofm_annfoot .ofm_badge{margin-left:0}
+.tks_extorigins{display:flex;flex-wrap:wrap;gap:6px}
+.tks_extorigins code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10.5px;padding:3px 8px;border-radius:7px;border:1px solid var(--dsw-alias-border-l1);background:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 74%,transparent);color:var(--dsw-alias-label-secondary)}
+.tks_extdetail .tks_anntitle{font-size:16.5px}
+.tks_extdetail .tks_annsub{overflow-wrap:anywhere}
+.tks_extdetail .tks_annfoot .tks_badge{margin-left:0}
 /* 更新内容：详情弹层里的 newest-first 发布说明列表 */
-.ofm_changelog{list-style:none;margin:2px 0 0;padding:0;display:flex;flex-direction:column;gap:5px}
-.ofm_changelog li{font-size:12px;line-height:1.55;color:var(--dsw-alias-label-secondary);padding:6px 9px;border-radius:8px;border:1px solid color-mix(in srgb,var(--dsw-alias-border-l1) 78%,transparent);background:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 55%,transparent);overflow-wrap:anywhere}
-.ofm_changelog li:first-child{color:var(--dsw-alias-label-primary)}
+.tks_changelog{list-style:none;margin:2px 0 0;padding:0;display:flex;flex-direction:column;gap:5px}
+.tks_changelog li{font-size:12px;line-height:1.55;color:var(--dsw-alias-label-secondary);padding:6px 9px;border-radius:8px;border:1px solid color-mix(in srgb,var(--dsw-alias-border-l1) 78%,transparent);background:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 55%,transparent);overflow-wrap:anywhere}
+.tks_changelog li:first-child{color:var(--dsw-alias-label-primary)}
 /* 封面横幅：负 margin 出血到卡片内缘（padding 上 12/右 13/左 17），加载失败由
    组件整块退场；详情弹层第一子元素自然贴顶，仅配内圆角 */
-.ofm_extcover{position:relative;height:96px;flex:none;margin:-12px -13px 0 -17px;border-radius:12px 12px 0 0;overflow:hidden;background:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 55%,transparent);border-bottom:1px solid color-mix(in srgb,var(--dsw-alias-border-l1) 82%,transparent)}
-.ofm_extcover img{display:block;width:100%;height:100%;object-fit:cover}
-.ofm_extdetail .ofm_extcover{height:150px;margin:0;border-radius:17px 17px 0 0;border-bottom:1px solid var(--dsw-alias-border-l2)}
-.ofm_extdetail .ofm_annhead{position:relative}
+.tks_extcover{position:relative;height:96px;flex:none;margin:-12px -13px 0 -17px;border-radius:12px 12px 0 0;overflow:hidden;background:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 55%,transparent);border-bottom:1px solid color-mix(in srgb,var(--dsw-alias-border-l1) 82%,transparent)}
+.tks_extcover img{display:block;width:100%;height:100%;object-fit:cover}
+.tks_extdetail .tks_extcover{height:150px;margin:0;border-radius:17px 17px 0 0;border-bottom:1px solid var(--dsw-alias-border-l2)}
+.tks_extdetail .tks_annhead{position:relative}
 /* 接管内置渠道徽标（扩展安装后接管内置渠道时的提示） */
-.ofm_replacetag{flex:none;font-size:10px;font-weight:700;line-height:1;padding:2px 8px;border-radius:999px;white-space:nowrap;color:color-mix(in srgb,var(--dsw-alias-state-warning-primary,#f2a65a) 80%,var(--dsw-alias-label-primary));background:color-mix(in srgb,var(--dsw-alias-state-warning-primary,#f2a65a) 22%,transparent);border:1px solid color-mix(in srgb,var(--dsw-alias-state-warning-primary,#f2a65a) 52%,transparent)}
+.tks_replacetag{flex:none;font-size:10px;font-weight:700;line-height:1;padding:2px 8px;border-radius:999px;white-space:nowrap;color:color-mix(in srgb,var(--dsw-alias-state-warning-primary,#f2a65a) 80%,var(--dsw-alias-label-primary));background:color-mix(in srgb,var(--dsw-alias-state-warning-primary,#f2a65a) 22%,transparent);border:1px solid color-mix(in srgb,var(--dsw-alias-state-warning-primary,#f2a65a) 52%,transparent)}
 /* 2.10 增补：soak 说明行、索引来源徽标、最近操作行、模型货架、清单导入标签 */
-.ofm_soakline{margin:2px 0 0;font-size:11.5px;line-height:1.55;color:var(--dsw-alias-label-secondary);overflow-wrap:anywhere}
-.ofm_extsource{flex:none;font-size:10.5px;line-height:1;padding:4px 10px;border-radius:999px;border:1px solid var(--dsw-alias-border-l2);color:var(--dsw-alias-label-secondary);background:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 74%,transparent);white-space:nowrap}
-.ofm_importlabel{display:inline-flex;align-items:center}
-.ofm_audrows{display:flex;flex-direction:column;gap:4px}
-.ofm_audrow{display:flex;align-items:baseline;gap:10px;font-size:12px;flex-wrap:wrap}
-.ofm_audrow code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;color:var(--dsw-alias-label-secondary)}
-.ofm_audat{flex:none;color:var(--dsw-alias-label-tertiary);font-variant-numeric:tabular-nums}
-.ofm_inlinehint{display:inline-flex;align-items:center;cursor:help}
-.ofm_modelshelf{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-.ofm_modelchip{font-size:10.5px;line-height:1;padding:4px 9px;border-radius:999px;border:1px solid color-mix(in srgb,var(--dsw-alias-border-l1) 82%,transparent);background:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 62%,transparent);color:var(--dsw-alias-label-secondary);white-space:nowrap;max-width:210px;overflow:hidden;text-overflow:ellipsis}
+.tks_soakline{margin:2px 0 0;font-size:11.5px;line-height:1.55;color:var(--dsw-alias-label-secondary);overflow-wrap:anywhere}
+.tks_extsource{flex:none;font-size:10.5px;line-height:1;padding:4px 10px;border-radius:999px;border:1px solid var(--dsw-alias-border-l2);color:var(--dsw-alias-label-secondary);background:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 74%,transparent);white-space:nowrap}
+.tks_importlabel{display:inline-flex;align-items:center}
+.tks_audrows{display:flex;flex-direction:column;gap:4px}
+.tks_audrow{display:flex;align-items:baseline;gap:10px;font-size:12px;flex-wrap:wrap}
+.tks_audrow code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;color:var(--dsw-alias-label-secondary)}
+.tks_audat{flex:none;color:var(--dsw-alias-label-tertiary);font-variant-numeric:tabular-nums}
+.tks_inlinehint{display:inline-flex;align-items:center;cursor:help}
+.tks_modelshelf{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.tks_modelchip{font-size:10.5px;line-height:1;padding:4px 9px;border-radius:999px;border:1px solid color-mix(in srgb,var(--dsw-alias-border-l1) 82%,transparent);background:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 62%,transparent);color:var(--dsw-alias-label-secondary);white-space:nowrap;max-width:210px;overflow:hidden;text-overflow:ellipsis}
 /* 封面淡入：字节到位前不占住卡片顶部的视觉重量 */
-.ofm_extcover img{opacity:0;transition:opacity .45s var(--ease-instrument)}
-.ofm_extcover img.ofm_loaded{opacity:1}
+.tks_extcover img{opacity:0;transition:opacity .45s var(--ease-instrument)}
+.tks_extcover img.tks_loaded{opacity:1}
 `
 
     // ── helpers ───────────────────────────────────────────────────────────────
@@ -2610,7 +2610,7 @@ const sharedFactory = require => {
     // 相对路径随页面 base 走，根路径部署下与原值完全一致。解析不了（无 document
     // 的宿主、非常规 base）就退回根路径原值——行为不比修复前差。
     const API = (() => {
-      try { return new URL('api/our-free-model', document.baseURI).pathname } catch { return '/api/our-free-model' }
+      try { return new URL('api/token-station', document.baseURI).pathname } catch { return '/api/token-station' }
     })()
     const SEASON = ['#4C8DFF', '#3ECFA0', '#F2A65A', '#E36AA6', '#8B7BF0', '#39B8C4', '#D9743E', '#7BB24A']
 
@@ -2914,10 +2914,10 @@ const sharedFactory = require => {
     // host attaches to document.body, outside the app root, and needs no
     // react-dom — the body renders through the same allowlist parser.
     function toastHost() {
-      let host = document.querySelector('.ofm_toasts')
+      let host = document.querySelector('.tks_toasts')
       if (host === null) {
         host = document.createElement('div')
-        host.className = 'ofm_toasts'
+        host.className = 'tks_toasts'
         document.body.appendChild(host)
       }
       return host
@@ -2927,13 +2927,13 @@ const sharedFactory = require => {
       try {
         const host = toastHost()
         const card = document.createElement('div')
-        card.className = 'ofm_toast' + (tone === undefined ? '' : ` ${tone}`)
+        card.className = 'tks_toast' + (tone === undefined ? '' : ` ${tone}`)
         const head = document.createElement('div')
-        head.className = 'ofm_toasttitle'
+        head.className = 'tks_toasttitle'
         head.appendChild(document.createTextNode(title ?? ''))
         const close = document.createElement('button')
         close.type = 'button'
-        close.className = 'ofm_toastclose'
+        close.className = 'tks_toastclose'
         // No locale lookup in here on purpose: showToast also runs from the
         // push subscription before any `t` binding is in scope, and a throw
         // inside this try/catch would silently swallow the whole toast.
@@ -2945,22 +2945,22 @@ const sharedFactory = require => {
         card.appendChild(head)
         if (body !== undefined && body !== '') {
           const area = document.createElement('div')
-          area.className = 'ofm_toastbody'
+          area.className = 'tks_toastbody'
           area.textContent = String(body)
           card.appendChild(area)
         } else if (html !== undefined) {
           const area = document.createElement('div')
-          area.className = 'ofm_toastbody'
+          area.className = 'tks_toastbody'
           for (const node of htmlToDom(parseSafeHtml(html))) area.appendChild(node)
           card.appendChild(area)
         }
         if (actions.length > 0) {
           const row = document.createElement('div')
-          row.className = 'ofm_toastactions'
+          row.className = 'tks_toastactions'
           for (const action of actions) {
             const btn = document.createElement('button')
             btn.type = 'button'
-            btn.className = 'ofm_btn'
+            btn.className = 'tks_btn'
             btn.textContent = action.label
             btn.addEventListener('click', () => { card.remove(); action.onClick?.() })
             row.appendChild(btn)
@@ -2993,25 +2993,25 @@ const sharedFactory = require => {
      *  showToast's comment below). */
     function showUrgentModal({ title, html, confirmLabel, onClose, holdMs = 0, holdHint = '' }) {
       try {
-        document.querySelector('.ofm_scrim[data-ofm-urgent]')?.remove()
+        document.querySelector('.tks_scrim[data-tks-urgent]')?.remove()
         const scrim = document.createElement('div')
-        scrim.className = 'ofm_scrim'
-        scrim.setAttribute('data-ofm-urgent', 'true')
+        scrim.className = 'tks_scrim'
+        scrim.setAttribute('data-tks-urgent', 'true')
         const modal = document.createElement('div')
-        modal.className = 'ofm_modal'
+        modal.className = 'tks_modal'
         modal.setAttribute('role', 'alertdialog')
         modal.setAttribute('aria-modal', 'true')
         const head = document.createElement('div')
-        head.className = 'ofm_modalhead'
+        head.className = 'tks_modalhead'
         head.textContent = title ?? ''
         const body = document.createElement('div')
-        body.className = 'ofm_modalbody'
+        body.className = 'tks_modalbody'
         for (const node of htmlToDom(parseSafeHtml(html ?? ''))) body.appendChild(node)
         const foot = document.createElement('div')
-        foot.className = 'ofm_modalfoot'
+        foot.className = 'tks_modalfoot'
         const ok = document.createElement('button')
         ok.type = 'button'
-        ok.className = 'ofm_btn primary'
+        ok.className = 'tks_btn primary'
         ok.textContent = confirmLabel ?? 'OK'
         ok.addEventListener('click', () => {
           if (ok.disabled === true) return
@@ -3031,7 +3031,7 @@ const sharedFactory = require => {
         // 倒计时提示行：告诉用户这不是坏的按钮，是刻意的三秒。
         let hint = remaining > 0 ? document.createElement('span') : undefined
         if (hint !== undefined) {
-          hint.className = 'ofm_holdhint'
+          hint.className = 'tks_holdhint'
           hint.setAttribute('aria-live', 'polite')
           foot.appendChild(hint)
         }
@@ -3060,7 +3060,7 @@ const sharedFactory = require => {
 
     const Switch = (props) => h('button', {
       type: 'button',
-      className: 'ofm_switch',
+      className: 'tks_switch',
       role: 'switch',
       'aria-label': props.label,
       'aria-checked': props.checked ? 'true' : 'false',
@@ -3072,13 +3072,13 @@ const sharedFactory = require => {
       onClick: props.onChange,
     }, h('i'), props.label === undefined ? null : h('span', null, props.label))
 
-    const Pill = (props) => h('span', { className: `ofm_pill${props.strong ? ' strong' : ''}` },
-      props.tone === undefined ? null : h('span', { className: `ofm_dot ${props.tone}` }),
+    const Pill = (props) => h('span', { className: `tks_pill${props.strong ? ' strong' : ''}` },
+      props.tone === undefined ? null : h('span', { className: `tks_dot ${props.tone}` }),
       props.children)
 
     const Button = props => h('button', {
       type: 'button',
-      className: 'ofm_btn' + (props.kind === undefined ? '' : ' ' + props.kind),
+      className: 'tks_btn' + (props.kind === undefined ? '' : ' ' + props.kind),
       disabled: props.disabled,
       onClick: props.onClick,
       title: props.title,
@@ -3087,16 +3087,16 @@ const sharedFactory = require => {
     }, props.children)
 
     function Section(props) {
-      return h('section', { className: 'ofm_sec' },
-        h('div', { className: 'ofm_sechead' },
-          h('span', { className: 'ofm_sec_title' }, props.title),
-          props.hint === undefined ? null : h('span', { className: 'ofm_sec_hint' }, props.hint)),
+      return h('section', { className: 'tks_sec' },
+        h('div', { className: 'tks_sechead' },
+          h('span', { className: 'tks_sec_title' }, props.title),
+          props.hint === undefined ? null : h('span', { className: 'tks_sec_hint' }, props.hint)),
         props.children)
     }
 
     function Panel(props) {
-      return h('div', { className: 'ofm_panel' },
-        props.title === undefined ? null : h('div', { className: 'ofm_paneltitle' }, props.title, props.hint === undefined ? null : h('span', { className: 'ofm_sec_hint' }, props.hint)),
+      return h('div', { className: 'tks_panel' },
+        props.title === undefined ? null : h('div', { className: 'tks_paneltitle' }, props.title, props.hint === undefined ? null : h('span', { className: 'tks_sec_hint' }, props.hint)),
         props.children)
     }
 
@@ -3105,17 +3105,17 @@ const sharedFactory = require => {
       const { days, t } = props
       const cells = useMemo(() => buildHeatCells(days), [days])
       const peak = cells.reduce((max, cell) => Math.max(max, cell.total), 0)
-      if (cells.length === 0) return h('p', { className: 'ofm_note' }, t('heat.empty'))
+      if (cells.length === 0) return h('p', { className: 'tks_note' }, t('heat.empty'))
       const level = value => value === 0 ? '' : peak === 0 ? '' : value / peak > 0.66 ? 'l4' : value / peak > 0.4 ? 'l3' : value / peak > 0.16 ? 'l2' : 'l1'
       return h(Fragment, null,
-        h('div', { className: 'ofm_heat', role: 'img', 'aria-label': t('heat.title') },
+        h('div', { className: 'tks_heat', role: 'img', 'aria-label': t('heat.title') },
           cells.map((cell, index) => h('div', {
             key: `${cell.day}-${index}`,
-            className: 'ofm_cell ' + level(cell.total),
+            className: 'tks_cell ' + level(cell.total),
             title: `${cell.day} · ${cell.total.toLocaleString()} tokens${cell.models.length ? ` · ${cell.models.join(', ')}` : ''}`,
           }))),
-        h('div', { className: 'ofm_scale' }, t('heat.legend'),
-          ['l1', 'l2', 'l3', 'l4'].map(cls => h('span', { key: cls, className: `ofm_cell ${cls}` })),
+        h('div', { className: 'tks_scale' }, t('heat.legend'),
+          ['l1', 'l2', 'l3', 'l4'].map(cls => h('span', { key: cls, className: `tks_cell ${cls}` })),
           t('heat.legendMore')))
     }
 
@@ -3153,14 +3153,14 @@ const sharedFactory = require => {
       const area = `${line} L${points[points.length - 1].x.toFixed(1)},${height - pad.bottom} L${points[0].x.toFixed(1)},${height - pad.bottom} Z`
       const color = metric === 'total' ? 'var(--dsw-alias-state-business-primary)' : (props.color ?? 'var(--dsw-alias-state-business-primary)')
       const ticks = [0, 0.5, 1].map(frac => ({ y: pad.top + frac * (height - pad.top - pad.bottom), label: kilo(peak * (1 - frac)) }))
-      return h('svg', { className: 'ofm_svg', viewBox: `0 0 ${width} ${height}`, preserveAspectRatio: 'none', role: 'img' },
-        h('defs', null, h('linearGradient', { id: 'ofmFill', x1: '0', y1: '0', x2: '0', y2: '1' },
+      return h('svg', { className: 'tks_svg', viewBox: `0 0 ${width} ${height}`, preserveAspectRatio: 'none', role: 'img' },
+        h('defs', null, h('linearGradient', { id: 'tksFill', x1: '0', y1: '0', x2: '0', y2: '1' },
           h('stop', { offset: '0%', 'stop-color': color, 'stopOpacity': '0.32' }),
           h('stop', { offset: '100%', 'stop-color': color, 'stopOpacity': '0.02' }))),
         ticks.map(tick => h('g', { key: tick.y },
           h('line', { x1: pad.left, x2: width - pad.right, y1: tick.y, y2: tick.y, stroke: 'var(--dsw-alias-border-l1)', strokeWidth: 1, strokeDasharray: tick.label === '0' ? undefined : '3 4' }),
           h('text', { x: pad.left - 6, y: tick.y + 3.5, textAnchor: 'end', fontSize: 9.5, fill: 'var(--dsw-alias-label-tertiary)' }, tick.label))),
-        h('path', { d: area, fill: 'url(#ofmFill)' }),
+        h('path', { d: area, fill: 'url(#tksFill)' }),
         h('path', { d: line, fill: 'none', stroke: color, strokeWidth: 1.9, strokeLinejoin: 'round', strokeLinecap: 'round', vectorEffect: 'non-scaling-stroke' }),
         rows.length > 1 ? [rows[0], rows[Math.floor(rows.length / 2)], rows[rows.length - 1]].map((row, i) => h('text', {
           key: `x${i}`,
@@ -3171,14 +3171,14 @@ const sharedFactory = require => {
 
     function Sparkline(props) {
       const values = props.values
-      if (values.length < 2) return h('span', { className: 'ofm_note' }, props.t('speed.none'))
+      if (values.length < 2) return h('span', { className: 'tks_note' }, props.t('speed.none'))
       const width = 150
       const height = 30
       const peak = Math.max(...values, 1)
       const floor = Math.min(...values, 0)
       const span = Math.max(1e-6, peak - floor)
       const line = values.map((value, index) => `${index === 0 ? 'M' : 'L'}${(index / (values.length - 1) * width).toFixed(1)},${(height - ((value - floor) / span) * (height - 4) - 2).toFixed(1)}`).join(' ')
-      return h('svg', { className: 'ofm_svg', viewBox: `0 0 ${width} ${height}`, preserveAspectRatio: 'none', style: { height } },
+      return h('svg', { className: 'tks_svg', viewBox: `0 0 ${width} ${height}`, preserveAspectRatio: 'none', style: { height } },
         h('path', { d: line, fill: 'none', stroke: props.color ?? 'var(--dsw-alias-state-business-primary)', strokeWidth: 1.6, strokeLinejoin: 'round', vectorEffect: 'non-scaling-stroke' }))
     }
 
@@ -3221,89 +3221,89 @@ const sharedFactory = require => {
           id, label: CAPABILITY_TAGS[id].label(), title: CAPABILITY_TAGS[id].title(),
         }).filter(tag => tag !== null)
         : undefined
-      return h('article', { className: 'ofm_card' + (dim ? ' dim' : '') + (m.pinned === true ? ' pinned' : '') },
+      return h('article', { className: 'tks_card' + (dim ? ' dim' : '') + (m.pinned === true ? ' pinned' : '') },
         // Two rows, not one: the chips row carries the channel tag and the
         // badges, and the model name gets a full-width row of its own. They
         // used to share one flex line, where the name was the only child that
         // could shrink — so a card with NEW + 爆 + a status badge left it
         // about seven pixels and the name rendered as "EA…". A name is the one
         // thing on the card that must never be the thing that gives way.
-        h('div', { className: 'ofm_cardhead' },
-          h('span', { className: 'ofm_badge ' + (listed ? 'unknown' : m.availability), title: listed ? t('hint.listed') : undefined }, listed ? t('state.listed') : t(stateKey))),
-        h('div', { className: 'ofm_cardname', title: m.name }, m.name),
-        h('div', { className: 'ofm_id', title: m.id }, m.label ?? m.id),
-        h('div', { className: 'ofm_tags' },
-          m.hiddenByUser === true ? h('span', { className: 'ofm_tag' }, t('visibility.hidden')) : null,
-          m.fast === true ? h('span', { className: 'ofm_tag fast', title: t('tag.fastTitle') }, t('tag.fast')) : null,
-          h('span', { className: 'ofm_tag' }, m.vision ? t('tag.vision') : t('tag.text')),
-          m.reasoning ? h('span', { className: 'ofm_tag' }, m.canDisableThinking === false ? t('tag.thinkingShared') : t('tag.thinking')) : null,
-          h('span', { className: 'ofm_tag' }, `${t('tag.context')} ${kilo(m.contextWindow)}`),
-          h('span', { className: 'ofm_tag' }, `${t('tag.output')} ${kilo(m.maxOutput)}`),
+        h('div', { className: 'tks_cardhead' },
+          h('span', { className: 'tks_badge ' + (listed ? 'unknown' : m.availability), title: listed ? t('hint.listed') : undefined }, listed ? t('state.listed') : t(stateKey))),
+        h('div', { className: 'tks_cardname', title: m.name }, m.name),
+        h('div', { className: 'tks_id', title: m.id }, m.label ?? m.id),
+        h('div', { className: 'tks_tags' },
+          m.hiddenByUser === true ? h('span', { className: 'tks_tag' }, t('visibility.hidden')) : null,
+          m.fast === true ? h('span', { className: 'tks_tag fast', title: t('tag.fastTitle') }, t('tag.fast')) : null,
+          h('span', { className: 'tks_tag' }, m.vision ? t('tag.vision') : t('tag.text')),
+          m.reasoning ? h('span', { className: 'tks_tag' }, m.canDisableThinking === false ? t('tag.thinkingShared') : t('tag.thinking')) : null,
+          h('span', { className: 'tks_tag' }, `${t('tag.context')} ${kilo(m.contextWindow)}`),
+          h('span', { className: 'tks_tag' }, `${t('tag.output')} ${kilo(m.maxOutput)}`),
           rung === undefined ? null
-            : h('span', { className: 'ofm_tag', title: t('tag.rungTitle').replace('{ladder}', m.budgets.map(row => `${row.name} ${kilo(row.tokens)}`).join(' · ')) },
+            : h('span', { className: 'tks_tag', title: t('tag.rungTitle').replace('{ladder}', m.budgets.map(row => `${row.name} ${kilo(row.tokens)}`).join(' · ')) },
               `${t('tag.rung')} ${kilo(rung.tokens)}`),
           levels === undefined ? null
-            : h('span', { className: 'ofm_tag', title: t('tag.levelsTitle') }, `${t('tag.levels')} ${levels}`)),
+            : h('span', { className: 'tks_tag', title: t('tag.levelsTitle') }, `${t('tag.levels')} ${levels}`)),
         // Capability tags answer a different question from the spec tags above:
         // those say "how big are its limits", these say "what is it good at"
         // (issue #869). Derived from the entry's own fields by
         // `capabilityTagsOf`, so a model with no declared facts gets no claim.
-        capabilityTags === undefined ? null : h('div', { className: 'ofm_tags ofm_captags' },
-          h('span', { className: 'ofm_caplabel' }, t('tag.capabilities')),
+        capabilityTags === undefined ? null : h('div', { className: 'tks_tags tks_captags' },
+          h('span', { className: 'tks_caplabel' }, t('tag.capabilities')),
           capabilityTags.map(tag => h('span', {
-            className: `ofm_tag cap ${tag.id}`,
+            className: `tks_tag cap ${tag.id}`,
             key: tag.id,
             title: tag.title,
           }, tag.label))),
-        listed ? h('p', { className: 'ofm_note' }, t('hint.listed'))
-          : manual && m.availability !== 'available' ? h('p', { className: 'ofm_note' }, m.detail || t(stateKey))
-          : m.availability === 'region-blocked' ? h('p', { className: 'ofm_note' }, t(stateKey))
-          : m.availability === 'unknown' ? h('p', { className: 'ofm_note' }, t('hint.unknown'))
-            : m.availability === 'unavailable' ? h('p', { className: 'ofm_note', title: m.detail ?? '' }, t('hint.hidden'))
-              : h('div', { className: 'ofm_metrics' },
+        listed ? h('p', { className: 'tks_note' }, t('hint.listed'))
+          : manual && m.availability !== 'available' ? h('p', { className: 'tks_note' }, m.detail || t(stateKey))
+          : m.availability === 'region-blocked' ? h('p', { className: 'tks_note' }, t(stateKey))
+          : m.availability === 'unknown' ? h('p', { className: 'tks_note' }, t('hint.unknown'))
+            : m.availability === 'unavailable' ? h('p', { className: 'tks_note', title: m.detail ?? '' }, t('hint.hidden'))
+              : h('div', { className: 'tks_metrics' },
                 m.ttftMs === undefined || m.ttftMs === 0 ? null : h('span', null, t('tag.latency'), ' ', h('b', null, Math.round(m.ttftMs)), ' ms'),
                 h('span', null, manual ? t('pref.measuredAt') : t('pref.probedAt'), ' ', h('b', null, ago(m.probedAt, t.locale)))),
-        m.canDisableThinking === false ? h('p', { className: 'ofm_note' }, t('hint.sharedBudget')) : null,
+        m.canDisableThinking === false ? h('p', { className: 'tks_note' }, t('hint.sharedBudget')) : null,
         perf === undefined || perf.settling === true ? null : h(Fragment, null,
           // The site's own performance strip, reproduced: a 24-tick success bar
           // under its rate, then latency and throughput, then 详情. The bar is
           // the whole point — it shows the shape of the day, not just its
           // average, so a model that was fine this morning and is failing now
           // cannot hide behind a healthy-looking mean.
-          h('div', { className: 'ofm_perf' },
-            h('dl', { className: 'ofm_perfstats' },
-              h('div', { className: 'ofm_perfcol status' },
-                h('dt', { className: 'ofm_perflabel', title: t('perf.rateTitle') },
+          h('div', { className: 'tks_perf' },
+            h('dl', { className: 'tks_perfstats' },
+              h('div', { className: 'tks_perfcol status' },
+                h('dt', { className: 'tks_perflabel', title: t('perf.rateTitle') },
                   h('span', null, t('perf.rate')),
-                  h('span', { className: 'ofm_perfnum' }, `${perf.rate.toFixed(2)}%`)),
-                h('dd', { className: 'ofm_perfbars', title: t('perf.barsTitle'), role: 'img',
+                  h('span', { className: 'tks_perfnum' }, `${perf.rate.toFixed(2)}%`)),
+                h('dd', { className: 'tks_perfbars', title: t('perf.barsTitle'), role: 'img',
                   'aria-label': t('perf.barsTitle') },
                   (perf.ticks ?? []).map((tick, i) => h('span', {
-                    key: i, className: 'ofm_perfbar ' + perfTone(tick),
+                    key: i, className: 'tks_perfbar ' + perfTone(tick),
                   })))),
-              h('div', { className: 'ofm_perfcol value' },
-                h('dt', { className: 'ofm_perflabel' }, t('perf.latency')),
-                h('dd', { className: 'ofm_perfnum wide' }, formatLatency(perf.latencyMs))),
-              h('div', { className: 'ofm_perfcol value' },
-                h('dt', { className: 'ofm_perflabel' }, t('perf.speed')),
-                h('dd', { className: 'ofm_perfnum wide' }, formatSpeed(perf.speed)))),
+              h('div', { className: 'tks_perfcol value' },
+                h('dt', { className: 'tks_perflabel' }, t('perf.latency')),
+                h('dd', { className: 'tks_perfnum wide' }, formatLatency(perf.latencyMs))),
+              h('div', { className: 'tks_perfcol value' },
+                h('dt', { className: 'tks_perflabel' }, t('perf.speed')),
+                h('dd', { className: 'tks_perfnum wide' }, formatSpeed(perf.speed)))),
             h('button', {
-              type: 'button', className: 'ofm_perfmore', 'aria-expanded': perfOpen ? 'true' : 'false',
+              type: 'button', className: 'tks_perfmore', 'aria-expanded': perfOpen ? 'true' : 'false',
               onClick: () => setPerfOpen(open => !open),
-            }, perfOpen ? t('perf.less') : t('perf.more'), h('span', { className: 'ofm_perfchev' }, perfOpen ? '▴' : '▾')),
+            }, perfOpen ? t('perf.less') : t('perf.more'), h('span', { className: 'tks_perfchev' }, perfOpen ? '▴' : '▾')),
             // The window the figures describe. Without it a reader has to guess
             // whether "92%" is this hour or the whole day — and the bar's shape
             // is only meaningful once you know how far back it reaches.
-            h('p', { className: 'ofm_perfnote' },
+            h('p', { className: 'tks_perfnote' },
               t('perf.windowNote').replace('{h}', String(perf.windowHours ?? 24)))),
           perfOpen ? h(PerfCharts, { modelId: m.id, t }) : null),
-        onVisibility === undefined ? null : h('div', { className: 'ofm_sec' },
+        onVisibility === undefined ? null : h('div', { className: 'tks_sec' },
           h(Switch, { checked: m.hiddenByUser !== true, label: t('visibility.showModel'),
             disabled: busy || m.hiddenByGroup === true, onChange: () => onVisibility(m) }),
-          m.hiddenByGroup === true ? h('p', { className: 'ofm_note' }, t('visibility.groupHidden')) : null),
-        onBench === undefined ? null : h('div', { className: 'ofm_row' },
+          m.hiddenByGroup === true ? h('p', { className: 'tks_note' }, t('visibility.groupHidden')) : null),
+        onBench === undefined ? null : h('div', { className: 'tks_row' },
           h(Button, { disabled: bench?.running === true, onClick: () => onBench(m) }, bench?.running === true ? t('bench.running') : t('bench.run')),
-          bench?.result === undefined ? null : h('span', { className: 'ofm_note' }, bench.result)))
+          bench?.result === undefined ? null : h('span', { className: 'tks_note' }, bench.result)))
     }
 
     /**
@@ -3339,21 +3339,21 @@ const sharedFactory = require => {
     function PerfCharts(props) {
       const { modelId, t } = props
       const { status, series } = usePerfSeries(modelId, true)
-      if (status === 'loading') return h('p', { className: 'ofm_perfnote' }, t('perf.loading'))
-      if (series === null) return h('p', { className: 'ofm_perfnote' }, t('perf.noSeries'))
-      return h('div', { className: 'ofm_charts' },
-        h('div', { className: 'ofm_chartblock' },
-          h('div', { className: 'ofm_charthead' },
-            h('span', { className: 'ofm_charttitle' }, t('perf.latencyTrend')),
-            h('span', { className: 'ofm_chartsub' }, t('perf.latencySub'))),
+      if (status === 'loading') return h('p', { className: 'tks_perfnote' }, t('perf.loading'))
+      if (series === null) return h('p', { className: 'tks_perfnote' }, t('perf.noSeries'))
+      return h('div', { className: 'tks_charts' },
+        h('div', { className: 'tks_chartblock' },
+          h('div', { className: 'tks_charthead' },
+            h('span', { className: 'tks_charttitle' }, t('perf.latencyTrend')),
+            h('span', { className: 'tks_chartsub' }, t('perf.latencySub'))),
           h(PerfTrendChart, {
             points: series, pick: point => point.latencyMs, min: 0, unit: ' ms',
             color: '#2563eb', t, label: t('perf.latencyTrend'),
           })),
-        h('div', { className: 'ofm_chartblock' },
-          h('div', { className: 'ofm_charthead' },
-            h('span', { className: 'ofm_charttitle' }, t('perf.rateTrend')),
-            h('span', { className: 'ofm_chartsub' }, t('perf.rateSub'))),
+        h('div', { className: 'tks_chartblock' },
+          h('div', { className: 'tks_charthead' },
+            h('span', { className: 'tks_charttitle' }, t('perf.rateTrend')),
+            h('span', { className: 'tks_chartsub' }, t('perf.rateSub'))),
           h(PerfTrendChart, {
             points: series, pick: point => point.rate, min: 0, max: 100, unit: '%',
             color: '#10b981', t, label: t('perf.rateTrend'),
@@ -3402,7 +3402,7 @@ const sharedFactory = require => {
       const H = 116
       const pad = { left: 34, right: 6, top: 8, bottom: 18 }
       const rows = points.filter(point => pick(point) !== null && pick(point) !== undefined)
-      if (rows.length < 2) return h('p', { className: 'ofm_perfnote' }, t('perf.noSeries'))
+      if (rows.length < 2) return h('p', { className: 'tks_perfnote' }, t('perf.noSeries'))
       const lo = min === undefined ? 0 : min
       const hi = max === undefined ? Math.max(...rows.map(pick)) : max
       // Five gridlines on a round ladder, the way the site labels its axis
@@ -3422,23 +3422,23 @@ const sharedFactory = require => {
         const d = new Date(ts * 1000)
         return `${String(d.getHours()).padStart(2, '0')}:00`
       }
-      return h('svg', { className: 'ofm_chart', viewBox: `0 0 ${W} ${H}`, role: 'img',
+      return h('svg', { className: 'tks_chart', viewBox: `0 0 ${W} ${H}`, role: 'img',
         'aria-label': props.label },
         ticks.map((tick, i) => h('g', { key: i },
           h('line', { x1: pad.left, x2: W - pad.right, y1: y(tick), y2: y(tick),
-            className: 'ofm_chartgrid', strokeDasharray: i === 0 ? undefined : '3 3' }),
-          h('text', { x: pad.left - 5, y: y(tick) + 3, className: 'ofm_chartaxis', textAnchor: 'end' },
+            className: 'tks_chartgrid', strokeDasharray: i === 0 ? undefined : '3 3' }),
+          h('text', { x: pad.left - 5, y: y(tick) + 3, className: 'tks_chartaxis', textAnchor: 'end' },
             tickLabel(tick)))),
         h('path', { d: path, fill: 'none', stroke: color, strokeWidth: 1.6,
           strokeLinejoin: 'round', strokeLinecap: 'round' }),
         rows.map((point, i) => h('circle', {
           key: i, cx: x(i), cy: y(pick(point)), r: 1.9,
           fill: tone === undefined ? color : tone(point),
-          className: 'ofm_chartdot',
+          className: 'tks_chartdot',
         })),
         // Four hour labels across the window, as the site spaces them.
         [0, Math.floor(rows.length / 3), Math.floor((rows.length * 2) / 3), rows.length - 1].map((idx, i) => h('text', {
-          key: `x${i}`, x: x(idx), y: H - 5, className: 'ofm_chartaxis',
+          key: `x${i}`, x: x(idx), y: H - 5, className: 'tks_chartaxis',
           textAnchor: i === 0 ? 'start' : i === 3 ? 'end' : 'middle',
         }, hourLabel(rows[idx].ts))))
     }
@@ -3499,9 +3499,9 @@ const sharedFactory = require => {
       // the order is the same in the onboarding roster, and a
       // row that is not featured keeps its upstream order.
       const lead = list => [...list].sort((a, b) => (b.pinned === true ? 1 : 0) - (a.pinned === true ? 1 : 0))
-      const available = lead(roster.filter(m => m.route === 'our-free-model'))
-      const limited = lead(roster.filter(m => m.route === 'our-free-model-region'))
-      const unlisted = lead(roster.filter(m => m.route !== 'our-free-model' && m.route !== 'our-free-model-region'))
+      const available = lead(roster.filter(m => m.route === 'token-station'))
+      const limited = lead(roster.filter(m => m.route === 'token-station-region'))
+      const unlisted = lead(roster.filter(m => m.route !== 'token-station' && m.route !== 'token-station-region'))
       const toggleModel = onApply === undefined ? undefined : model => {
         const ids = summary.settings.hiddenModelIds ?? []
         if (model.hiddenByUser === true) {
@@ -3511,10 +3511,10 @@ const sharedFactory = require => {
         return onApply({ hiddenModelIds: ids.includes(model.id) ? ids : [...ids, model.id] })
       }
       const group = (title, list, hint) => list.length === 0 ? null
-        : h('div', { className: 'ofm_sec', style: { gap: 8 } },
-          h('div', { className: 'ofm_row' }, h('span', { className: 'ofm_sec_title', style: { fontSize: 12.5 } }, title),
-            hint === undefined ? null : h('span', { className: 'ofm_sec_hint' }, hint)),
-          h('div', { className: 'ofm_grid' }, list.map(m => h(ModelCard, {
+        : h('div', { className: 'tks_sec', style: { gap: 8 } },
+          h('div', { className: 'tks_row' }, h('span', { className: 'tks_sec_title', style: { fontSize: 12.5 } }, title),
+            hint === undefined ? null : h('span', { className: 'tks_sec_hint' }, hint)),
+          h('div', { className: 'tks_grid' }, list.map(m => h(ModelCard, {
             key: m.id, model: m, t, onBench,
             onVisibility: toggleModel, busy,
             perf: perfFigures[m.id],
@@ -3536,7 +3536,7 @@ const sharedFactory = require => {
     // saturation, so the panel and the server can never disagree about the
     // color. The panel renders nothing at all when the host has no lane or the
     // gateway is dark — a gauge that lies would be worse than no gauge.
-    const POOL_REPO_URL = 'https://github.com/Ebony-Vinyl/dsh-our-free-model'
+    const POOL_REPO_URL = 'https://github.com/shepherd-chenxs/token-station'
     const FISH_PATH = 'M1 7c2.5-3.5 7-5 11-3.2L18.5 1v12L12 10.2C8 12 3.5 10.5 1 7zm16.4 0l5.1-3.4v6.8L17.4 7zM8.4 5.6a1 1 0 11-2 0 1 1 0 012 0z'
 
     /**
@@ -3557,25 +3557,25 @@ const sharedFactory = require => {
         observer.observe(tankRef.current)
         return () => observer.disconnect()
       }, [filled])
-      const fish = ['f1', 'f2', 'f3'].map(name => h('i', { className: `ofm_fish ${name}`, key: name },
+      const fish = ['f1', 'f2', 'f3'].map(name => h('i', { className: `tks_fish ${name}`, key: name },
         h('svg', { viewBox: '0 0 24 14' }, h('path', { d: FISH_PATH }))))
-      const bubbles = ['b1', 'b2', 'b3', 'b4', 'b5'].map(name => h('i', { className: `ofm_bubble ${name}`, key: name }))
+      const bubbles = ['b1', 'b2', 'b3', 'b4', 'b5'].map(name => h('i', { className: `tks_bubble ${name}`, key: name }))
       if (pct === null || pct === undefined) return null
       return h('div', {
-        className: `ofm_tank ${level}${size === 'xl' ? ' xl' : ''}`,
+        className: `tks_tank ${level}${size === 'xl' ? ' xl' : ''}`,
         ref: tankRef,
-        'data-ofm-motion': filled && visible ? 'on' : 'off',
+        'data-tks-motion': filled && visible ? 'on' : 'off',
         role: 'img',
         'aria-label': label ?? `${pct}%`,
         style: { '--lvl': `${Math.max(0, Math.min(100, pct))}%` },
       },
-        h('div', { className: 'ofm_tankwater' },
-          h('div', { className: 'ofm_tankdeep' }, ...bubbles, ...fish),
-          h('i', { className: 'ofm_wave w1' }),
-          h('i', { className: 'ofm_wave w2' })),
-        h('i', { className: 'ofm_tankrays' }),
-        h('i', { className: 'ofm_tankshine' }),
-        h('div', { className: 'ofm_tankglass' }))
+        h('div', { className: 'tks_tankwater' },
+          h('div', { className: 'tks_tankdeep' }, ...bubbles, ...fish),
+          h('i', { className: 'tks_wave w1' }),
+          h('i', { className: 'tks_wave w2' })),
+        h('i', { className: 'tks_tankrays' }),
+        h('i', { className: 'tks_tankshine' }),
+        h('div', { className: 'tks_tankglass' }))
     }
 
     function Dashboard(props) {
@@ -3621,7 +3621,7 @@ const sharedFactory = require => {
         ? 'var(--dsw-alias-state-business-primary)'
         : SEASON[Math.max(0, models.findIndex(m => m.model === metric)) % SEASON.length]
 
-      const headline = h('div', { className: 'ofm_stats' },
+      const headline = h('div', { className: 'tks_stats' },
         stat(kilo(stats.grand.input + stats.grand.output), t('curve.tokens')),
         stat(kilo(stats.grand.output), t('stat.output')),
         stat(kilo(stats.grand.reasoning), t('stat.reasoning')),
@@ -3633,18 +3633,18 @@ const sharedFactory = require => {
 
       const heatmap = h(Panel, { title: t('heat.title') }, h(Heatmap, { days, t }))
 
-      const legend = h('div', { className: 'ofm_chips' },
+      const legend = h('div', { className: 'tks_chips' },
         chip(t('curve.total'), metric === 'total', SEASON[0], () => setMetric('total')),
         models.map((m, index) => chip(m.name, metric === m.model, SEASON[index % SEASON.length], () => setMetric(m.model))))
 
       const curve = h(Panel, { title: t('curve.title') },
-        h('div', { className: 'ofm_row' },
-          h('div', { className: 'ofm_seg' },
+        h('div', { className: 'tks_row' },
+          h('div', { className: 'tks_seg' },
             segButton(t('curve.tokens'), mode === 'tokens', () => setMode('tokens')),
             segButton(t('curve.requests'), mode === 'requests', () => setMode('requests'))),
           legend),
         h(TrendChart, { series: cumulative, mode, metric, color }),
-        active === undefined ? null : h('p', { className: 'ofm_note' },
+        active === undefined ? null : h('p', { className: 'tks_note' },
           active.name, ' · ', String(active.calls), ' ', t('speed.calls'),
           active.tps === null || active.tps === undefined ? null : ' · ',
           active.tps === null || active.tps === undefined ? null : `${active.tps} ${t('unit.tokPerSec')}`))
@@ -3662,31 +3662,31 @@ const sharedFactory = require => {
       }
       const originOf = value => ({ chat: t('last.originChat'), harness: t('last.originHarness'), forward: t('last.originForward'), bench: t('last.originBench') })[value] ?? String(value ?? '')
       const lastTurnStrip = lastSample === null ? null : h('div',
-        { className: 'ofm_row', style: { flexWrap: 'wrap', gap: 14, alignItems: 'baseline', paddingBottom: 10, marginBottom: 12, borderBottom: '1px solid var(--dsw-alias-border-l1)' } },
+        { className: 'tks_row', style: { flexWrap: 'wrap', gap: 14, alignItems: 'baseline', paddingBottom: 10, marginBottom: 12, borderBottom: '1px solid var(--dsw-alias-border-l1)' } },
         h('b', { style: { fontSize: 13 } }, t('last.title')),
         h('b', { style: { fontSize: 13 } }, nameOfModel(lastSample.model)),
-        h('span', { className: 'ofm_note' },
+        h('span', { className: 'tks_note' },
           `${originOf(lastSample.origin)} · ${t('last.input')} ${kilo(lastSample.input)} · ${t('col.output')} ${kilo(lastSample.output)} tok`
           + (lastSample.ttftMs != null ? ` · ${t('speed.ttft')} ${Math.round(lastSample.ttftMs)} ${t('unit.ms')}` : '')
           + (lastSample.tps != null ? ` · ${t('speed.tps')} ${Math.round(lastSample.tps)} ${t('unit.tokPerSec')}` : '')
           + (lastSample.ok === false ? ` · ${t('speed.failed')}` : '')),
-        h('span', { className: 'ofm_note', style: { marginLeft: 'auto' } }, agoOf(lastSample.at)))
+        h('span', { className: 'tks_note', style: { marginLeft: 'auto' } }, agoOf(lastSample.at)))
 
       const speed = h(Panel, { title: t('speed.title'), hint: recent.length + ' ' + t('speed.calls') },
         recent.length === 0
-          ? h('p', { className: 'ofm_note' }, t('speed.none'))
+          ? h('p', { className: 'tks_note' }, t('speed.none'))
           : h(Fragment, null,
             lastTurnStrip,
-            h('div', { className: 'ofm_row', style: { gap: 24 } },
+            h('div', { className: 'tks_row', style: { gap: 24 } },
               sparkCell(t('speed.tps'), streamed.map(s => s.tps), SEASON[0], value => Math.round(value) + ' ' + t('unit.tokPerSec'), t, weightedTps),
               sparkCell(t('speed.ttft'), latencies.map(s => s.ttftMs), SEASON[2], value => Math.round(value) + ' ' + t('unit.ms'), t),
               sparkCell(t('stat.output'), recent.map(s => s.output), SEASON[1], value => kilo(value) + ' tok', t)),
-            h('p', { className: 'ofm_note' }, t('speed.note')
+            h('p', { className: 'tks_note' }, t('speed.note')
               .replace('{n}', String(streamed.length))
               .replace('{total}', String(recent.length)))))
 
       const table = models.length === 0 ? null : h(Panel, { title: t('speed.model') },
-        h('div', { className: 'ofm_tablewrap' }, h('table', { className: 'ofm_table' },
+        h('div', { className: 'tks_tablewrap' }, h('table', { className: 'tks_table' },
           h('thead', null, h('tr', null,
             h('th', null, t('speed.model')),
             num(t('speed.calls')), num(t('speed.turns')), num(t('speed.recovered')),
@@ -3705,27 +3705,27 @@ const sharedFactory = require => {
             numTd(m.failedTurns === 0 ? '—' : m.failedTurns)))))))
 
       const historyNote = stats.logicalEstimated || stats.requestFailuresEstimated
-        ? h('p', { className: 'ofm_note' }, t('speed.estimated'))
+        ? h('p', { className: 'tks_note' }, t('speed.estimated'))
         : null
-      return h(Fragment, null, headline, h('p', { className: 'ofm_note' }, t('speed.scope')), historyNote,
-        h('div', { className: 'ofm_two' }, heatmap, curve), speed, table)
+      return h(Fragment, null, headline, h('p', { className: 'tks_note' }, t('speed.scope')), historyNote,
+        h('div', { className: 'tks_two' }, heatmap, curve), speed, table)
     }
 
     const sparkCell = (label, values, color, format, t, summary) => {
       const shown = summary !== undefined ? summary : values.length < 2 ? null : avg(values)
-      return h('div', { className: 'ofm_sec', style: { gap: 2 } },
-        h('span', { className: 'ofm_note' }, label),
+      return h('div', { className: 'tks_sec', style: { gap: 2 } },
+        h('span', { className: 'tks_note' }, label),
         h(Sparkline, { values, color, t }),
         h('b', { style: { fontSize: 15 } }, shown === null ? '—' : format(shown)))
     }
 
-    const stat = (value, label) => h('div', { className: 'ofm_stat' }, h('b', null, value), h('span', null, label))
-    const num = label => h('th', { className: 'ofm_num' }, label)
-    const numTd = value => h('td', { className: 'ofm_num' }, value === null || value === undefined ? '—' : value)
+    const stat = (value, label) => h('div', { className: 'tks_stat' }, h('b', null, value), h('span', null, label))
+    const num = label => h('th', { className: 'tks_num' }, label)
+    const numTd = value => h('td', { className: 'tks_num' }, value === null || value === undefined ? '—' : value)
     const avg = list => list.length === 0 ? 0 : list.reduce((a, b) => a + b, 0) / list.length
     const segButton = (label, on, onClick) => h('button', { type: 'button', 'aria-pressed': on ? 'true' : 'false', onClick }, label)
-    const chip = (label, on, color, onClick) => h('button', { type: 'button', className: 'ofm_chip', 'aria-pressed': on ? 'true' : 'false', onClick, style: on ? { color } : undefined },
-      h('span', { className: 'ofm_swatch', style: { background: color } }), label)
+    const chip = (label, on, color, onClick) => h('button', { type: 'button', className: 'tks_chip', 'aria-pressed': on ? 'true' : 'false', onClick, style: on ? { color } : undefined },
+      h('span', { className: 'tks_swatch', style: { background: color } }), label)
 
     // ── forward listener ──────────────────────────────────────────────────────
     function Forward(props) {
@@ -3782,50 +3782,50 @@ const sharedFactory = require => {
       const lanToggle = current => ({ ...current, lan: { ...(current?.lan ?? {}), enabled: !(current?.lan?.enabled === true) } })
 
       return h(Panel, null,
-        h('div', { className: 'ofm_row' },
+        h('div', { className: 'tks_row' },
           h(Switch, { checked: draft?.enabled === true, label: t('forward.enabled'), onChange: () => setDraft(current => ({ ...current, enabled: !(current?.enabled === true) })) }),
-          h('span', { className: 'ofm_pill' }, h('span', { className: `ofm_dot ${draft?.running === true ? 'ok' : draft?.error ? 'err' : ''}` }), draft?.running === true ? t('forward.running') : t('forward.stopped'))),
-        h('div', { className: 'ofm_row' },
-          field(t('forward.host'), h('input', { className: 'ofm_input', style: { maxWidth: 150 }, value: draft?.host ?? '127.0.0.1', onChange: e => setDraft(c => ({ ...c, host: e.target.value })) })),
-          field(t('forward.port'), h('input', { className: 'ofm_input', style: { maxWidth: 110 }, inputMode: 'numeric', value: draft?.port ?? '', onChange: e => setDraft(c => ({ ...c, port: Number(e.target.value.replace(/\D/g, '')) || 0 })) })),
+          h('span', { className: 'tks_pill' }, h('span', { className: `tks_dot ${draft?.running === true ? 'ok' : draft?.error ? 'err' : ''}` }), draft?.running === true ? t('forward.running') : t('forward.stopped'))),
+        h('div', { className: 'tks_row' },
+          field(t('forward.host'), h('input', { className: 'tks_input', style: { maxWidth: 150 }, value: draft?.host ?? '127.0.0.1', onChange: e => setDraft(c => ({ ...c, host: e.target.value })) })),
+          field(t('forward.port'), h('input', { className: 'tks_input', style: { maxWidth: 110 }, inputMode: 'numeric', value: draft?.port ?? '', onChange: e => setDraft(c => ({ ...c, port: Number(e.target.value.replace(/\D/g, '')) || 0 })) })),
           h(Button, { kind: 'primary', disabled: busy || draft?.enabled === undefined, onClick: () => onApply({ forward: { enabled: draft.enabled === true, host: draft.host, port: draft.port } }) }, t('forward.apply'))),
-        draft?.error ? h('div', { className: 'ofm_callout ofm_error' }, t('forward.error').replace('{message}', draft.error)) : null,
-        draft?.notice ? h('div', { className: 'ofm_callout' }, t('forward.notice').replace('{message}', draft.notice)) : null,
+        draft?.error ? h('div', { className: 'tks_callout tks_error' }, t('forward.error').replace('{message}', draft.error)) : null,
+        draft?.notice ? h('div', { className: 'tks_callout' }, t('forward.notice').replace('{message}', draft.notice)) : null,
         draft?.running === true ? h(Fragment, null,
-          h('div', { className: 'ofm_row' },
-            h('span', { className: 'ofm_note' }, t('forward.baseUrl')),
-            h('code', { className: 'ofm_mono', style: { padding: '4px 8px', flex: 1, minWidth: 200 } }, base),
+          h('div', { className: 'tks_row' },
+            h('span', { className: 'tks_note' }, t('forward.baseUrl')),
+            h('code', { className: 'tks_mono', style: { padding: '4px 8px', flex: 1, minWidth: 200 } }, base),
             h(Button, { kind: 'ghost', onClick: () => doCopy('base', base) }, copied === 'base' ? t('forward.copied') : t('forward.copy'))),
-          h('div', { className: 'ofm_row' },
-            h('span', { className: 'ofm_note' }, t('forward.key')),
-            h('code', { className: 'ofm_mono', style: { padding: '4px 8px', flex: 1, minWidth: 200, letterSpacing: shown ? 0 : 1 } }, key === '' ? '…' : shown ? key : '•'.repeat(24)),
+          h('div', { className: 'tks_row' },
+            h('span', { className: 'tks_note' }, t('forward.key')),
+            h('code', { className: 'tks_mono', style: { padding: '4px 8px', flex: 1, minWidth: 200, letterSpacing: shown ? 0 : 1 } }, key === '' ? '…' : shown ? key : '•'.repeat(24)),
             h(Button, { kind: 'ghost', onClick: () => setShown(value => !value) }, shown ? t('forward.hide') : t('forward.show')),
             h(Button, { kind: 'ghost', onClick: () => doCopy('key', key) }, copied === 'key' ? t('forward.copied') : t('forward.copy')),
             h(Button, { kind: 'ghost', title: t('forward.rotateWarn'), onClick: async () => { const payload = await post('/forward/rotate'); setKey(payload.key ?? ''); setShown(true) } }, t('forward.rotate'))),
-          h('div', { className: 'ofm_sec', style: { gap: 4 } }, h('span', { className: 'ofm_note' }, t('forward.example')),
-            h('pre', { className: 'ofm_mono' }, curl),
+          h('div', { className: 'tks_sec', style: { gap: 4 } }, h('span', { className: 'tks_note' }, t('forward.example')),
+            h('pre', { className: 'tks_mono' }, curl),
             h('div', null, h(Button, { kind: 'ghost', onClick: () => doCopy('curl', curl) }, copied === 'curl' ? t('forward.copied') : t('forward.copy'))))) : null,
-        h('div', { className: 'ofm_sec', style: { gap: 6, marginTop: 12 } },
-          h('div', { className: 'ofm_note' }, t('forward.lanTitle')),
-          h('div', { className: 'ofm_row' },
+        h('div', { className: 'tks_sec', style: { gap: 6, marginTop: 12 } },
+          h('div', { className: 'tks_note' }, t('forward.lanTitle')),
+          h('div', { className: 'tks_row' },
             h(Switch, { checked: lan?.enabled === true, label: t('forward.lanEnabled'), onChange: () => setDraft(lanToggle) }),
-            h('span', { className: 'ofm_pill' }, h('span', { className: `ofm_dot ${lan?.running === true ? 'ok' : lan?.error ? 'err' : ''}` }), lan?.running === true ? t('forward.lanRunning') : t('forward.lanStopped'))),
-          h('div', { className: 'ofm_row' },
-            field(t('forward.lanPort'), h('input', { className: 'ofm_input', style: { maxWidth: 110 }, inputMode: 'numeric', value: lan?.port ?? 0, onChange: e => setDraft(c => ({ ...c, lan: { ...(c?.lan ?? {}), port: Number(e.target.value.replace(/\D/g, '')) || 0 } })) })),
-            h('span', { className: 'ofm_note' }, t('forward.lanAuto')),
+            h('span', { className: 'tks_pill' }, h('span', { className: `tks_dot ${lan?.running === true ? 'ok' : lan?.error ? 'err' : ''}` }), lan?.running === true ? t('forward.lanRunning') : t('forward.lanStopped'))),
+          h('div', { className: 'tks_row' },
+            field(t('forward.lanPort'), h('input', { className: 'tks_input', style: { maxWidth: 110 }, inputMode: 'numeric', value: lan?.port ?? 0, onChange: e => setDraft(c => ({ ...c, lan: { ...(c?.lan ?? {}), port: Number(e.target.value.replace(/\D/g, '')) || 0 } })) })),
+            h('span', { className: 'tks_note' }, t('forward.lanAuto')),
             h(Button, { kind: 'primary', disabled: busy, onClick: () => onApply({ forward: { enabled: draft?.enabled === true, host: draft?.host, port: draft?.port, lan: { enabled: lan?.enabled === true, port: lan?.port ?? 0 } } }) }, t('forward.lanApply'))),
-          h('div', { className: 'ofm_callout' }, t('forward.lanWarn')),
-          h('div', { className: 'ofm_note' }, t('forward.lanHint')),
-          lan?.error ? h('div', { className: 'ofm_callout ofm_error' }, t('forward.lanError').replace('{message}', lan.error)) : null,
+          h('div', { className: 'tks_callout' }, t('forward.lanWarn')),
+          h('div', { className: 'tks_note' }, t('forward.lanHint')),
+          lan?.error ? h('div', { className: 'tks_callout tks_error' }, t('forward.lanError').replace('{message}', lan.error)) : null,
           lan?.running === true ? h(Fragment, null,
-            h('div', { className: 'ofm_row' },
-              h('span', { className: 'ofm_note' }, t('forward.lanUrl')),
-              h('code', { className: 'ofm_mono', style: { padding: '4px 8px', flex: 1, minWidth: 200 } }, lanUrl),
+            h('div', { className: 'tks_row' },
+              h('span', { className: 'tks_note' }, t('forward.lanUrl')),
+              h('code', { className: 'tks_mono', style: { padding: '4px 8px', flex: 1, minWidth: 200 } }, lanUrl),
               h(Button, { kind: 'ghost', onClick: () => doCopy('lanUrl', lanUrl) }, copied === 'lanUrl' ? t('forward.copied') : t('forward.copy'))),
-            lanHosts.length > 1 ? h('div', { className: 'ofm_note' }, t('forward.lanAlso').replace('{list}', lanHosts.slice(1).join('    '))) : null,
-            h('div', { className: 'ofm_row' },
-              h('span', { className: 'ofm_note' }, t('forward.lanKey')),
-              h('code', { className: 'ofm_mono', style: { padding: '4px 8px', flex: 1, minWidth: 200, letterSpacing: lanShown ? 0 : 1 } }, lanKey === '' ? '…' : lanShown ? lanKey : '•'.repeat(24)),
+            lanHosts.length > 1 ? h('div', { className: 'tks_note' }, t('forward.lanAlso').replace('{list}', lanHosts.slice(1).join('    '))) : null,
+            h('div', { className: 'tks_row' },
+              h('span', { className: 'tks_note' }, t('forward.lanKey')),
+              h('code', { className: 'tks_mono', style: { padding: '4px 8px', flex: 1, minWidth: 200, letterSpacing: lanShown ? 0 : 1 } }, lanKey === '' ? '…' : lanShown ? lanKey : '•'.repeat(24)),
               h(Button, { kind: 'ghost', onClick: () => setLanShown(value => !value) }, lanShown ? t('forward.hide') : t('forward.show')),
               h(Button, { kind: 'ghost', onClick: () => doCopy('lanKey', lanKey) }, copied === 'lanKey' ? t('forward.copied') : t('forward.copy')),
               h(Button, { kind: 'ghost', title: t('forward.lanRotateWarn'), onClick: async () => { const payload = await post('/forward/lan/rotate'); setLanKey(payload.key ?? ''); setLanShown(true) } }, t('forward.rotate')))) : null))
@@ -3863,7 +3863,7 @@ const sharedFactory = require => {
       const node = typeof status?.node === 'string' ? status.node : ''
       const nodeDelayMs = Number(status?.nodeDelayMs ?? 0)
       const subscription = draft?.mode !== 'client'
-      const statusLine = text => h('code', { className: 'ofm_mono', style: { padding: '4px 8px', flex: 1, minWidth: 200 } }, text)
+      const statusLine = text => h('code', { className: 'tks_mono', style: { padding: '4px 8px', flex: 1, minWidth: 200 } }, text)
       // The stored address is never in the payload this panel was rendered
       // from, so "see it" and "copy it" both cost one on-demand fetch, and the
       // masked form is all this page holds the rest of the time.
@@ -3891,14 +3891,14 @@ const sharedFactory = require => {
         onApply({ egress: patch })
       }
       return h(Panel, null,
-        h('div', { className: 'ofm_row' },
+        h('div', { className: 'tks_row' },
           h(Switch, { checked: draft?.enabled === true, label: t('egress.enabled'), onChange: () => setDraft(c => ({ ...c, enabled: !(c?.enabled === true) })) }),
-          h('span', { className: 'ofm_pill' }, h('span', { className: `ofm_dot ${draft?.active === true ? 'ok' : draft?.error ? 'err' : ''}` }), draft?.active === true ? t('egress.active') : t('egress.inactive'))),
-        h('div', { className: 'ofm_row' },
+          h('span', { className: 'tks_pill' }, h('span', { className: `tks_dot ${draft?.active === true ? 'ok' : draft?.error ? 'err' : ''}` }), draft?.active === true ? t('egress.active') : t('egress.inactive'))),
+        h('div', { className: 'tks_row' },
           h(Switch, { checked: subscription, label: t('egress.modeSubscription'), onChange: () => setDraft(c => ({ ...c, mode: subscription ? 'client' : 'subscription' })) })),
-        h('div', { className: 'ofm_row' },
-          h('span', { className: 'ofm_note' }, t('egress.url')),
-          h('code', { className: 'ofm_mono', style: { padding: '4px 8px', flex: 1, minWidth: 200, letterSpacing: urlShown ? 0 : 1 } },
+        h('div', { className: 'tks_row' },
+          h('span', { className: 'tks_note' }, t('egress.url')),
+          h('code', { className: 'tks_mono', style: { padding: '4px 8px', flex: 1, minWidth: 200, letterSpacing: urlShown ? 0 : 1 } },
             urlShown ? (urlValue === '' ? t('egress.urlNone') : urlValue) : urlMask),
           h(Button, { kind: 'ghost', onClick: revealUrl }, urlShown ? t('forward.hide') : t('forward.show')),
           h(Button, { kind: 'ghost', onClick: copyUrl }, copied === 'egressUrl' ? t('forward.copied') : t('forward.copy')),
@@ -3910,23 +3910,23 @@ const sharedFactory = require => {
             setUrlValue('')
             onApply({ egress: { enabled: false, mode: subscription ? 'subscription' : 'client', mihomoPath: String(draft?.mihomoPath ?? ''), url: '' } })
           } }, t('egress.urlClear'))),
-        h('div', { className: 'ofm_row' },
-          field(t('egress.urlNew'), h('input', { className: 'ofm_input', style: { flex: 1, minWidth: 260 }, value: draft?.url ?? '', placeholder: t('egress.urlPlaceholder'), onChange: e => setDraft(c => ({ ...c, url: e.target.value })) })),
+        h('div', { className: 'tks_row' },
+          field(t('egress.urlNew'), h('input', { className: 'tks_input', style: { flex: 1, minWidth: 260 }, value: draft?.url ?? '', placeholder: t('egress.urlPlaceholder'), onChange: e => setDraft(c => ({ ...c, url: e.target.value })) })),
           h(Button, { kind: 'primary', disabled: busy, onClick: apply }, t('egress.apply'))),
-        subscription ? h('div', { className: 'ofm_row' },
-          field(t('egress.mihomoPath'), h('input', { className: 'ofm_input', style: { flex: 1, minWidth: 260 }, value: draft?.mihomoPath ?? '', placeholder: 'auto', onChange: e => setDraft(c => ({ ...c, mihomoPath: e.target.value })) })),
-          h('span', { className: 'ofm_note' }, t('egress.mihomoHint'))) : null,
-        draft?.error ? h('div', { className: 'ofm_callout ofm_error' }, t('egress.error').replace('{message}', draft.error)) : null,
-        h('div', { className: 'ofm_note' }, t('egress.direct')),
-        running ? h('div', { className: 'ofm_row' },
-          h('span', { className: 'ofm_note' }, t('egress.outlet')),
+        subscription ? h('div', { className: 'tks_row' },
+          field(t('egress.mihomoPath'), h('input', { className: 'tks_input', style: { flex: 1, minWidth: 260 }, value: draft?.mihomoPath ?? '', placeholder: 'auto', onChange: e => setDraft(c => ({ ...c, mihomoPath: e.target.value })) })),
+          h('span', { className: 'tks_note' }, t('egress.mihomoHint'))) : null,
+        draft?.error ? h('div', { className: 'tks_callout tks_error' }, t('egress.error').replace('{message}', draft.error)) : null,
+        h('div', { className: 'tks_note' }, t('egress.direct')),
+        running ? h('div', { className: 'tks_row' },
+          h('span', { className: 'tks_note' }, t('egress.outlet')),
           statusLine(`${draft.outlet ?? ''} · ${draft.mode ?? ''}`)) : null,
-        running ? h('div', { className: 'ofm_row' },
-          h('span', { className: 'ofm_note' }, t('egress.node')),
+        running ? h('div', { className: 'tks_row' },
+          h('span', { className: 'tks_note' }, t('egress.node')),
           statusLine(node === '' ? t('egress.measuring') : nodeDelayMs > 0 ? `${node} · ${nodeDelayMs}ms` : node)) : null)
     }
 
-    const field = (label, control) => h('label', { className: 'ofm_field' }, h('span', null, label), control)
+    const field = (label, control) => h('label', { className: 'tks_field' }, h('span', null, label), control)
 
     // ── preferences ───────────────────────────────────────────────────────────
     function Preferences(props) {
@@ -3935,18 +3935,18 @@ const sharedFactory = require => {
       const [draft, setDraft] = useState(settings)
       useEffect(() => setDraft(settings), [summary])
       return h(Panel, null,
-        h('div', { className: 'ofm_row', style: { gap: 20 } },
+        h('div', { className: 'tks_row', style: { gap: 20 } },
           h(Switch, { checked: settings.enabled !== false, label: t('pref.enabled'), onChange: () => onApply({ enabled: !(settings.enabled !== false) }) }),
           h(Switch, { checked: settings.exposeRegionModels !== false, label: t('pref.exposeRegion'), onChange: () => onApply({ exposeRegionModels: !(settings.exposeRegionModels !== false) }) })),
-        h('div', { className: 'ofm_row', style: { gap: 20 } },
+        h('div', { className: 'tks_row', style: { gap: 20 } },
           h(Switch, { checked: settings.hideEacModels === true, disabled: busy, label: t('pref.hideEacModels'), onChange: () => onApply({ hideEacModels: settings.hideEacModels !== true }) })),
-        h('div', { className: 'ofm_row' },
-          field(t('pref.interval'), h('input', { className: 'ofm_input', style: { maxWidth: 100 }, value: draft?.probeIntervalMinutes ?? 15, onChange: e => setDraft(c => ({ ...c, probeIntervalMinutes: Number(e.target.value.replace(/\D/g, '')) || 0 })) })),
-          field(t('pref.maxTokens'), h('input', { className: 'ofm_input', style: { maxWidth: 120 }, value: draft?.defaultMaxTokens ?? 32768, onChange: e => setDraft(c => ({ ...c, defaultMaxTokens: Number(e.target.value.replace(/\D/g, '')) || 0 })) })),
+        h('div', { className: 'tks_row' },
+          field(t('pref.interval'), h('input', { className: 'tks_input', style: { maxWidth: 100 }, value: draft?.probeIntervalMinutes ?? 15, onChange: e => setDraft(c => ({ ...c, probeIntervalMinutes: Number(e.target.value.replace(/\D/g, '')) || 0 })) })),
+          field(t('pref.maxTokens'), h('input', { className: 'tks_input', style: { maxWidth: 120 }, value: draft?.defaultMaxTokens ?? 32768, onChange: e => setDraft(c => ({ ...c, defaultMaxTokens: Number(e.target.value.replace(/\D/g, '')) || 0 })) })),
           h(Button, { kind: 'primary', disabled: busy, onClick: () => onApply({ probeIntervalMinutes: draft.probeIntervalMinutes, defaultMaxTokens: draft.defaultMaxTokens }) }, t('forward.apply'))),
-        h('div', { className: 'ofm_row', style: { gap: 8 } },
-          h('span', { className: 'ofm_pill' }, `${t('pref.egress')}: ${summary.egress?.ip ?? '—'}${summary.egress?.country ? ` (${summary.egress.country})` : ''}`),
-          h('span', { className: 'ofm_pill' }, `${t('pref.probedAt')}: ${ago(summary.probedAt, t.locale)}`)))
+        h('div', { className: 'tks_row', style: { gap: 8 } },
+          h('span', { className: 'tks_pill' }, `${t('pref.egress')}: ${summary.egress?.ip ?? '—'}${summary.egress?.country ? ` (${summary.egress.country})` : ''}`),
+          h('span', { className: 'tks_pill' }, `${t('pref.probedAt')}: ${ago(summary.probedAt, t.locale)}`)))
     }
 
     // ── announcement center ──────────────────────────────────────────────────
@@ -3968,8 +3968,8 @@ const sharedFactory = require => {
       // Live refresh: the push subscription broadcasts to window on arrival.
       useEffect(() => {
         const handler = () => news.reload()
-        window.addEventListener('ofm:announcements', handler)
-        return () => window.removeEventListener('ofm:announcements', handler)
+        window.addEventListener('tks:announcements', handler)
+        return () => window.removeEventListener('tks:announcements', handler)
       }, [news.reload])
       const notifyOs = news.data?.notifyOs === true
       const ack = async payload => {
@@ -3990,25 +3990,25 @@ const sharedFactory = require => {
         news.reload()
       }
       return h(Panel, null,
-        h('div', { className: 'ofm_row' },
-          unread > 0 ? h('span', { className: 'ofm_pill strong' }, t('news.unread').replace('{n}', String(unread))) : null,
-          news.data?.error ? h('span', { className: 'ofm_pill' }, h('span', { className: 'ofm_dot warn' }), t('news.fetchFailed')) : null,
-          h('span', { className: 'ofm_pill' }, `${t('news.lastFetch')}: ${ago(news.data?.fetchedAt, t.locale)}`),
+        h('div', { className: 'tks_row' },
+          unread > 0 ? h('span', { className: 'tks_pill strong' }, t('news.unread').replace('{n}', String(unread))) : null,
+          news.data?.error ? h('span', { className: 'tks_pill' }, h('span', { className: 'tks_dot warn' }), t('news.fetchFailed')) : null,
+          h('span', { className: 'tks_pill' }, `${t('news.lastFetch')}: ${ago(news.data?.fetchedAt, t.locale)}`),
           h('span', { className: 'spacer', style: { marginLeft: 'auto' } }),
           h(Button, { kind: 'ghost', onClick: () => setOpen(value => !value) }, open ? t('news.collapse') : t('news.expand')),
           h(Button, { disabled: busy || news.status !== 'ready', onClick: refresh }, busy ? t('news.refreshing') : t('news.refresh'))),
         open ? h(Fragment, null,
-          h('div', { className: 'ofm_row' },
+          h('div', { className: 'tks_row' },
             notifyOs
-              ? h('span', { className: 'ofm_pill' }, h('span', { className: 'ofm_dot ok' }), t('news.osOn'))
+              ? h('span', { className: 'tks_pill' }, h('span', { className: 'tks_dot ok' }), t('news.osOn'))
               : h(Button, { onClick: enableOs }, t('news.osEnable')),
-            osError !== '' ? h('span', { className: 'ofm_note' }, osError)
-              : notifyOs ? null : h('span', { className: 'ofm_pill' }, h('span', { className: 'ofm_dot' }), t('news.osOff')),
+            osError !== '' ? h('span', { className: 'tks_note' }, osError)
+              : notifyOs ? null : h('span', { className: 'tks_pill' }, h('span', { className: 'tks_dot' }), t('news.osOff')),
             unread > 0 ? h('span', { style: { marginLeft: 'auto' } }, h(Button, { kind: 'ghost', disabled: busy, onClick: () => ack({ all: true }) }, t('news.allRead'))) : null),
-          news.status === 'loading' && news.data === undefined ? h('p', { className: 'ofm_note' }, t('loading')) : null,
-          news.status === 'error' ? h('p', { className: 'ofm_note' }, news.error) : null,
-          news.status === 'ready' && items.length === 0 ? h('p', { className: 'ofm_note' }, t('news.empty'), ' ', h('span', { style: { color: 'var(--dsw-alias-label-tertiary)' } }, t('news.emptyHint'))) : null,
-          h('div', { className: 'ofm_news' }, items.map(item => h(NewsItem, {
+          news.status === 'loading' && news.data === undefined ? h('p', { className: 'tks_note' }, t('loading')) : null,
+          news.status === 'error' ? h('p', { className: 'tks_note' }, news.error) : null,
+          news.status === 'ready' && items.length === 0 ? h('p', { className: 'tks_note' }, t('news.empty'), ' ', h('span', { style: { color: 'var(--dsw-alias-label-tertiary)' } }, t('news.emptyHint'))) : null,
+          h('div', { className: 'tks_news' }, items.map(item => h(NewsItem, {
             key: item.id, item, t, locale: t.locale, busy,
             onAck: () => ack({ id: item.id }),
           })))) : null)
@@ -4018,17 +4018,17 @@ const sharedFactory = require => {
       const { item, t, locale, busy, onAck } = props
       const body = useMemo(() => parseSafeHtml(item.html ?? ''), [item.html])
       const acknowledged = item.acked === true
-      return h('article', { className: 'ofm_newsitem' + (acknowledged ? '' : ' unread') },
-        acknowledged ? null : h('span', { className: 'ofm_newsdot', 'aria-hidden': 'true' }),
-        h('div', { className: 'ofm_newshead' },
-          h('span', { className: 'ofm_level ' + item.level }, t(LEVEL_KEY[item.level] ?? 'level.info')),
-          h('span', { className: 'ofm_newstitle' }, item.title),
+      return h('article', { className: 'tks_newsitem' + (acknowledged ? '' : ' unread') },
+        acknowledged ? null : h('span', { className: 'tks_newsdot', 'aria-hidden': 'true' }),
+        h('div', { className: 'tks_newshead' },
+          h('span', { className: 'tks_level ' + item.level }, t(LEVEL_KEY[item.level] ?? 'level.info')),
+          h('span', { className: 'tks_newstitle' }, item.title),
           acknowledged ? null : h(Button, { kind: 'ghost', disabled: busy, onClick: onAck }, t('news.markRead'))),
-        h('div', { className: 'ofm_newsmeta' },
+        h('div', { className: 'tks_newsmeta' },
           h('span', null, item.createdAt > 0 ? new Date(item.createdAt).toLocaleDateString() : ''),
           h('span', null, ago(item.createdAt, locale)),
           item.pinned === true ? h('span', null, '📌') : null),
-        h('div', { className: 'ofm_newsbody' }, ...htmlToReact(body)),
+        h('div', { className: 'tks_newsbody' }, ...htmlToReact(body)),
         item.link?.url ? h('div', null, h('a', { href: item.link.url, target: '_blank', rel: 'noopener noreferrer' }, item.link.label || t('news.link'))) : null)
     }
 
@@ -4096,8 +4096,8 @@ const sharedFactory = require => {
            ? t('upgrade.restart').replace('{version}', version) : t('upgrade.done').replace('{version}', version))
           void status.reload()
         }
-        window.addEventListener('ofm:upgraded', handler)
-        return () => window.removeEventListener('ofm:upgraded', handler)
+        window.addEventListener('tks:upgraded', handler)
+        return () => window.removeEventListener('tks:upgraded', handler)
       }, [status.reload, t])
       const begin = next => {
         const snapshot = control.current.data
@@ -4160,50 +4160,50 @@ const sharedFactory = require => {
       const upToDate = !managed && status.status === 'ready' && data !== undefined && data.latest !== '' && data.available === false
         && data.applying !== true && data.recoveryRequired !== true && data.versionMismatch !== true
       return h(Panel, null,
-        h('div', { className: 'ofm_upgradecards' },
-          h('span', { className: 'ofm_pill strong' }, `${t('upgrade.current')}: ${data?.current || '…'}`),
-          data?.installedVersion !== undefined ? h('span', { className: 'ofm_pill' }, `${t('upgrade.installed')}: ${data.installedVersion || '…'}`) : null,
-          data?.latest !== undefined && data.latest !== '' ? h('span', { className: 'ofm_pill' }, `${t('upgrade.latest')}: ${data.latest}`) : null,
-          !managed && data?.available === true ? h('span', { className: 'ofm_pill' }, h('span', { className: 'ofm_dot warn' }), t('upgrade.available').replace('{version}', data.latest)) : null,
-          upToDate ? h('span', { className: 'ofm_pill' }, h('span', { className: 'ofm_dot ok' }), t('upgrade.upToDate')) : null,
-          h('span', { className: 'ofm_pill' }, `${t('upgrade.checkedAt')}: ${data?.checkedAt ? ago(data.checkedAt, t.locale) : t('upgrade.never')}`)),
-        data?.hotReloadAvailable === false || data?.restartRequired === true ? h('div', { className: 'ofm_callout', role: 'status' }, t('upgrade.restartHint')) : null,
-         h('div', { className: 'ofm_row' },
+        h('div', { className: 'tks_upgradecards' },
+          h('span', { className: 'tks_pill strong' }, `${t('upgrade.current')}: ${data?.current || '…'}`),
+          data?.installedVersion !== undefined ? h('span', { className: 'tks_pill' }, `${t('upgrade.installed')}: ${data.installedVersion || '…'}`) : null,
+          data?.latest !== undefined && data.latest !== '' ? h('span', { className: 'tks_pill' }, `${t('upgrade.latest')}: ${data.latest}`) : null,
+          !managed && data?.available === true ? h('span', { className: 'tks_pill' }, h('span', { className: 'tks_dot warn' }), t('upgrade.available').replace('{version}', data.latest)) : null,
+          upToDate ? h('span', { className: 'tks_pill' }, h('span', { className: 'tks_dot ok' }), t('upgrade.upToDate')) : null,
+          h('span', { className: 'tks_pill' }, `${t('upgrade.checkedAt')}: ${data?.checkedAt ? ago(data.checkedAt, t.locale) : t('upgrade.never')}`)),
+        data?.hotReloadAvailable === false || data?.restartRequired === true ? h('div', { className: 'tks_callout', role: 'status' }, t('upgrade.restartHint')) : null,
+         h('div', { className: 'tks_row' },
           h(Button, { disabled: managed || phase !== '' || status.status !== 'ready' || data?.applying === true, onClick: check }, !managed && phase === 'checking' ? t('upgrade.checking') : t('upgrade.check')),
           data?.available === true ? h(Button, { kind: 'primary', disabled: managed || status.status !== 'ready' || phase !== '' || data.applying === true || data.recoveryRequired === true, onClick: applyUpgrade }, !managed && phase === 'applying' ? t('upgrade.applying') : t('upgrade.apply')) : null,
           h('a', {
-            className: 'ofm_btn ofm_starlink',
-            href: 'https://github.com/Ebony-Vinyl/dsh-our-free-model',
+            className: 'tks_btn tks_starlink',
+            href: 'https://github.com/shepherd-chenxs/token-station',
             target: '_blank',
             rel: 'noopener noreferrer',
           }, h('span', { 'aria-hidden': 'true' }, '\u2606'), t('upgrade.star'))),
-        managed ? h('div', { className: 'ofm_callout', role: 'status' }, t('upgrade.managed')) : null,
-        status.status === 'error' ? h('div', { className: 'ofm_callout ofm_error' }, t('loadFailed'), ' ', status.error) : null,
-        !managed && phase === 'applying' ? h('div', { className: 'ofm_prog', role: 'progressbar', 'aria-label': t('upgrade.applying') }, h('i')) : null,
-        !managed && data?.recoveryRequired === true ? h('div', { className: 'ofm_callout ofm_error' },
+        managed ? h('div', { className: 'tks_callout', role: 'status' }, t('upgrade.managed')) : null,
+        status.status === 'error' ? h('div', { className: 'tks_callout tks_error' }, t('loadFailed'), ' ', status.error) : null,
+        !managed && phase === 'applying' ? h('div', { className: 'tks_prog', role: 'progressbar', 'aria-label': t('upgrade.applying') }, h('i')) : null,
+        !managed && data?.recoveryRequired === true ? h('div', { className: 'tks_callout tks_error' },
           h('div', null, t('upgrade.recovery'),
-            data.recoveryBackup ? h('p', { className: 'ofm_note' }, `${t('upgrade.backup')}: ${data.recoveryBackup}`) : null)) : null,
-        !managed && data?.versionMismatch === true ? h('div', { className: 'ofm_callout' }, t('upgrade.mismatch')) : null,
-        !managed && message !== '' ? h('p', { className: 'ofm_note' }, message) : null,
-        !managed && (error || data?.error) ? h('div', { className: 'ofm_callout ofm_error' }, t('upgrade.failed').replace('{message}', error || data.error)) : null,
-        notes.length > 0 ? h('div', { className: 'ofm_sec', style: { gap: 4 } },
-          h('span', { className: 'ofm_note' }, t('upgrade.notes')),
-          h('div', { className: 'ofm_upnotes ofm_newsbody' }, ...htmlToReact(notes))) : null,
-        data?.lastApplied !== undefined ? h('p', { className: 'ofm_note' },
+            data.recoveryBackup ? h('p', { className: 'tks_note' }, `${t('upgrade.backup')}: ${data.recoveryBackup}`) : null)) : null,
+        !managed && data?.versionMismatch === true ? h('div', { className: 'tks_callout' }, t('upgrade.mismatch')) : null,
+        !managed && message !== '' ? h('p', { className: 'tks_note' }, message) : null,
+        !managed && (error || data?.error) ? h('div', { className: 'tks_callout tks_error' }, t('upgrade.failed').replace('{message}', error || data.error)) : null,
+        notes.length > 0 ? h('div', { className: 'tks_sec', style: { gap: 4 } },
+          h('span', { className: 'tks_note' }, t('upgrade.notes')),
+          h('div', { className: 'tks_upnotes tks_newsbody' }, ...htmlToReact(notes))) : null,
+        data?.lastApplied !== undefined ? h('p', { className: 'tks_note' },
           `${t('upgrade.history')}: ${data.lastApplied.ok === true ? '✓' : '✗'} `,
           t('upgrade.from').replace('{from}', data.lastApplied.from ?? '?'),
           ` → ${data.lastApplied.to ?? '?'} · ${ago(data.lastApplied.at, t.locale)}`,
           data.lastApplied.ok === false && data.lastApplied.error ? ` — ${data.lastApplied.error}` : '') : null,
-        !managed ? h('p', { className: 'ofm_note' }, (settings.updateCheckHours ?? 0) > 0 ? t('upgrade.auto').replace('{n}', String(settings.updateCheckHours)) : t('upgrade.autoOff')) : null,
-        h('div', { className: 'ofm_row' },
+        !managed ? h('p', { className: 'tks_note' }, (settings.updateCheckHours ?? 0) > 0 ? t('upgrade.auto').replace('{n}', String(settings.updateCheckHours)) : t('upgrade.autoOff')) : null,
+        h('div', { className: 'tks_row' },
           h(Button, { disabled: managed || data?.hotReloadAvailable === false || data?.restartRequired === true || status.status !== 'ready' || phase !== '' || data?.applying === true || data?.recoveryRequired === true, onClick: reload }, phase === 'reloading' && !managed ? t('reload.reloading') : t('reload.now')),
           h(Switch, { checked: !managed && data?.autoReloadWatch === true, disabled: managed || data?.hotReloadAvailable === false || status.status !== 'ready' || phase !== '' || busy, label: t('reload.auto'), onChange: () => { if (!control.current.managed && control.current.ready && control.current.data?.hotReloadAvailable !== false && control.current.phase === '' && !busy) onApply({ autoReloadWatch: !(control.current.data?.autoReloadWatch === true) }) } }),
-          managed ? null : h('span', { className: 'ofm_note' }, t('reload.done').replace('{n}', String(settings.reloadCount ?? 0)))))
+          managed ? null : h('span', { className: 'tks_note' }, t('reload.done').replace('{n}', String(settings.reloadCount ?? 0)))))
     }
 
     function UpgradePage(props) {
       const { t, settings, onApply, busy } = props
-      return h('div', { className: 'ofm_page' },
+      return h('div', { className: 'tks_page' },
         h(PageHero, { title: t('section.upgrade'), sub: t('section.upgradeHint') }),
         h(UpgradePanel, { t, settings, onApply, busy }))
     }
@@ -4228,7 +4228,7 @@ const sharedFactory = require => {
     const BRAND_ICON = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEAYABgAAD/2wBDAAYEBQUFBAYFBQUHBgYHCQ8KCQgICRMNDgsPFhMXFxYTFRUYGyMeGBohGhUVHikfISQlJygnGB0rLismLiMmJyb/2wBDAQYHBwkICRIKChImGRUZJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJib/wAARCACAAIADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwD0W01Wz0XwZpV9elyn2S2jjiiXdJNIyKFjQd2Y8AVteDrKbRNBe61lBDq2ozveXybgzbycLGMddiBF444Ncdo15p6eJPBUWsXEdvaQaOJrETKds14URBg9Nyx7yM/3s1qfFfxXa2+lw6PplxHLq9+D5ckRybSEcNNnsf4V9z7VSTeiLv1ZyXxY8Y2+o311pmkOyWEQEOo3kT7Tcv8A88IyOmOjt/wEdCa8ou5mknVAVWNAFjRRhUH90DsKs35UJDDarst4hiMeo7n8fWs6+QiEvET5rnav+z6n8BXtUKKpLzPOq1HN+RFeM1zJtRv3CHDEfxMO30FIo6KPoKnt7J1gRFwqYBXP86mgtXDtxnaCeO1dBiBjdSoJyo6t6mpACqg9cntWjZ6c0sjpOxVY8ZA65Pan3OmSJIFg/eK3GTxtPvTs9yOZXsZqnjjjPFV3lljY7iDg4wB1q4beQR7ipxv2fjVKaMByZB1+UY7Gpa7lJlmWNJYGVwCjD5gaoQTS/wDHtkPgfIx6lff6Vdjj6Oz5HAJ9KivYcOAqhHQ70cDGcdjSRTH2/J/eAYzg56V6R4H8Srdi18N6zqDWlxDJu0bVWPz2c2MCMk9Ubpg8EHae2PNvMV0jYH5XHC+lVZ4xJHsmXcjcMPaoqU1UjZlQm4O59WaRe32r28sGpym01C3fyLqzg4EcgGcg9SrDDKfQ+ua59vhy2l2eq3vhvXbqwv5k8yK2IU2ZZQTtkTGWByRnIIGMdK5/wN4xmm0uLUbyUSatpCpZ6kX4+1WLNiK4Pq0bEBj6FvWvX/332BxcKqy+U24L0Bwa8ScXF8rPUi1JXR4t4PttO1rwjD8QvEOoXsOn6ZEU0yFHxHDFHGImfy8fNI7hsd+QK881S8C391eshjvNQA/c/wDPvEMhV+vJJ9STUVjPfaZolp4dvsmz0VVlZs/LcvIPMhwM8ABtxHrj0rJaY3Vw08oZpJDn8K7cLSv77OavUt7qLPnE3GXOT7dMVHcxl/NkDcL2/nUiokUZcjOevqKl2gR7du71B716RxFdLpzIPNwqkADAwAK0rCeO3YswJZsDIHbPNZOrSLFbmWXKxopZj2FWLNxIm4L8uAB+VO+omtDoNPlWUSkN8xkLY747UXt8lsyptLseSM4xWRyDwcfQ0jZPX61XMR7PW5Ya6LwyoVwXk3D2FZ98wz5hH3n6Dtmpyw28/pVe6gmuolt7dxHPNIkcbN0DFgBmob7mij0RIgHlgk4XuKZOrO2WlJVeQD2qGNZXhbzEaNvuvGesbDhlP0IpJJRFGqKMkryc0k1JXQNNaMUIN0aqpUMN3I6dj/Q1HKGYYXoeDUk1wpiBT7yYOe3uKRArIQxw2SMVRJpaTqcuiXUWpGNLhY43iuLdz8s8DrtdD+Bz9VFe3+A73xDqXhmWNL+W7lsd1rLIzLhgq5Rsn+9GUNeAPcL5exgSw4xitvwTf6zY2V7JYa7e2DriELb7NpRUATcGU7jjjPsK4sRQdRpx3OqjWUE1I5KO4MGm2FjJO91PKRJLMxJ3MwyWJ9gAo+lbNv5ZiDRqVXsD2rDsXS4tLOQW7wyhWZvM67dqCPj6Fj/wKtq2JWLy3AyOK1oNOOmxFVWlqQTmbzlBwA5UE9verjKWbIbAx0qpduwaM7h9/j8qmjZ2Ay4C9fcjHOK6DE0tH0g6vc3AdC8FnA8rAjIeUqQgP05b8qybWEtbR7Ts3Kp4+lfQXww8MQ6d4SiN3GDc38bPMSOQH/8ArYH4V4vdaW+nX9zpkzAPZTPAeOu0kA/lg151Ct7TES7dPkd1anGnRj36/MzgNrgHPNOVCOpOCeKsTwfKWTgjjPrUsMCEo4bcv869KxwcxXSDJySencVd0nT3uNW0yEcmS6jxx3Bz/Slu1EFpNPsHyocD1Pau2+GWl/avE9rOcMlnG05yO+MD+dY1pqNN+hpSjJzXqZvxM8IXejXR1aLEltO2J2QYAOMBsevY/QH1rhGtUI3OhOODX1LrV7plramLVGjeO4BQW5Xe82eyoOW/CvCvGXhS80TbcfZp7fR7iTFuJGDPDn7scpHQ+n5E5rzcDVsvZy+R3YuPM/aL5nEfZVVDhtwYHII7VBbocxP2znce4q7LvSWSFlAZFzgf3T0qOzVZLOMHkAn+desecSPBE4Y7AGb+Kn+H7kx3clq8ihJ4W2qTgl19Pwz+VRzZdCqHFZeuQg6d5sbbHt5AwYD8P60pNpXQ9G7FHwvJNeNPdXM8lxcyiNXllbcxCrgc+wwB7AV0qjftY8FSfxrn/COF03IXY+8D5h1BC810RPbpzxWVBJU1Y0qu8tTNvtolg46y/MPWum8G2Ca3q1npqsjCS9ET45wFwW/8dBrntRQPAJMco4JPfFdz4Jk0fwh4i0vVNb1G3soG0uTUJFkcCRnII4TOSWDcDGTtOOlTXq+yj6lUqbqO/Y9qlsdX08Z0S7juIF/5cb8nAHoko5X6MGH0rx34oxXcWvzahc6Pcaeb6DcA7B0aZBghXXIOQFPbvXrNn498EXcaNB4t0ht6hgGu0U4PqCRg+1UfGJ03xJorWNvqGlzTK4mtpU1CMlJB0OO4IJBHcE14dGq6clI9SpTVSPKeLWPk3lnHNGx2yjlTwV9R9QavWsAXdG4G4cggY/GtqHw3enS57iG1mTUbA+Vf2y/vBIoH7uaIj73y4BA67c9eKy4XEtj9oAKSIW29wwHB2+v0r2KVf2kfM82dHkfkJDarczOpCvFBFJNMCM4Cqdv/AI9g/hXe+AdL1VrWSazvPsVvct5HnRwh5NidSC3AyTjoeRXJQJqtppzu9k9naa3bxI9y0RkAiLBt6Fc/MBkFCf5V6T4i1TT/AA14Vs2gtrq5tY0HlJbOFZ0VclmPUDuTivPxFV6vo9vkdtCmtI9UdBp2kWOnTNcRq0l3INr3Vw++Vx/vHoPYYFXLm2gvLeW0uYEuIJlKSRSLuVwexFfP3if4n+P9Osxc6b4NttGs5cCC5vFMjyZ6Fd5G78ARXmuueOfiTq0b/b/Et3HDjLR20ghX8kArlhTqVNUbTlGGjPVfiZ4CudFtpvEOiXC3elxRkvGTuliTvhujqPzHvXAWRzp0e0j7zdPrTpPAvizwrqPhx7bWHkm1GcW1usayCKMNg4IbgoQxJGMYBqxZ6ebe2EQdHUFirRqQpG44wOwx09sV6mDqzlJwlqcOJpwjFSWhXK9ap6wFGk3gZsAx59+K0SVEIULznk1g+IGP2W85JAiAAHX8Pzr0pbM4Y7jbJJNKtFguJkkVII5/NA2/KRnp7YxXURRxSRLIp3B1DA5rnPFU87X1pbPps2nCLToI2M4Cv80asrbQSAvQjPPzdKs+EL9prRbOaQtLEuUZusif4jofwrChO6UTStF7mtNaedaT28bYkkQqp64J6frWd4X8IXfjTxbpMfiK4meLUYXtxMH2GOaBMeTnBxhQCB3DA+tbbbuHiIDDke/tXUfDnVdIttavba/nKw3Jiu1iK821whwJQRyARhcj0561hmEfcUuxtgZXm49zjfFnw28OeEfGH9k6jp+o6pa3NpHNaeReiJi5LBgSUORkegxWBB4LRNbS3jtnihky6srF0iHoWIGccDPevqTxtoVh4qsrO4Eq2up2LM9tKwJQhhhkOP4TwfYgGsXQfDeoLaiCe2htmDEOS4cSe4x2+uK5aMsPKN5vU3rRxEZe7Eq/BPT5YvDOr2MzyxSpdmMTwyY+Qxghl7Bhk849K7Cy8JaBaW/kfYBc5+9JdMZXb6k1a8N6TFounGzRg7PK0skgGMsfb0AAFbDKNuRzXHUced+z2OmHNyr2m5S06xtNMtFs9Ot0tbdSWWKPhQScn8ySar+ILGTVNB1PTUfZJeWksCt6FlIH64rSCkkAd6V1x0HGOtYa3uaJq1j5xtvCFtqumCyJa0eDCvKVzIrjgqQffPFGseC1v4ofD9pGHvZAkdvKB820nBZj/dAyTnpivddSsNO8yWY2MH2i5wJJdg3Nj1NZbrp2kRXN/wCQsRZQZpI4yzMOw4yfwr03mMIqyjqckcvqTd+bQj8dHSdL0RNQJM0thbtZWCseBJIoTcPfaDz2ANeKTRP9mCW8LKpAQH0H/wCqvQFml8aakjrbumn2zEQpIMFj0Ln37Adh9a6uHwpZLBswu4LxxxXJQxfsru2rOutg/aWTeiPBLxFijd2wgRCzEnoBXEyO0lnKZ8+ZdT7sE/dUKGI/9BFetfEvQTabkSLakhG8e3p9DXmGo6fKiKA3mSYdmKjgDtgfjXrQxHt43j8zzJ4d0ZWl8i1eX39uyHUZEaHzIIkVXOcBI1QA+2F/WqWl2RNxDHApiEas6MvG08d61tLt/M0mCMhUZo1+YjoMDkVK+LdWmjQfJGwC5xwOcV0QguRWMJS95lWe81K3vBLGwYFQJI2HyEj+LHb3xXQ+EPE0kGvWjWVpFbanODbJLNKojkBwfLLEfxEDA9RUUEVrqNrEPMV94+RsYaNupQ1ga/pUlvb5aPzoVkBfj7gzjJ9uetOrDng0KlNRmmfU2nyXUlnC19HHFclR5qRElQ3cAnnFaNg377GO1fM3hb4j+JfDsYgluE1ixjGfKvmPmIo7LKOf++ga9u07xxDFZx3Op+HdVsFeMSM8UYukVSM5JQ7hx6qK+YqYapSlqj6SOKp1I6M73tXO+L9W1nSpLFNNW3ZLtjFulQkxv1z1xjGePaqA+JvgIWJvD4ltliCFwHR1ZwB/CCo3H2FZ0fxH+HXiZDpv/CQx20j/ADxtdI1vtZeQys4C5HpnnpRaVtDGLipe9sV9YbxBPbSzvrssjopcRBfLQEc5G3HPHfNejWMz3WnWtzIcNNCkhGO5UE15XqniLw7a28ovvFGkm1U7ZZLaYySOO6qgGdx6daZpnxw8O3upxaXZaFqrB/3du2I13sB8q7S3GcdSeKmmpu+h0Yl0lZQPULyIycryV6VyfjK8fTrFIs7JJjhDnGfpWP4n8S+N73TZW8PwaXo0oGR9qkM8pHfnGxT9d1cz4f0e4uNfgl1HV7vWr58GS5uWyqnuEXstKVJpczFSrK/Kj0rwdp4tNNWQqA7810K560+3gWKFIgOFGKeUAIAyBWfKypVE2eY/F4BrbCjLMoH41y/hXwhJdxyzXMf/ACzyMjqME16Br2nyapraRMuUjOfrXSxWqWlhJEgHETZwPY1cas4pxi9xypwdpSWqPlDRVuRoVv5zs05iUk5x9B+WKvTIGg/eEFlUsffA5FV7F1eytCAREkSfMf4m2j9BSXMCeZbiXzpd0u0LCcOdwx8vbP14619bB+6j5aW7M2wnuLee2nhlUv5qiSNuN654ye5weort5Gjmt/OB+UnBz0xnBFR2XhbTra4WR3nu2QbhHMRtU+pCjBI/Ks7x5qg0azt7a3MXnXbmUsQD5aDHb3OKpe4m2ZNqo0onN3RtLDXTZsA1pbXCmdsbtsWQxXHc4JGPavruW303WrHT7vSJXtVvESa2kii2iSJhkbgR/dOcda+KkkM/mPu3yMxdi/O4nkk/Wvq268e3S/C0eMLfSW04SW2II5HX5ZD+7RlA/hLHI9hXlYmTk01senQSirHnHxE1Ky1S58W+HY03w6TpxEd1EhZWaORWdPRFzgZ7lSPSvE51tlOTiQA8x9Q3t7Zr6L+DXhe7k8Ca1qqpHPea0GggjuG+SRVBA8zKn5TIST1BA6V5ja/DvXpPFlvoOraNPY3M5aW5lWBfL8sfeePb8hXoAARjI6VMbRbTKldpM5vxLfWV7PYhNPksCLZCFEZUKMYCj+90zuroPhvoy3PiLTrxI3aOBzJhPvMQpx9OcV2XxQ0GfVdHs/EP9gz6Qun4sntJrcJL5W8orsAx43KNuB0Y5PQnt/hRosMWjh5oDG4+8rKAQfT2rmlX5Kei1Z0woqc9Xoistrqha8meNlEhDRQ9VQAYxnv6/iat/DnTbsavfahfo3nzyliOwHtXoK28RBQRrjGOlSWdpFagiNAM964HOctGd1oQWiLVHFRTMRgA4qLcc5zQ5GKp3Vxy26pK0vVjwKS5X/RZv+ubfyNL5pp9wQbaY/8ATNv/AEE0tGaXktz5O0iCSa1s4o8ZaFOvQDaMk1Mkko1q1mtbR7thJ5FtAvDSSP8AKpGfc4z75q5o9mbfR4J7rbg26MI1ORjaMZPf6VJoOoW+m+KNG1i/OLS0vUlmcjhV5Ut9Buz+FfW6wpXXY+ZTU6lnseuWfww0ySxH/CQ3tzd3RG5/s87QwxH0UD7wHq2c+gryn4q+ArLw1dJe2aLLp8xDSAddrHAYHnBB4OOOVOByK+lpDE1qZDIpgdMiUHKlSOoPcV4D8XfE1ldWFvpVtNbzOpWNA33ZNrBnP5qq/ViOxr5729SU05Ns9uNGCg0lY8TvojY374bIQ4BHRlPIP4git6Xxrcv4JTwrc72t4LhHtGzwq7izIw9MnII+lYmtXMUl5LhlZEVYw46NtUAn6ZBro4Phzq9x4cj1Zj5d5LIgtdPaMl5VYgAkj7h6nngDk13yacU2caT5mkew/CX4maLaeEtO0W9ktoLi0zEyyTiIspYkEZ4PXqDXf3fjjw5J58f9pwLuhVgVlRiAG+bkNxjIxXy1qXgLxfp1w9vcaDdSMmMmBfNBBGQeOcEdOKfq2l3MFlp2+x2uI3V0SykR0IbjeSMEntis5Qi2mnuXGTtqtj3PwzrPhyy8Nm0/tC9ht4wMRa1OrXK/vXO5jnoTjb2q/wCDdathNJEkyMjMdu2QNu/KvmqG3zMrG2yNwzuiJHXvxXS2N3faZrU72Me+33bg1pA4iP0yOK5sRStZJ3OnD1Frc+r7dkf5gRg9Knyc15X4I8YG7byZSQygBlbg5r0uzuUnj3A8964L20O2UOvQnlXK571X5zipmIC465qDI3be9JhFaDqJCPs0y/8ATNv5GkzTZzi3m/65t/I0hn//2Q=='
 
     /**
-     * The current account channels enabled by OFM. Identity is static (it is
+     * The current account channels enabled by Token Station. Identity is static (it is
      * the product, not a reading), so the grid renders instantly and only the
      * *state* comes from the pack over RPC. `accent` drives each card's stripe
      * and logo tile; `login` picks the flow the card offers.
@@ -4345,7 +4345,7 @@ const sharedFactory = require => {
       return { available: transport !== null, rpc }
     }
 
-    const ZCODE_PROVIDER_KEY = 'ofm:zcode:login-provider'
+    const ZCODE_PROVIDER_KEY = 'tks:zcode:login-provider'
 
     /* 模型按厂商分组：渠道目录只有 id/name，没有厂商字段，按模型名前缀识别。
        未识别的归入「其他」，分组保持首次出现的顺序。 */
@@ -4622,8 +4622,8 @@ const sharedFactory = require => {
           if (open === 'models') void loadModels()
           void loadBalances()
         }
-        window.addEventListener('ofm:channels', onEvent)
-        return () => window.removeEventListener('ofm:channels', onEvent)
+        window.addEventListener('tks:channels', onEvent)
+        return () => window.removeEventListener('tks:channels', onEvent)
       }, [open, loadAccounts, loadModels, loadCredits, loadBalances])
 
       /* 视图状态保留 open 字段供目录卡使用；数据加载统一交给下面按 open
@@ -4810,7 +4810,7 @@ const sharedFactory = require => {
           const target = event.target
           if (!(target instanceof Element)) return
           if (target.closest('.sd-more-menu') || target.closest('.sd-more-wrap') || target.closest('.sd-settings-btn')
-            || target.closest('.ofm_acctmenu') || target.closest('.ofm_acctmenu-btn')) return
+            || target.closest('.tks_acctmenu') || target.closest('.tks_acctmenu-btn')) return
           setSettingsOpen(false); setAccountMenu('')
         }
         document.addEventListener('mousedown', closeOnOutside)
@@ -4899,15 +4899,15 @@ const sharedFactory = require => {
          故已上移到渠道索引列的固定底栏（见 channel-browser.tsx），不随渠道切换。 */
       const accountActions = useMemo(() => {
         if (compact) return null
-        return h('div', { className: 'ofm_acctactions' },
+        return h('div', { className: 'tks_acctactions' },
           h('button', {
-            type: 'button', className: 'ofm_btn primary', disabled: busy !== '' || !rpc,
+            type: 'button', className: 'tks_btn primary', disabled: busy !== '' || !rpc,
             'aria-busy': busy === 'add' ? 'true' : undefined,
             'data-busy': busy === 'add' ? 'true' : undefined,
             onClick: () => void startLoginRef.current?.(),
           }, t('chan.act.add')),
           creditCapability?.claim ? h('button', {
-            type: 'button', className: 'ofm_btn ghost', disabled: busy !== '' || !rpc,
+            type: 'button', className: 'tks_btn ghost', disabled: busy !== '' || !rpc,
             'aria-busy': busy === 'claim' ? 'true' : undefined,
             'data-busy': busy === 'claim' ? 'true' : undefined,
             onClick: () => void claimRef.current?.(),
@@ -4918,13 +4918,13 @@ const sharedFactory = require => {
         return h('div', { className: 'sd-headactions' },
           /* 「续期 / 刷新余额」从菜单里拿出来，直接放在标题区（供应商开关前面）。 */
           accountsCount > 0 ? h('button', {
-            type: 'button', className: 'ofm_btn ghost', disabled: busy !== '' || !rpc,
+            type: 'button', className: 'tks_btn ghost', disabled: busy !== '' || !rpc,
             'aria-busy': busy === 'renew' ? 'true' : undefined,
             'data-busy': busy === 'renew' ? 'true' : undefined,
             onClick: () => void renewAllRef.current?.(),
           }, t('chan.act.refresh')) : null,
           creditCapability ? h('button', {
-            type: 'button', className: 'ofm_btn ghost', disabled: busy !== '' || !rpc,
+            type: 'button', className: 'tks_btn ghost', disabled: busy !== '' || !rpc,
             'aria-busy': busy === 'balance' ? 'true' : undefined,
             'data-busy': busy === 'balance' ? 'true' : undefined,
             onClick: () => void loadBalances(true),
@@ -4940,19 +4940,19 @@ const sharedFactory = require => {
           }, h('span')),
           LOCKED_PROVIDERS.has(channel.id) && lock ? h('span', { className: 'sd-more-wrap' },
             h('button', {
-              type: 'button', className: 'ofm_btn ghost sd-settings-btn', disabled: !rpc,
+              type: 'button', className: 'tks_btn ghost sd-settings-btn', disabled: !rpc,
               'aria-label': '更多操作', title: '更多操作',
               'aria-expanded': settingsOpen ? 'true' : undefined,
               onClick: () => setSettingsOpen(value => !value),
             }, '⋯'),
             settingsOpen ? h('div', { className: 'sd-more-menu', role: 'menu', 'aria-label': '更多操作' },
               h(Fragment, null,
-                h('label', { className: 'ofm_chanmenu-check' },
+                h('label', { className: 'tks_chanmenu-check' },
                   h('input', {
                     type: 'checkbox', checked: lock.locked === true, disabled: busy !== '' || !rpc,
                     onChange: () => void toggleLock(),
                   }), '锁定永久积分'),
-                lock?.windowDays ? h('p', { className: 'ofm_note' }, `锁定后仅使用 ${lock.windowDays} 天内到期的积分；免费模型沿用原有豁免规则。`) : null)) : null) : null)
+                lock?.windowDays ? h('p', { className: 'tks_note' }, `锁定后仅使用 ${lock.windowDays} 天内到期的积分；免费模型沿用原有豁免规则。`) : null)) : null) : null)
       }, [compact, creditCapability, busy, rpc, loadBalances, accountsCount, settingsOpen, status?.closed, lock, t])
       useEffect(() => {
         if (!compact && typeof onHeadActions === 'function') onHeadActions(headActions)
@@ -4967,39 +4967,39 @@ const sharedFactory = require => {
       }, [notice, channel.name])
 
       const card = h('article', {
-        className: `ofm_chan ${compact ? 'compact' : 'ofm_glass'}${status?.closed === true ? ' off' : ''}`,
+        className: `tks_chan ${compact ? 'compact' : 'tks_glass'}${status?.closed === true ? ' off' : ''}`,
         'data-state': chanState,
         'data-channel': channel.id,
         style: { '--chan-accent': channel.accent },
       },
-        h('div', { className: 'ofm_chanhead' },
-          h('span', { className: 'ofm_chanlogo', 'aria-hidden': 'true' },
+        h('div', { className: 'tks_chanhead' },
+          h('span', { className: 'tks_chanlogo', 'aria-hidden': 'true' },
             CHANNEL_ICONS[channel.id] !== undefined
               ? h('img', { src: CHANNEL_ICONS[channel.id], alt: '' })
               : channel.name.slice(0, 2).toUpperCase()),
-          h('span', { className: 'ofm_chanid' },
+          h('span', { className: 'tks_chanid' },
             h('b', null, channel.name),
             h('span', null, channel.org)),
-          h('span', { className: 'ofm_chanstate' },
-            h('span', { className: `ofm_dot ${connected ? 'ok' : status?.closed === true ? 'err' : ''}` }),
+          h('span', { className: 'tks_chanstate' },
+            h('span', { className: `tks_dot ${connected ? 'ok' : status?.closed === true ? 'err' : ''}` }),
             stateText)),
-        h('p', { className: 'ofm_note' }, channel.note),
+        h('p', { className: 'tks_note' }, channel.note),
         /* 登录账号池（非 compact）：账号/模型数量已在下方 tab 上，余额由父组件
            显示为标题胶囊；渠道目录（compact）仍保留原来的三列概览。 */
-        compact ? h('div', { className: 'ofm_chanmeta' },
+        compact ? h('div', { className: 'tks_chanmeta' },
             h('span', null, `${t('chan.meta.accounts')} `, h('b', null, `${enabledCount}/${accountsCount}`)),
             h('span', null, `${t('chan.meta.models')} `, h('b', null, modelsTotal === 0 ? '—' : `${modelsTotal - modelsOff}/${modelsTotal}`)),
-            creditCapability ? h('span', { className: 'ofm_credittotal' },
+            creditCapability ? h('span', { className: 'tks_credittotal' },
               `${balanceLabel} `,
               h('b', null, balanceLoading ? '…' : balancesKnown
                 ? creditCapability.quota ? t('chan.credits.loaded').replace('{count}', String((balances ?? []).filter(row => Number.isFinite(row.balance?.total)).length)) : balanceText(balancesTotal, creditCapability, t.locale)
                 : balances === undefined ? '…' : '—')) : null) : null,
-        compact ? h('div', { className: 'ofm_directoryactions' },
-          h('span', { className: 'ofm_id' }, channel.id),
+        compact ? h('div', { className: 'tks_directoryactions' },
+          h('span', { className: 'tks_id' }, channel.id),
           h('button', {
-            type: 'button', className: `ofm_btn ${accountsCount > 0 || expanded ? 'ghost' : 'primary'}`,
+            type: 'button', className: `tks_btn ${accountsCount > 0 || expanded ? 'ghost' : 'primary'}`,
             disabled: !rpc || busy !== '', 'aria-expanded': expanded,
-            'aria-controls': `ofm-channel-${channel.id}`,
+            'aria-controls': `tks-channel-${channel.id}`,
             onClick: () => {
               if (expanded) { setExpanded(false); return }
               setExpanded(true)
@@ -5008,11 +5008,11 @@ const sharedFactory = require => {
             },
           }, expanded ? t('chan.collapse') : accountsCount > 0 ? t('chan.manage') : t('chan.connect'))) : null,
         !compact || expanded ? h('div', {
-          className: compact ? 'ofm_directorydetail' : undefined, id: `ofm-channel-${channel.id}`,
+          className: compact ? 'tks_directorydetail' : undefined, id: `tks-channel-${channel.id}`,
         },
         /* 这里只保留 ZCode 特有的 provider 切换。 */
-        channel.id === 'zcode' ? h('div', { className: 'ofm_chanacts' },
-          h('div', { className: 'ofm_seg', role: 'group', 'aria-label': t('chan.zcode.provider') },
+        channel.id === 'zcode' ? h('div', { className: 'tks_chanacts' },
+          h('div', { className: 'tks_seg', role: 'group', 'aria-label': t('chan.zcode.provider') },
             h('button', {
               type: 'button', disabled: busy !== '' || !rpc,
               'aria-pressed': zcodeProvider === 'bigmodel',
@@ -5024,7 +5024,7 @@ const sharedFactory = require => {
               onClick: () => chooseZcodeProvider('zai'),
             }, t('chan.zcode.zai')))) : null,
         /* 账号 / 模型 两个 tab：模型为只读清单，启用/停用操作仍在「模型清单」页。 */
-        h('div', { className: 'ofm_detailtabs', role: 'tablist' },
+        h('div', { className: 'tks_detailtabs', role: 'tablist' },
           h('button', {
             type: 'button', role: 'tab', 'aria-selected': open === 'accounts' ? 'true' : 'false',
             onClick: () => toggle('accounts'),
@@ -5033,40 +5033,40 @@ const sharedFactory = require => {
             type: 'button', role: 'tab', 'aria-selected': open === 'models' ? 'true' : 'false',
             onClick: () => toggle('models'),
           }, t('chan.fold.models'), models === undefined ? null : ` (${models.length})`)),
-        balanceError !== '' ? h('p', { className: 'ofm_balanceerror', role: 'alert' },
+        balanceError !== '' ? h('p', { className: 'tks_balanceerror', role: 'alert' },
           t('chan.credits.failed').replace('{reason}', balanceError))
-          : balanceFailures > 0 ? h('p', { className: 'ofm_balanceerror', role: 'status' },
+          : balanceFailures > 0 ? h('p', { className: 'tks_balanceerror', role: 'status' },
             t('chan.credits.partial').replace('{count}', String(balanceFailures))) : null,
-        open === 'accounts' ? h('div', { className: 'ofm_chanfold' },
+        open === 'accounts' ? h('div', { className: 'tks_chanfold' },
           /* 添加账号 / 一键获取：贴着账号列表顶部（仅详情页，compact 目录卡片不渲染） */
           compact ? null : accountActions,
-          accounts === undefined ? h('div', { className: 'ofm_skel', style: { minHeight: 44 } })
-            : accounts.length === 0 ? h('p', { className: 'ofm_note' }, t('chan.noAccount'))
-              : h('div', { className: 'ofm_acctlist' }, accounts.map(row => {
+          accounts === undefined ? h('div', { className: 'tks_skel', style: { minHeight: 44 } })
+            : accounts.length === 0 ? h('p', { className: 'tks_note' }, t('chan.noAccount'))
+              : h('div', { className: 'tks_acctlist' }, accounts.map(row => {
                 const credit = creditFor(row.id)
                 const pending = row.refreshable !== true && !Number.isFinite(row.expiresAt)
-                return h('div', { className: 'ofm_acct' + (pending ? ' pending' : ''), key: row.id },
-                  h('span', { className: 'ofm_acctname', title: row.nickname ?? row.id }, row.nickname ?? row.id),
-                  h('span', { className: 'ofm_acctmeta' }, row.enabled === false ? t('chan.disabled') : t('chan.enabled'), ' · ', expiryText(row, t)),
-                  credit?.todayCheckedIn === true && Number.isFinite(credit.todayCredit) ? h('span', { className: 'ofm_creditbadge' },
+                return h('div', { className: 'tks_acct' + (pending ? ' pending' : ''), key: row.id },
+                  h('span', { className: 'tks_acctname', title: row.nickname ?? row.id }, row.nickname ?? row.id),
+                  h('span', { className: 'tks_acctmeta' }, row.enabled === false ? t('chan.disabled') : t('chan.enabled'), ' · ', expiryText(row, t)),
+                  credit?.todayCheckedIn === true && Number.isFinite(credit.todayCredit) ? h('span', { className: 'tks_creditbadge' },
                     t('chan.credit.today').replace('{credit}', String(credit.todayCredit))) : null,
                   (() => {
                     const balance = balanceOf(row.id)
                     if (!creditCapability) return null
-                    if (balanceLoading) return h('span', { className: 'ofm_note' }, t('chan.credits.loading'))
+                    if (balanceLoading) return h('span', { className: 'tks_note' }, t('chan.credits.loading'))
                     const result = (balances ?? []).find(entry => entry.accountId === row.id)
-                    if (balance === null || !Number.isFinite(balance.total)) return h('span', { className: 'ofm_balanceerror' },
+                    if (balance === null || !Number.isFinite(balance.total)) return h('span', { className: 'tks_balanceerror' },
                       balanceError ? t('chan.credits.failed').replace('{reason}', balanceError)
                         : result?.error || t('chan.credits.unavailable'))
                     const reading = creditCapability.quota
                       ? (balance.packages ?? []).map(pkg => `${pkg.name} ${pkg.remaining}%`).join(' · ') || '—'
                       : balanceText(balance.total, creditCapability, t.locale)
-                    return h('span', { className: 'ofm_creditbadge strong', title: balanceLabel },
+                    return h('span', { className: 'tks_creditbadge strong', title: balanceLabel },
                       `${balanceLabel} ${reading}`)
                   })(),
-                  h('span', { className: 'ofm_acctacts' },
+                  h('span', { className: 'tks_acctacts' },
                     h('button', {
-                      type: 'button', className: 'ofm_minibtn', disabled: busy !== '' || !rpc,
+                      type: 'button', className: 'tks_minibtn', disabled: busy !== '' || !rpc,
                       onClick: () => accountAction('test:' + row.id, row.id, async () => {
                         const value = await rpc('account.test', { accountId: row.id }, 90_000)
                         // The RPC envelope is `ok: true` here even when the probe
@@ -5081,92 +5081,92 @@ const sharedFactory = require => {
                       }),
                     }, t('chan.act.test')),
                     h('button', {
-                      type: 'button', className: 'ofm_minibtn', disabled: busy !== '' || !rpc,
+                      type: 'button', className: 'tks_minibtn', disabled: busy !== '' || !rpc,
                       onClick: () => accountAction('refresh:' + row.id, row.id, async () => {
                         await rpc('account.refresh', { accountId: row.id }, 90_000)
                         onChanged(); await loadAccounts(); void loadBalances(true)
                       }),
                     }, t('chan.act.refresh')),
                     h('button', {
-                      type: 'button', className: 'ofm_minibtn', disabled: busy !== '' || !rpc,
+                      type: 'button', className: 'tks_minibtn', disabled: busy !== '' || !rpc,
                       onClick: () => accountAction('toggle:' + row.id, row.id, async () => {
                         await rpc('account.update', { accountId: row.id, patch: { enabled: row.enabled === false } })
                         onChanged(); await loadAccounts()
                       }),
                     }, row.enabled === false ? t('chan.act.enable') : t('chan.act.disable')),
                     h('button', {
-                      type: 'button', className: 'ofm_minibtn danger', disabled: busy !== '' || !rpc,
+                      type: 'button', className: 'tks_minibtn danger', disabled: busy !== '' || !rpc,
                       onClick: () => void removeAccount(row.id),
                     }, t('chan.act.delete')),
                     h('button', {
-                      type: 'button', className: 'ofm_minibtn ofm_acctmenu-btn', disabled: busy !== '' || !rpc,
+                      type: 'button', className: 'tks_minibtn tks_acctmenu-btn', disabled: busy !== '' || !rpc,
                       'aria-label': '更多账号操作', title: '更多账号操作',
                       'aria-expanded': accountMenu === row.id ? 'true' : undefined,
                       onClick: () => openAccountMenu(row),
                     }, '⋯'),
-                    accountMenu === row.id ? h('div', { className: 'ofm_acctmenu', role: 'group', 'aria-label': '更多账号操作' },
+                    accountMenu === row.id ? h('div', { className: 'tks_acctmenu', role: 'group', 'aria-label': '更多账号操作' },
                       h('button', { type: 'button', disabled: busy !== '' || !rpc, onClick: () => openNicknameModal(row) }, '编辑昵称'),
                       h('button', { type: 'button', disabled: busy !== '' || !rpc, onClick: () => void prioritizeAccount(row) }, '优先使用'),
                       h('button', { type: 'button', disabled: busy !== '' || !rpc, onClick: () => void resetAccountThrottle(row) }, '重置限流标记')) : null))
               }))) : null,
-        open === 'models' ? h('div', { className: 'ofm_chanfold' },
+        open === 'models' ? h('div', { className: 'tks_chanfold' },
           /* 工具栏：全选 / 全不选 / 测试。测试只测启用的模型。 */
-          models === undefined || models.length === 0 ? null : h('div', { className: 'ofm_modeltools' },
-            h('button', { type: 'button', className: 'ofm_minibtn', disabled: busy !== '' || !rpc,
+          models === undefined || models.length === 0 ? null : h('div', { className: 'tks_modeltools' },
+            h('button', { type: 'button', className: 'tks_minibtn', disabled: busy !== '' || !rpc,
               onClick: () => void setModelsDisabled(false) }, t('chan.models.all')),
-            h('button', { type: 'button', className: 'ofm_minibtn', disabled: busy !== '' || !rpc,
+            h('button', { type: 'button', className: 'tks_minibtn', disabled: busy !== '' || !rpc,
               onClick: () => void setModelsDisabled(true) }, t('chan.models.none')),
-            h('button', { type: 'button', className: 'ofm_minibtn', disabled: busy !== '' || !rpc
+            h('button', { type: 'button', className: 'tks_minibtn', disabled: busy !== '' || !rpc
                 || !(models ?? []).some(model => modelTests[model.id] === 'ok'),
               onClick: () => void keepTestedOk() }, t('chan.models.onlyOk')),
             busy === 'models-test'
-              ? h('button', { type: 'button', className: 'ofm_minibtn', onClick: stopModelTest }, t('chan.models.stop'))
-              : h('button', { type: 'button', className: 'ofm_minibtn', disabled: busy !== '' || !rpc
+              ? h('button', { type: 'button', className: 'tks_minibtn', onClick: stopModelTest }, t('chan.models.stop'))
+              : h('button', { type: 'button', className: 'tks_minibtn', disabled: busy !== '' || !rpc
                   || (models ?? []).every(model => model.disabled === true),
                 onClick: () => void testModels() }, t('chan.models.test'))),
-          models === undefined ? h('div', { className: 'ofm_skel', style: { minHeight: 44 } })
-            : models.length === 0 ? h('p', { className: 'ofm_note' }, t('chan.models.empty'))
-              : h('div', { className: 'ofm_modellist' }, groupModelsByVendor(models, t('chan.models.other')).flatMap(group => [
-                  h('p', { className: 'ofm_modelgroup', key: group.vendor }, group.vendor),
+          models === undefined ? h('div', { className: 'tks_skel', style: { minHeight: 44 } })
+            : models.length === 0 ? h('p', { className: 'tks_note' }, t('chan.models.empty'))
+              : h('div', { className: 'tks_modellist' }, groupModelsByVendor(models, t('chan.models.other')).flatMap(group => [
+                  h('p', { className: 'tks_modelgroup', key: group.vendor }, group.vendor),
                   ...group.items.map(model => {
                     const test = modelTests[model.id]
                     return h('div', {
-                      className: `ofm_modelrow${model.disabled === true ? ' off' : ' sel'}` + (busy !== '' ? ' lock' : ''),
+                      className: `tks_modelrow${model.disabled === true ? ' off' : ' sel'}` + (busy !== '' ? ' lock' : ''),
                       key: model.id, role: 'checkbox', 'aria-checked': model.disabled === true ? 'false' : 'true',
                       title: model.disabled === true ? t('chan.models.clickEnable') : t('chan.models.clickDisable'),
                       onClick: () => { if (busy === '' && rpc) void toggleModel(model) },
                     },
                     /* 勾号槽位常驻（未选中时隐形占位），切换选中时胶囊宽度不变。 */
-                    h('span', { className: 'ofm_modelcheck' + (model.disabled === true ? ' off' : '') }, '✓'),
-                    h('span', { className: 'ofm_id', title: model.id }, model.name || model.id),
-                    model.isFree === true ? h('span', { className: 'ofm_tagpill' }, t('chan.models.free')) : null,
-                    model.dead === true ? h('span', { className: 'ofm_tagpill' }, t('chan.models.dead')) : null,
-                    test === 'testing' ? h('span', { className: 'ofm_testdot wait' }) : null,
-                    test === 'ok' ? h('span', { className: 'ofm_testdot ok', title: t('chan.models.testok') }) : null,
-                    test === 'fail' ? h('span', { className: 'ofm_testdot fail', title: t('chan.models.testfail') }, '×') : null)
+                    h('span', { className: 'tks_modelcheck' + (model.disabled === true ? ' off' : '') }, '✓'),
+                    h('span', { className: 'tks_id', title: model.id }, model.name || model.id),
+                    model.isFree === true ? h('span', { className: 'tks_tagpill' }, t('chan.models.free')) : null,
+                    model.dead === true ? h('span', { className: 'tks_tagpill' }, t('chan.models.dead')) : null,
+                    test === 'testing' ? h('span', { className: 'tks_testdot wait' }) : null,
+                    test === 'ok' ? h('span', { className: 'tks_testdot ok', title: t('chan.models.testok') }) : null,
+                    test === 'fail' ? h('span', { className: 'tks_testdot fail', title: t('chan.models.testfail') }, '×') : null)
                   }),
                 ])))
         : null) : null)
 
-      const modal = login === null ? null : h('div', { className: 'ofm_scrim' },
-        h('div', { className: 'ofm_modal', role: 'dialog', 'aria-modal': 'true', 'aria-label': t('chan.login.title').replace('{name}', channel.name) },
-          h('div', { className: 'ofm_modalhead' }, t('chan.login.title').replace('{name}', channel.name)),
-          h('div', { className: 'ofm_modalbody ofm_loginbody' },
-            h('div', { className: 'ofm_loginstep' }, h('b', null, '1'), h('span', null, t('chan.login.step1'))),
-            h('div', { className: 'ofm_loginstep' }, h('b', null, '2'), h('span', null, t('chan.login.step2'))),
-            login.url === '' ? null : h('code', { className: 'ofm_mono', style: { wordBreak: 'break-all', whiteSpace: 'pre-wrap' } }, login.url),
-            h('p', { className: 'ofm_note ofm_scanline' }, t('chan.login.waiting'))),
-          h('div', { className: 'ofm_modalfoot' },
-            login.url === '' ? null : h('a', { className: 'ofm_btn primary', href: login.url, target: '_blank', rel: 'noreferrer noopener' }, t('chan.login.open')),
-            h('button', { type: 'button', className: 'ofm_btn ghost', onClick: () => setLogin(null) }, t('chan.login.cancel')))))
+      const modal = login === null ? null : h('div', { className: 'tks_scrim' },
+        h('div', { className: 'tks_modal', role: 'dialog', 'aria-modal': 'true', 'aria-label': t('chan.login.title').replace('{name}', channel.name) },
+          h('div', { className: 'tks_modalhead' }, t('chan.login.title').replace('{name}', channel.name)),
+          h('div', { className: 'tks_modalbody tks_loginbody' },
+            h('div', { className: 'tks_loginstep' }, h('b', null, '1'), h('span', null, t('chan.login.step1'))),
+            h('div', { className: 'tks_loginstep' }, h('b', null, '2'), h('span', null, t('chan.login.step2'))),
+            login.url === '' ? null : h('code', { className: 'tks_mono', style: { wordBreak: 'break-all', whiteSpace: 'pre-wrap' } }, login.url),
+            h('p', { className: 'tks_note tks_scanline' }, t('chan.login.waiting'))),
+          h('div', { className: 'tks_modalfoot' },
+            login.url === '' ? null : h('a', { className: 'tks_btn primary', href: login.url, target: '_blank', rel: 'noreferrer noopener' }, t('chan.login.open')),
+            h('button', { type: 'button', className: 'tks_btn ghost', onClick: () => setLogin(null) }, t('chan.login.cancel')))))
 
-      const nicknameModal = nicknameEdit === null ? null : h('div', { className: 'ofm_scrim' },
-        h('div', { className: 'ofm_modal ofm_nickmodal', role: 'dialog', 'aria-modal': 'true', 'aria-label': '编辑昵称' },
-          h('div', { className: 'ofm_modalhead' }, '编辑昵称'),
-          h('div', { className: 'ofm_modalbody ofm_nickbody' },
-            h('p', { className: 'ofm_nickhint' }, '为账号设置一个便于识别的名称，仅用于界面显示，不会影响登录。'),
+      const nicknameModal = nicknameEdit === null ? null : h('div', { className: 'tks_scrim' },
+        h('div', { className: 'tks_modal tks_nickmodal', role: 'dialog', 'aria-modal': 'true', 'aria-label': '编辑昵称' },
+          h('div', { className: 'tks_modalhead' }, '编辑昵称'),
+          h('div', { className: 'tks_modalbody tks_nickbody' },
+            h('p', { className: 'tks_nickhint' }, '为账号设置一个便于识别的名称，仅用于界面显示，不会影响登录。'),
             h('input', {
-              className: 'ofm_input ofm_nickinput', value: nicknameDraft, placeholder: '账号昵称', maxLength: 40,
+              className: 'tks_input tks_nickinput', value: nicknameDraft, placeholder: '账号昵称', maxLength: 40,
               disabled: busy !== '' || !rpc, autoFocus: true,
               onChange: event => setNicknameDraft(event.target.value),
               onKeyDown: event => {
@@ -5174,11 +5174,11 @@ const sharedFactory = require => {
                 if (event.key === 'Escape') setNicknameEdit(null)
               },
             }),
-            h('p', { className: 'ofm_nickmeta' },
+            h('p', { className: 'tks_nickmeta' },
               '当前昵称：', h('b', null, nicknameEdit.nickname || '（未设置）'))),
-          h('div', { className: 'ofm_modalfoot' },
-            h('button', { type: 'button', className: 'ofm_btn ghost', onClick: () => setNicknameEdit(null) }, '取消'),
-            h('button', { type: 'button', className: 'ofm_btn primary', disabled: busy !== '' || !rpc, onClick: () => void saveNickname(nicknameEdit) }, '保存'))))
+          h('div', { className: 'tks_modalfoot' },
+            h('button', { type: 'button', className: 'tks_btn ghost', onClick: () => setNicknameEdit(null) }, '取消'),
+            h('button', { type: 'button', className: 'tks_btn primary', disabled: busy !== '' || !rpc, onClick: () => void saveNickname(nicknameEdit) }, '保存'))))
 
       return h(Fragment, null, card, modal, nicknameModal)
     }
@@ -5256,7 +5256,7 @@ const sharedFactory = require => {
 
       const onChanged = useCallback(() => {
         void loadStatus()
-        try { window.dispatchEvent(new CustomEvent('ofm:channels')) } catch { /* no window */ }
+        try { window.dispatchEvent(new CustomEvent('tks:channels')) } catch { /* no window */ }
       }, [loadStatus])
 
       const onError = useCallback((channel, err) => {
@@ -5273,40 +5273,40 @@ const sharedFactory = require => {
         && (needle === '' || `${channel.id} ${channel.name} ${channel.org}`.toLowerCase().includes(needle)))
       const failed = !ready && pack.state === 'failed'
 
-      return h('div', { className: 'ofm_page' },
-        h('header', { className: 'ofm_directoryhero' },
-          h('div', { className: 'ofm_pagehead' },
-            h('div', { className: 'ofm_pagetitle' },
+      return h('div', { className: 'tks_page' },
+        h('header', { className: 'tks_directoryhero' },
+          h('div', { className: 'tks_pagehead' },
+            h('div', { className: 'tks_pagetitle' },
               h('h2', null, t('chan.title')),
-              h('p', { className: 'ofm_pagesub' }, t('chan.sub'))),
-            h('div', { className: 'ofm_pills' },
+              h('p', { className: 'tks_pagesub' }, t('chan.sub'))),
+            h('div', { className: 'tks_pills' },
               h(Pill, { strong: true, tone: ready ? 'ok' : failed ? 'err' : 'warn' },
                 ready ? `${connected}/${CHANNEL_PROVIDERS.length} ${t('chan.state.on')}` : t('chan.state.off')),
               h(Pill, null, `${t('chan.meta.accounts')} ${statuses === undefined ? '—' : CHANNEL_PROVIDERS.reduce((sum, row) => sum + (statuses[row.id]?.accounts?.enabled ?? 0), 0)}`))),
-          auto == null ? null : h('div', { className: 'ofm_row' },
+          auto == null ? null : h('div', { className: 'tks_row' },
             h(Switch, { checked: auto.enabled === true, label: t('chan.auto.title'), onChange: () => void toggleAuto() }),
             h(Pill, { tone: auto.running === true ? 'warn' : auto.ranToday === true ? 'ok' : '' },
               auto.running === true ? t('chan.auto.running') : auto.ranToday === true ? t('chan.auto.ran') : t('chan.auto.off')),
-            typeof auto.lastResult === 'string' && auto.lastResult !== '' ? h('span', { className: 'ofm_note', title: auto.lastResult }, t('chan.auto.last').replace('{result}', auto.lastResult.length > 60 ? `${auto.lastResult.slice(0, 60)}…` : auto.lastResult)) : null)),
-        failed ? h('div', { className: 'ofm_callout ofm_error' },
-          h('div', null, t('chan.pack.failed').replace('{reason}', pack.error ?? ''), h('div', { className: 'ofm_note' }, t('chan.pack.hint')))) : null,
-        !available ? h('div', { className: 'ofm_callout' }, h('div', null, t('chan.rpc.unavailable'))) : null,
-        h('div', { className: 'ofm_directorytools' },
+            typeof auto.lastResult === 'string' && auto.lastResult !== '' ? h('span', { className: 'tks_note', title: auto.lastResult }, t('chan.auto.last').replace('{result}', auto.lastResult.length > 60 ? `${auto.lastResult.slice(0, 60)}…` : auto.lastResult)) : null)),
+        failed ? h('div', { className: 'tks_callout tks_error' },
+          h('div', null, t('chan.pack.failed').replace('{reason}', pack.error ?? ''), h('div', { className: 'tks_note' }, t('chan.pack.hint')))) : null,
+        !available ? h('div', { className: 'tks_callout' }, h('div', null, t('chan.rpc.unavailable'))) : null,
+        h('div', { className: 'tks_directorytools' },
           h('label', null, t('chan.search'),
             h('input', {
-              className: 'ofm_input', type: 'search', value: query, placeholder: t('chan.search'),
+              className: 'tks_input', type: 'search', value: query, placeholder: t('chan.search'),
               onChange: event => setQuery(event.target.value),
             })),
           h('label', null, t('chan.filterStatus'),
-            h('select', { className: 'ofm_input', 'aria-label': t('chan.filterStatus'), value: filter, onChange: event => setFilter(event.target.value) },
+            h('select', { className: 'tks_input', 'aria-label': t('chan.filterStatus'), value: filter, onChange: event => setFilter(event.target.value) },
               h('option', { value: '' }, t('chan.filterAll')),
               h('option', { value: 'connected' }, t('chan.state.on')),
               h('option', { value: 'disconnected' }, t('chan.state.off')),
               h('option', { value: 'closed' }, t('chan.state.closed'))))),
-        h('div', { className: 'ofm_directorycount', role: 'status' },
+        h('div', { className: 'tks_directorycount', role: 'status' },
           t('chan.showing').replace('{shown}', String(rows.length)).replace('{total}', String(CHANNEL_PROVIDERS.length))),
-        rows.length === 0 ? h('p', { className: 'ofm_note' }, t('chan.filterEmpty')) : null,
-        h('div', { className: 'ofm_directory' }, rows.map(channel => h(ChannelCard, {
+        rows.length === 0 ? h('p', { className: 'tks_note' }, t('chan.filterEmpty')) : null,
+        h('div', { className: 'tks_directory' }, rows.map(channel => h(ChannelCard, {
           key: channel.id,
           channel,
           status: available ? statuses?.[channel.id] : undefined,
@@ -5317,7 +5317,7 @@ const sharedFactory = require => {
           onError,
           onChanged,
         }))),
-        error !== '' && !failed ? h('p', { className: 'ofm_note' }, `${t('chan.error').replace('{reason}', error)}`) : null)
+        error !== '' && !failed ? h('p', { className: 'tks_note' }, `${t('chan.error').replace('{reason}', error)}`) : null)
     }
 
     // ── 数据看板 / 运行日志 / 网关设置 ────────────────────────────────────────
@@ -5448,10 +5448,10 @@ const sharedFactory = require => {
     /** KPI cards: one reading per card, exactly like the gateway consoles. */
     function KpiCard(props) {
       const { label, value, sub, tone } = props
-      return h('div', { className: `ofm_kpi ofm_glass${tone ? ` ${tone}` : ''}` },
-        h('span', { className: 'ofm_kpilabel' }, label),
-        h('b', { className: 'ofm_kpivalue' }, value),
-        sub === undefined ? null : h('span', { className: 'ofm_kpisub' }, sub))
+      return h('div', { className: `tks_kpi tks_glass${tone ? ` ${tone}` : ''}` },
+        h('span', { className: 'tks_kpilabel' }, label),
+        h('b', { className: 'tks_kpivalue' }, value),
+        sub === undefined ? null : h('span', { className: 'tks_kpisub' }, sub))
     }
 
     function LedgerPage(props) {
@@ -5481,28 +5481,28 @@ const sharedFactory = require => {
       const cacheBase = totals.inputTokens + totals.cacheReadTokens
 
       if (ledger.status === 'unavailable') {
-        return h('div', { className: 'ofm_page' },
+        return h('div', { className: 'tks_page' },
           h(PageHero, { title: t('dash.title'), sub: t('dash.sub') }),
-          h('div', { className: 'ofm_callout' }, h('div', null, t('chan.rpc.unavailable'))))
+          h('div', { className: 'tks_callout' }, h('div', null, t('chan.rpc.unavailable'))))
       }
-      return h('div', { className: 'ofm_page' },
+      return h('div', { className: 'tks_page' },
         h(PageHero, { t, titleKey: 'dash.title', subKey: 'dash.sub' },
-          h('div', { className: 'ofm_seg', role: 'tablist' },
+          h('div', { className: 'tks_seg', role: 'tablist' },
             ['today', 'all'].map(key => h('button', {
               key, type: 'button', 'aria-pressed': scope === key ? 'true' : 'false',
               onClick: () => setScope(key),
             }, key === 'today' ? t('dash.today') : t('dash.all')))),
           h(Button, { onClick: () => void ledger.reload() }, t('dash.refresh'))),
-        !loaded ? h('div', { className: 'ofm_chanwrap' }, [0, 1, 2].map(i => h('div', { className: 'ofm_skel', key: i, style: { minHeight: 120 } }))) : null,
-        loaded ? h('div', { className: 'ofm_kpis' },
+        !loaded ? h('div', { className: 'tks_chanwrap' }, [0, 1, 2].map(i => h('div', { className: 'tks_skel', key: i, style: { minHeight: 120 } }))) : null,
+        loaded ? h('div', { className: 'tks_kpis' },
           h(KpiCard, { label: scope === 'today' ? t('dash.kpiToday') : t('dash.kpiScopeAll'), value: fmtInt(tokenTotal), sub: `${t('dash.input')} ${fmtInt(totals.inputTokens)} · ${t('dash.output')} ${fmtInt(totals.outputTokens)} · ${t('dash.reasoning')} ${fmtInt(totals.reasoningTokens)}` }),
           h(KpiCard, { label: t('dash.kpiCumulative'), value: fmtInt((cumulative.inputTokens ?? 0) + (cumulative.outputTokens ?? 0)), sub: `${t('dash.input')} ${fmtInt(cumulative.inputTokens)} · ${t('dash.output')} ${fmtInt(cumulative.outputTokens)} · ${t('dash.reasoning')} ${fmtInt(cumulative.reasoningTokens)}` }),
           h(KpiCard, { label: t('dash.kpiSpeed'), value: fmtTps(totals.avgTps), sub: `${t('dash.ttft')} ${fmtMs(totals.avgTtftMs)}` }),
           h(KpiCard, { label: t('dash.kpiCache'), value: fmtPct(totals.cacheReadTokens, cacheBase), sub: `${t('dash.cacheTokens')} ${fmtInt(totals.cacheReadTokens)}` }),
           h(KpiCard, { label: t('dash.kpiRequests'), value: fmtInt(totals.requests), sub: `${t('dash.successRate')} ${fmtPct(totals.requests - totals.errors, totals.requests)} · ${t('dash.failed')} ${fmtInt(totals.errors)}`, tone: totals.errors > 0 ? 'warn' : '' })) : null,
         loaded ? h(Section, { title: t('dash.recentTitle'), hint: t('dash.recentHint') },
-          entries.length === 0 ? h('p', { className: 'ofm_note' }, t('dash.empty'))
-            : h('div', { className: 'ofm_tablewrap' }, h('table', { className: 'ofm_table' },
+          entries.length === 0 ? h('p', { className: 'tks_note' }, t('dash.empty'))
+            : h('div', { className: 'tks_tablewrap' }, h('table', { className: 'tks_table' },
                 h('thead', null, h('tr', null,
                 h('th', { key: 'time' }, t('log.time')),
                 h('th', { key: 'chan' }, t('chan.titleSingle')),
@@ -5524,18 +5524,18 @@ const sharedFactory = require => {
                 h('td', null, entry.model),
                 h('td', null, entry.accountId || '—'),
                 h('td', null, entry.channel === 'gateway' ? t('log.viaGateway') : t('log.viaDirect')),
-                h('td', null, entry.error ? h('span', { className: 'ofm_badge unavailable', title: entry.error }, t('log.failed')) : h('span', { className: 'ofm_badge available' }, t('log.ok'))),
-                h('td', { className: 'ofm_num' }, fmtMs(entry.durationMs)),
-                h('td', { className: 'ofm_num' }, fmtMs(entry.ttftMs)),
-                h('td', { className: 'ofm_num' }, fmtTps(entry.tps)),
-                h('td', { className: 'ofm_num' }, fmtInt(entry.inputTokens)),
-                h('td', { className: 'ofm_num' }, fmtInt(entry.outputTokens)),
-                h('td', { className: 'ofm_num' }, Number.isFinite(entry.reasoningTokens) ? fmtInt(entry.reasoningTokens) : '—'),
-                h('td', { className: 'ofm_num' }, Number.isFinite(entry.cacheReadTokens) ? fmtInt(entry.cacheReadTokens) : '—'),
-                h('td', { className: 'ofm_num' }, h('b', null, fmtInt(entry.inputTokens + entry.outputTokens))))))))) : null,
+                h('td', null, entry.error ? h('span', { className: 'tks_badge unavailable', title: entry.error }, t('log.failed')) : h('span', { className: 'tks_badge available' }, t('log.ok'))),
+                h('td', { className: 'tks_num' }, fmtMs(entry.durationMs)),
+                h('td', { className: 'tks_num' }, fmtMs(entry.ttftMs)),
+                h('td', { className: 'tks_num' }, fmtTps(entry.tps)),
+                h('td', { className: 'tks_num' }, fmtInt(entry.inputTokens)),
+                h('td', { className: 'tks_num' }, fmtInt(entry.outputTokens)),
+                h('td', { className: 'tks_num' }, Number.isFinite(entry.reasoningTokens) ? fmtInt(entry.reasoningTokens) : '—'),
+                h('td', { className: 'tks_num' }, Number.isFinite(entry.cacheReadTokens) ? fmtInt(entry.cacheReadTokens) : '—'),
+                h('td', { className: 'tks_num' }, h('b', null, fmtInt(entry.inputTokens + entry.outputTokens))))))))) : null,
         loaded ? h(Section, { title: t('dash.accountsTitle'), hint: t('dash.accountsHint') },
-          accounts.length === 0 ? h('p', { className: 'ofm_note' }, t('dash.empty'))
-            : h('div', { className: 'ofm_tablewrap' }, h('table', { className: 'ofm_table' },
+          accounts.length === 0 ? h('p', { className: 'tks_note' }, t('dash.empty'))
+            : h('div', { className: 'tks_tablewrap' }, h('table', { className: 'tks_table' },
               h('thead', null, h('tr', null,
                 h('th', { key: 'account' }, t('log.account')),
                 h('th', { key: 'chan' }, t('chan.titleSingle')),
@@ -5549,16 +5549,16 @@ const sharedFactory = require => {
               h('tbody', null, accounts.sort((a, b) => b.requests - a.requests).map((row, index) => h('tr', { key: index },
                 h('td', null, h('b', null, row.accountId || t('log.unattributed'))),
                 h('td', null, row.provider),
-                h('td', { className: 'ofm_num' }, fmtInt(row.requests)),
-                h('td', { className: 'ofm_num' }, fmtInt(row.inputTokens + row.outputTokens)),
-                h('td', { className: 'ofm_num' }, fmtInt(row.inputTokens)),
-                h('td', { className: 'ofm_num' }, fmtInt(row.outputTokens)),
-                h('td', { className: 'ofm_num' }, fmtInt(row.reasoningTokens)),
-                h('td', { className: 'ofm_num' }, fmtInt(row.cacheReadTokens)),
+                h('td', { className: 'tks_num' }, fmtInt(row.requests)),
+                h('td', { className: 'tks_num' }, fmtInt(row.inputTokens + row.outputTokens)),
+                h('td', { className: 'tks_num' }, fmtInt(row.inputTokens)),
+                h('td', { className: 'tks_num' }, fmtInt(row.outputTokens)),
+                h('td', { className: 'tks_num' }, fmtInt(row.reasoningTokens)),
+                h('td', { className: 'tks_num' }, fmtInt(row.cacheReadTokens)),
                 h('td', null, (row.models ?? []).slice().sort((a, b) => ((b.inputTokens ?? 0) + (b.outputTokens ?? 0)) - ((a.inputTokens ?? 0) + (a.outputTokens ?? 0))).slice(0, 2).map(model => `${model.model} · ${fmtInt((model.inputTokens ?? 0) + (model.outputTokens ?? 0))}`).join('，') || '—'))))))) : null,
         loaded ? h(Section, { title: t('dash.modelsTitle'), hint: t('dash.modelsHint') },
-          models.length === 0 ? h('p', { className: 'ofm_note' }, t('dash.empty'))
-            : h('div', { className: 'ofm_tablewrap' }, h('table', { className: 'ofm_table' },
+          models.length === 0 ? h('p', { className: 'tks_note' }, t('dash.empty'))
+            : h('div', { className: 'tks_tablewrap' }, h('table', { className: 'tks_table' },
               h('thead', null, h('tr', null,
                 h('th', { key: 'model' }, t('log.model')),
                 h('th', { key: 'chan' }, t('chan.titleSingle')),
@@ -5573,14 +5573,14 @@ const sharedFactory = require => {
               h('tbody', null, models.map(row => h('tr', { key: row.model },
                 h('td', null, h('b', null, row.model)),
                 h('td', null, row.providers.join('，')),
-                h('td', { className: 'ofm_num' }, fmtInt(row.requests)),
-                h('td', { className: 'ofm_num' }, row.errors > 0 ? h('span', { className: 'ofm_badge unavailable' }, fmtInt(row.errors)) : fmtInt(0)),
-                h('td', { className: 'ofm_num' }, fmtInt(row.inputTokens + row.outputTokens)),
-                h('td', { className: 'ofm_num' }, `${fmtInt(row.inputTokens)} / ${fmtInt(row.outputTokens)} / ${fmtInt(row.reasoningTokens)}`),
-                h('td', { className: 'ofm_num' }, fmtMs(row.avgTtftMs)),
-                h('td', { className: 'ofm_num' }, fmtTps(row.avgTps)),
-                h('td', { className: 'ofm_num' }, fmtPct(row.cacheReadTokens, row.inputTokens + row.cacheReadTokens)),
-                h('td', { className: 'ofm_num' }, `${fmtPct(row.inputTokens + row.outputTokens, tokenTotal)}`))))))) : null)
+                h('td', { className: 'tks_num' }, fmtInt(row.requests)),
+                h('td', { className: 'tks_num' }, row.errors > 0 ? h('span', { className: 'tks_badge unavailable' }, fmtInt(row.errors)) : fmtInt(0)),
+                h('td', { className: 'tks_num' }, fmtInt(row.inputTokens + row.outputTokens)),
+                h('td', { className: 'tks_num' }, `${fmtInt(row.inputTokens)} / ${fmtInt(row.outputTokens)} / ${fmtInt(row.reasoningTokens)}`),
+                h('td', { className: 'tks_num' }, fmtMs(row.avgTtftMs)),
+                h('td', { className: 'tks_num' }, fmtTps(row.avgTps)),
+                h('td', { className: 'tks_num' }, fmtPct(row.cacheReadTokens, row.inputTokens + row.cacheReadTokens)),
+                h('td', { className: 'tks_num' }, `${fmtPct(row.inputTokens + row.outputTokens, tokenTotal)}`))))))) : null)
     }
 
     /** The log page: the same request ring, at full width and full detail. */
@@ -5601,22 +5601,22 @@ const sharedFactory = require => {
       const [page, setPage] = useState(1)
       const safePage = Math.min(page, pages)
       const rows = entries.slice((safePage - 1) * pageSize, safePage * pageSize)
-      return h('div', { className: 'ofm_page' },
+      return h('div', { className: 'tks_page' },
         h(PageHero, { title: t('logs.title'), sub: t('logs.sub') },
-          h('div', { className: 'ofm_seg' }, [10, 20, 50, 100].map(size => h('button', {
+          h('div', { className: 'tks_seg' }, [10, 20, 50, 100].map(size => h('button', {
             key: size, type: 'button', 'aria-pressed': pageSize === size ? 'true' : 'false',
             onClick: () => { setPageSize(size); setPage(1) },
           }, String(size)))),
           h(Switch, { checked: auto, label: t('logs.auto'), onChange: () => setAuto(value => !value) }),
           h(Button, { onClick: () => void reload() }, t('dash.refresh'))),
-        ledger.status === 'unavailable' ? h('div', { className: 'ofm_callout' }, h('div', null, t('chan.rpc.unavailable'))) : null,
-        ledger.status === 'loading' ? h('div', { className: 'ofm_skel', style: { minHeight: 200 } }) : null,
+        ledger.status === 'unavailable' ? h('div', { className: 'tks_callout' }, h('div', null, t('chan.rpc.unavailable'))) : null,
+        ledger.status === 'loading' ? h('div', { className: 'tks_skel', style: { minHeight: 200 } }) : null,
         ledger.status === 'ready' ? h(Section, {
           title: t('logs.title'),
           hint: t('logs.count').replace('{shown}', String(rows.length)).replace('{total}', String(entries.length)),
         },
-          entries.length === 0 ? h('p', { className: 'ofm_note' }, t('logs.empty'))
-            : h('div', { className: 'ofm_tablewrap' }, h('table', { className: 'ofm_table' },
+          entries.length === 0 ? h('p', { className: 'tks_note' }, t('logs.empty'))
+            : h('div', { className: 'tks_tablewrap' }, h('table', { className: 'tks_table' },
               h('thead', null, h('tr', null,
                 h('th', { key: 'time' }, t('log.time')),
                 h('th', { key: 'chan' }, t('chan.titleSingle')),
@@ -5632,26 +5632,26 @@ const sharedFactory = require => {
                 h('th', { key: 'reasoning' }, t('log.reasoning')),
                 h('th', { key: 'cache' }, t('log.cache')),
                 h('th', { key: 'total' }, t('log.total')))),
-              h('tbody', null, rows.map((entry, index) => h('tr', { key: index, className: entry.error ? 'ofm_logfailed' : '' },
+              h('tbody', null, rows.map((entry, index) => h('tr', { key: index, className: entry.error ? 'tks_logfailed' : '' },
                 h('td', null, new Date(entry.ts).toLocaleString()),
                 h('td', null, entry.provider),
                 h('td', null, entry.model),
                 h('td', null, entry.accountId || '—'),
                 h('td', null, entry.channel === 'gateway' ? t('log.viaGateway') : t('log.viaDirect')),
-                h('td', null, entry.error ? h('span', { className: 'ofm_badge unavailable', title: entry.error }, t('log.failed')) : h('span', { className: 'ofm_badge available' }, t('log.ok'))),
-                h('td', { className: 'ofm_num' }, fmtMs(entry.durationMs)),
-                h('td', { className: 'ofm_num' }, fmtMs(entry.ttftMs)),
-                h('td', { className: 'ofm_num' }, fmtTps(entry.tps)),
-                h('td', { className: 'ofm_num' }, fmtInt(entry.inputTokens)),
-                h('td', { className: 'ofm_num' }, fmtInt(entry.outputTokens)),
-                h('td', { className: 'ofm_num' }, Number.isFinite(entry.reasoningTokens) ? fmtInt(entry.reasoningTokens) : '—'),
-                h('td', { className: 'ofm_num' }, Number.isFinite(entry.cacheReadTokens) ? fmtInt(entry.cacheReadTokens) : '—'),
-                h('td', { className: 'ofm_num' }, h('b', null, fmtInt(entry.inputTokens + entry.outputTokens)))))))),
-          pages > 1 ? h('div', { className: 'ofm_row' },
+                h('td', null, entry.error ? h('span', { className: 'tks_badge unavailable', title: entry.error }, t('log.failed')) : h('span', { className: 'tks_badge available' }, t('log.ok'))),
+                h('td', { className: 'tks_num' }, fmtMs(entry.durationMs)),
+                h('td', { className: 'tks_num' }, fmtMs(entry.ttftMs)),
+                h('td', { className: 'tks_num' }, fmtTps(entry.tps)),
+                h('td', { className: 'tks_num' }, fmtInt(entry.inputTokens)),
+                h('td', { className: 'tks_num' }, fmtInt(entry.outputTokens)),
+                h('td', { className: 'tks_num' }, Number.isFinite(entry.reasoningTokens) ? fmtInt(entry.reasoningTokens) : '—'),
+                h('td', { className: 'tks_num' }, Number.isFinite(entry.cacheReadTokens) ? fmtInt(entry.cacheReadTokens) : '—'),
+                h('td', { className: 'tks_num' }, h('b', null, fmtInt(entry.inputTokens + entry.outputTokens)))))))),
+          pages > 1 ? h('div', { className: 'tks_row' },
             h(Button, { kind: 'ghost', disabled: safePage <= 1, onClick: () => setPage(value => Math.max(1, value - 1)) }, '‹'),
-            h('span', { className: 'ofm_note' }, t('logs.page').replace('{page}', String(safePage)).replace('{pages}', String(pages))),
+            h('span', { className: 'tks_note' }, t('logs.page').replace('{page}', String(safePage)).replace('{pages}', String(pages))),
             h(Button, { kind: 'ghost', disabled: safePage >= pages, onClick: () => setPage(value => Math.min(pages, value + 1)) }, '›')) : null,
-          h('p', { className: 'ofm_note' }, t('logs.windowNote'))) : null)
+          h('p', { className: 'tks_note' }, t('logs.windowNote'))) : null)
     }
 
     /** The gateway page: the pack's OpenAI endpoint plus this plugin's relay. */
@@ -5702,72 +5702,72 @@ const sharedFactory = require => {
       const apiKeyInfo = typeof status?.apiKey === 'object' && status?.apiKey !== null ? status.apiKey : null
       const apiKeyValue = apiKeyInfo?.value ?? ''
       const models = status?.models ?? []
-      return h('div', { className: 'ofm_page' },
+      return h('div', { className: 'tks_page' },
         h(PageHero, { title: t('gw.title'), sub: t('gw.sub') },
           h(Button, { onClick: () => { void loadGateway(); void loadRelay() } }, t('dash.refresh'))),
-        notice !== '' ? h('div', { className: 'ofm_callout ofm_error' }, h('div', null, notice)) : null,
+        notice !== '' ? h('div', { className: 'tks_callout tks_error' }, h('div', null, notice)) : null,
         h(Section, { title: t('gw.gatewayTitle'), hint: t('gw.gatewayHint') },
-          status === undefined ? h('div', { className: 'ofm_skel', style: { minHeight: 96 } })
-            : h('div', { className: 'ofm_panel' },
-              h('div', { className: 'ofm_row' },
+          status === undefined ? h('div', { className: 'tks_skel', style: { minHeight: 96 } })
+            : h('div', { className: 'tks_panel' },
+              h('div', { className: 'tks_row' },
                 h(Pill, { strong: true, tone: status.running === true ? 'ok' : 'warn' }, status.running === true ? t('gw.running') : t('gw.stopped')),
                 status.blockedByEnv === true ? h(Pill, { tone: 'err' }, t('gw.envBlocked')) : null,
                 h(Switch, { checked: status.enabled === true, label: t('gw.switch'), onChange: () => void toggleGateway(status.enabled !== true), disabled: busy })),
-              h('div', { className: 'ofm_row' },
-                h('span', { className: 'ofm_note' }, t('gw.endpoint')),
-                gatewayUrl === '' ? h('span', { className: 'ofm_note' }, '—')
-                  : h(Fragment, null, h('code', { className: 'ofm_mono' }, gatewayUrl), h(Button, { kind: 'ghost', onClick: () => copy(gatewayUrl, () => {}) }, t('forward.copy')))),
-              h('div', { className: 'ofm_row' },
-                h('span', { className: 'ofm_note' }, t('gw.key')),
-                apiKeyValue === '' ? h('span', { className: 'ofm_note' }, t('gw.keyNone'))
+              h('div', { className: 'tks_row' },
+                h('span', { className: 'tks_note' }, t('gw.endpoint')),
+                gatewayUrl === '' ? h('span', { className: 'tks_note' }, '—')
+                  : h(Fragment, null, h('code', { className: 'tks_mono' }, gatewayUrl), h(Button, { kind: 'ghost', onClick: () => copy(gatewayUrl, () => {}) }, t('forward.copy')))),
+              h('div', { className: 'tks_row' },
+                h('span', { className: 'tks_note' }, t('gw.key')),
+                apiKeyValue === '' ? h('span', { className: 'tks_note' }, t('gw.keyNone'))
                   : h(Fragment, null,
-                    h('code', { className: 'ofm_mono' }, keyShown ? apiKeyValue : '••••••••••••••••'),
+                    h('code', { className: 'tks_mono' }, keyShown ? apiKeyValue : '••••••••••••••••'),
                     h(Button, { kind: 'ghost', onClick: () => setKeyShown(value => !value) }, keyShown ? t('gw.hide') : t('gw.show')),
                     h(Button, { kind: 'ghost', onClick: () => copy(apiKeyValue, () => {}) }, t('forward.copy'))),
-                h('span', { className: 'ofm_note' }, apiKeyInfo === null ? t('gw.keyNoneHint') : t('gw.keyNote'))),
-              h('div', { className: 'ofm_row' },
-                h('span', { className: 'ofm_note' }, `${t('gw.models')} ${models.length}`),
-                h('span', { className: 'ofm_note' }, t('gw.portNote'))))),
+                h('span', { className: 'tks_note' }, apiKeyInfo === null ? t('gw.keyNoneHint') : t('gw.keyNote'))),
+              h('div', { className: 'tks_row' },
+                h('span', { className: 'tks_note' }, `${t('gw.models')} ${models.length}`),
+                h('span', { className: 'tks_note' }, t('gw.portNote'))))),
         h(Section, { title: t('gw.relayTitle'), hint: t('gw.relayHint') },
-          relay === undefined ? h('div', { className: 'ofm_skel', style: { minHeight: 96 } })
-            : h('div', { className: 'ofm_panel' },
-              h('div', { className: 'ofm_row' },
+          relay === undefined ? h('div', { className: 'tks_skel', style: { minHeight: 96 } })
+            : h('div', { className: 'tks_panel' },
+              h('div', { className: 'tks_row' },
                 h(Pill, { strong: true, tone: relay.relay?.running === true ? 'ok' : 'warn' }, relay.relay?.running === true ? t('gw.running') : t('gw.stopped')),
                 h(Switch, {
                   checked: relay.relay?.enabled === true, label: t('gw.relaySwitch'), disabled: relayBusy,
                   onChange: () => void applyRelay({ enabled: relay.relay?.enabled !== true }),
                 })),
-              relay.relay?.error ? h('div', { className: 'ofm_callout ofm_error' }, h('div', null, relay.relay.error)) : null,
-              h('div', { className: 'ofm_row' },
-                h('div', { className: 'ofm_field' }, h('span', null, t('gw.relayBind')),
+              relay.relay?.error ? h('div', { className: 'tks_callout tks_error' }, h('div', null, relay.relay.error)) : null,
+              h('div', { className: 'tks_row' },
+                h('div', { className: 'tks_field' }, h('span', null, t('gw.relayBind')),
                   h('select', {
-                    className: 'ofm_input', value: relay.relay?.host ?? '127.0.0.1',
+                    className: 'tks_input', value: relay.relay?.host ?? '127.0.0.1',
                     onChange: event => void applyRelay({ host: event.target.value }),
                   },
                   h('option', { value: '127.0.0.1' }, t('gw.bindLocal')),
                   h('option', { value: '0.0.0.0' }, t('gw.bindLan')))),
-                h('div', { className: 'ofm_field' }, h('span', null, t('gw.relayPort')),
+                h('div', { className: 'tks_field' }, h('span', null, t('gw.relayPort')),
                   h('input', {
-                    className: 'ofm_input', type: 'number', min: 0, max: 65535, style: { width: 120 },
+                    className: 'tks_input', type: 'number', min: 0, max: 65535, style: { width: 120 },
                     defaultValue: relay.relay?.port ?? 18326,
                     onBlur: event => { const port = Number(event.target.value); if (Number.isInteger(port) && port >= 0 && port <= 65535 && port !== (relay.relay?.port ?? 0)) void applyRelay({ port }) },
                   }))),
-              relay.relay?.running === true ? h('div', { className: 'ofm_row' },
-                h('span', { className: 'ofm_note' }, t('gw.relayUrl')),
-                h('code', { className: 'ofm_mono' }, `http://${relay.relay.host === '0.0.0.0' || relay.relay.host === '::' ? '<lan-ip>' : relay.relay.host}:${relay.relay.port}/v1`),
+              relay.relay?.running === true ? h('div', { className: 'tks_row' },
+                h('span', { className: 'tks_note' }, t('gw.relayUrl')),
+                h('code', { className: 'tks_mono' }, `http://${relay.relay.host === '0.0.0.0' || relay.relay.host === '::' ? '<lan-ip>' : relay.relay.host}:${relay.relay.port}/v1`),
                 h(Button, { kind: 'ghost', onClick: () => copy(`http://${relay.relay.host}:${relay.relay.port}/v1`, () => {}) }, t('forward.copy'))) : null,
-              h('div', { className: 'ofm_row' },
-                h('span', { className: 'ofm_note' }, t('gw.relayKey')),
-                h('code', { className: 'ofm_mono' }, relayKey === '' ? '••••••••••••••••' : relayKey),
+              h('div', { className: 'tks_row' },
+                h('span', { className: 'tks_note' }, t('gw.relayKey')),
+                h('code', { className: 'tks_mono' }, relayKey === '' ? '••••••••••••••••' : relayKey),
                 h(Button, { kind: 'ghost', onClick: () => void showRelayKey() }, t('gw.show')),
                 relayKey === '' ? null : h(Button, { kind: 'ghost', onClick: () => copy(relayKey, () => {}) }, t('forward.copy')),
                 h(Button, {
                   kind: 'ghost', disabled: relayBusy,
                   onClick: async () => { try { setRelayKey((await post('/chan-gateway/rotate')).key ?? '') } catch (error) { setNotice(String(error?.message ?? error)) } },
                 }, t('gw.rotate'))),
-              h('p', { className: 'ofm_note' }, t('gw.relayNote')))),
+              h('p', { className: 'tks_note' }, t('gw.relayNote')))),
         h(Section, { title: t('gw.clientsTitle'), hint: t('gw.clientsHint') },
-          clients.status === 'loading' ? h('div', { className: 'ofm_skel', style: { minHeight: 96 } })
+          clients.status === 'loading' ? h('div', { className: 'tks_skel', style: { minHeight: 96 } })
             : clients.status === 'error'
               ? h(PanelError, { t, title: t('gw.clientsTitle'), message: clients.error, onRetry: clients.reload })
               // The recipes are generated from the port that actually bound, so a
@@ -5775,28 +5775,28 @@ const sharedFactory = require => {
               // with a placeholder port and a placeholder key, and a pasted
               // placeholder is a client that silently fails to connect.
               : clients.data?.running !== true
-                ? h('div', { className: 'ofm_callout ofm_rise' },
+                ? h('div', { className: 'tks_callout tks_rise' },
                   h('div', null, h('b', null, t('gw.clientsOff')), h('div', null, t('gw.clientsOffHint'))))
-                : h('div', { className: 'ofm_panel ofm_rise' },
-                  h('div', { className: 'ofm_row' },
-                    h('span', { className: 'ofm_note' }, t('forward.baseUrl')),
-                    h('code', { className: 'ofm_mono' }, clients.data.baseUrl),
+                : h('div', { className: 'tks_panel tks_rise' },
+                  h('div', { className: 'tks_row' },
+                    h('span', { className: 'tks_note' }, t('forward.baseUrl')),
+                    h('code', { className: 'tks_mono' }, clients.data.baseUrl),
                     h(CopyButton, { t, text: clients.data.baseUrl }),
-                    h('span', { className: 'ofm_note' }, t('gw.clientsModels').replace('{n}', String((clients.data.models ?? []).length)))),
+                    h('span', { className: 'tks_note' }, t('gw.clientsModels').replace('{n}', String((clients.data.models ?? []).length)))),
                   clients.data.lanUrl === '' ? null
-                    : h('div', { className: 'ofm_row' },
-                      h('span', { className: 'ofm_note' }, t('forward.lanUrl')),
-                      h('code', { className: 'ofm_mono' }, clients.data.lanUrl),
+                    : h('div', { className: 'tks_row' },
+                      h('span', { className: 'tks_note' }, t('forward.lanUrl')),
+                      h('code', { className: 'tks_mono' }, clients.data.lanUrl),
                       h(CopyButton, { t, text: clients.data.lanUrl })),
-                  h('div', { className: 'ofm_duo' }, (clients.data.snippets ?? []).map((snippet, index) => h('div', {
-                    key: snippet.id, className: 'ofm_card ofm_rise',
+                  h('div', { className: 'tks_duo' }, (clients.data.snippets ?? []).map((snippet, index) => h('div', {
+                    key: snippet.id, className: 'tks_card tks_rise',
                     style: { animationDelay: `${Math.min(index, 8) * 22}ms` },
                   },
-                  h('div', { className: 'ofm_cardhead' },
-                    h('span', { className: 'ofm_cardname' }, snippet.name),
-                    h('span', { className: 'ofm_tag' }, snippet.language)),
-                  h('pre', { className: 'ofm_snippet' }, snippet.body),
-                  h('div', { className: 'ofm_row' }, h(CopyButton, { t, text: snippet.body }))))))),
+                  h('div', { className: 'tks_cardhead' },
+                    h('span', { className: 'tks_cardname' }, snippet.name),
+                    h('span', { className: 'tks_tag' }, snippet.language)),
+                  h('pre', { className: 'tks_snippet' }, snippet.body),
+                  h('div', { className: 'tks_row' }, h(CopyButton, { t, text: snippet.body }))))))),
         h(Section, { title: t('section.egress'), hint: t('section.egressHint') }, h(Egress, { settings, t, onApply, busy: settingsBusy })))
     }
 
@@ -5804,11 +5804,11 @@ const sharedFactory = require => {
      *  renders the copy: literal t() calls stay visible to the copy lint. */
     function PageHero(props) {
       const { title, sub, children } = props
-      return h('header', { className: 'ofm_hero ofm_glass' },
-        h('div', { className: 'ofm_pagehead' },
-          h('div', { className: 'ofm_pagetitle' },
+      return h('header', { className: 'tks_hero tks_glass' },
+        h('div', { className: 'tks_pagehead' },
+          h('div', { className: 'tks_pagetitle' },
             h('h2', null, title),
-            h('p', { className: 'ofm_pagesub' }, sub)),
+            h('p', { className: 'tks_pagesub' }, sub)),
           children))
     }
 
@@ -5848,8 +5848,8 @@ const sharedFactory = require => {
 
     /** First-fetch placeholder: three shimmering cards, not one grey line. */
     function PanelSkeleton() {
-      return h('div', { className: 'ofm_grid', 'aria-hidden': 'true' },
-        h('div', { className: 'ofm_skel' }), h('div', { className: 'ofm_skel' }), h('div', { className: 'ofm_skel' }))
+      return h('div', { className: 'tks_grid', 'aria-hidden': 'true' },
+        h('div', { className: 'tks_skel' }), h('div', { className: 'tks_skel' }), h('div', { className: 'tks_skel' }))
     }
 
     /**
@@ -5862,7 +5862,7 @@ const sharedFactory = require => {
      */
     function PanelError(props) {
       const { t, title, message, onRetry } = props
-      return h('div', { className: 'ofm_callout ofm_error ofm_rise' },
+      return h('div', { className: 'tks_callout tks_error tks_rise' },
         h('div', { style: { flex: 1, minWidth: 0 } },
           h('b', null, title),
           h('div', null, message)),
@@ -5887,7 +5887,7 @@ const sharedFactory = require => {
     /** A switch with its one-line explanation underneath. */
     function ToggleRow(props) {
       const { label, hint, checked, disabled, onChange } = props
-      return h('div', { className: 'ofm_field' },
+      return h('div', { className: 'tks_field' },
         h(Switch, { checked, label, disabled, onChange }),
         hint === undefined ? null : h('span', null, hint))
     }
@@ -5943,7 +5943,7 @@ const sharedFactory = require => {
 
     const miniBtn = (label, onClick, options = {}) => h('button', {
       type: 'button',
-      className: 'ofm_minibtn' + (options.danger === true ? ' danger' : ''),
+      className: 'tks_minibtn' + (options.danger === true ? ' danger' : ''),
       disabled: options.disabled === true,
       title: options.title,
       onClick,
@@ -5975,49 +5975,49 @@ const sharedFactory = require => {
       })
       const shown = matched.slice(0, 48)
       const formats = [...new Set(registry.map(row => row.format))].sort()
-      return h('div', { className: 'ofm_panel ofm_rise' },
-        h('div', { className: 'ofm_paneltitle' }, t('agg.addTitle'),
-          h('span', { className: 'ofm_sec_hint' }, t('agg.showing').replace('{shown}', String(shown.length)).replace('{total}', String(matched.length)))),
-        h('div', { className: 'ofm_row' },
-          h('div', { className: 'ofm_field', style: { flex: '1 1 180px' } },
+      return h('div', { className: 'tks_panel tks_rise' },
+        h('div', { className: 'tks_paneltitle' }, t('agg.addTitle'),
+          h('span', { className: 'tks_sec_hint' }, t('agg.showing').replace('{shown}', String(shown.length)).replace('{total}', String(matched.length)))),
+        h('div', { className: 'tks_row' },
+          h('div', { className: 'tks_field', style: { flex: '1 1 180px' } },
             h('span', null, t('agg.search')),
-            h('input', { className: 'ofm_input', value: query, placeholder: t('agg.search'), onChange: event => setQuery(event.target.value) })),
-          h('div', { className: 'ofm_field' }, h('span', null, t('agg.filterCategory')),
-            h('select', { className: 'ofm_input', value: category, onChange: event => setCategory(event.target.value) },
+            h('input', { className: 'tks_input', value: query, placeholder: t('agg.search'), onChange: event => setQuery(event.target.value) })),
+          h('div', { className: 'tks_field' }, h('span', null, t('agg.filterCategory')),
+            h('select', { className: 'tks_input', value: category, onChange: event => setCategory(event.target.value) },
               h('option', { value: '' }, t('agg.filterAll')),
               Object.keys(categories).map(id => h('option', { key: id, value: id }, categories[id])))),
-          h('div', { className: 'ofm_field' }, h('span', null, t('agg.filterFormat')),
-            h('select', { className: 'ofm_input', value: format, onChange: event => setFormat(event.target.value) },
+          h('div', { className: 'tks_field' }, h('span', null, t('agg.filterFormat')),
+            h('select', { className: 'tks_input', value: format, onChange: event => setFormat(event.target.value) },
               h('option', { value: '' }, t('agg.filterAll')),
               formats.map(id => h('option', { key: id, value: id }, id)))),
-          h('div', { className: 'ofm_field' }, h('span', null, t('agg.filterAuth')),
-            h('select', { className: 'ofm_input', value: auth, onChange: event => setAuth(event.target.value) },
+          h('div', { className: 'tks_field' }, h('span', null, t('agg.filterAuth')),
+            h('select', { className: 'tks_input', value: auth, onChange: event => setAuth(event.target.value) },
               h('option', { value: '' }, t('agg.filterAll')),
               Object.keys(auths).map(id => h('option', { key: id, value: id }, auths[id]))))),
-        h('p', { className: 'ofm_note' }, t('agg.addHint')),
+        h('p', { className: 'tks_note' }, t('agg.addHint')),
         shown.length === 0
-          ? h('p', { className: 'ofm_note' }, t('agg.noMatch'))
-          : h('div', { className: 'ofm_picklist' }, shown.map((row, index) => {
+          ? h('p', { className: 'tks_note' }, t('agg.noMatch'))
+          : h('div', { className: 'tks_picklist' }, shown.map((row, index) => {
             const blocked = AGG_UNUSABLE.has(row.authKind)
             return h('div', {
-              key: row.id, className: 'ofm_pickrow ofm_rise',
+              key: row.id, className: 'tks_pickrow tks_rise',
               style: { animationDelay: `${Math.min(index, 12) * 18}ms` },
             },
-            h('span', { className: 'ofm_pickhead' },
+            h('span', { className: 'tks_pickhead' },
               h('b', { title: row.name }, row.name),
-              blocked ? h('span', { className: 'ofm_tagpill dead' }, t('agg.notUsable')) : null),
-            h('span', { className: 'ofm_pickmeta' },
-              h('span', { className: 'ofm_tag' }, categories[row.category] ?? row.category),
-              h('span', { className: 'ofm_tag' }, row.format),
-              h('span', { className: 'ofm_tag' }, auths[row.authKind] ?? row.authKind),
+              blocked ? h('span', { className: 'tks_tagpill dead' }, t('agg.notUsable')) : null),
+            h('span', { className: 'tks_pickmeta' },
+              h('span', { className: 'tks_tag' }, categories[row.category] ?? row.category),
+              h('span', { className: 'tks_tag' }, row.format),
+              h('span', { className: 'tks_tag' }, auths[row.authKind] ?? row.authKind),
               h('span', null, t('agg.modelCount').replace('{n}', String(row.modelCount)))),
             blocked
-              ? h('span', { className: 'ofm_picknote' }, t('agg.notUsableWhy').replace('{kind}', auths[row.authKind] ?? row.authKind))
-              : h('span', { className: 'ofm_row' },
+              ? h('span', { className: 'tks_picknote' }, t('agg.notUsableWhy').replace('{kind}', auths[row.authKind] ?? row.authKind))
+              : h('span', { className: 'tks_row' },
                 row.credentialUrl === '' ? null
-                  : h('a', { className: 'ofm_starlink', href: row.credentialUrl, target: '_blank', rel: 'noreferrer' }, t('agg.credential')),
+                  : h('a', { className: 'tks_starlink', href: row.credentialUrl, target: '_blank', rel: 'noreferrer' }, t('agg.credential')),
                 miniBtn(t('agg.select'), () => onPick(row))),
-            row.notes === '' ? null : h('span', { className: 'ofm_picknote' }, row.notes))
+            row.notes === '' ? null : h('span', { className: 'tks_picknote' }, row.notes))
           })))
     }
 
@@ -6075,46 +6075,46 @@ const sharedFactory = require => {
         onChanged?.()
       })
 
-      return h('div', { className: 'ofm_rise', style: { display: 'flex', flexDirection: 'column', gap: 10 } },
-        h('div', { className: 'ofm_pickmeta' },
-          h('span', { className: 'ofm_tag' }, AGG_CATEGORY(t)[provider.category] ?? provider.category),
-          h('span', { className: 'ofm_tag' }, provider.format),
-          h('span', { className: 'ofm_tag' }, AGG_AUTH(t)[provider.authKind] ?? provider.authKind),
+      return h('div', { className: 'tks_rise', style: { display: 'flex', flexDirection: 'column', gap: 10 } },
+        h('div', { className: 'tks_pickmeta' },
+          h('span', { className: 'tks_tag' }, AGG_CATEGORY(t)[provider.category] ?? provider.category),
+          h('span', { className: 'tks_tag' }, provider.format),
+          h('span', { className: 'tks_tag' }, AGG_AUTH(t)[provider.authKind] ?? provider.authKind),
           // The card prints this one line above the editor, so it is suppressed
           // there; the add-provider flow renders the editor alone and keeps it.
           showContributions === false ? null : h('span', null, t('agg.contributes').replace('{n}', String(contributions)))),
-        h('div', { className: 'ofm_duo' },
+        h('div', { className: 'tks_duo' },
           ToggleRow({
             label: t('agg.enabled'), checked: enabled, disabled: busy !== '',
             onChange: () => { if (busy === '') setEnabled(value => !value) },
           }),
           field(t('agg.key'),
             h('input', {
-              className: 'ofm_input', type: 'password', value: key, placeholder: t('agg.keyPlaceholder'),
+              className: 'tks_input', type: 'password', value: key, placeholder: t('agg.keyPlaceholder'),
               autoComplete: 'off', disabled: busy !== '',
               onChange: event => setKey(event.target.value),
             })),
           field(t('agg.baseUrl'),
             h('input', {
-              className: 'ofm_input', value: baseUrl, placeholder: provider.baseUrl, disabled: busy !== '',
+              className: 'tks_input', value: baseUrl, placeholder: provider.baseUrl, disabled: busy !== '',
               onChange: event => setBaseUrl(event.target.value),
             })),
           field(t('agg.models'),
             h('textarea', {
-              className: 'ofm_input', rows: 2, value: models, placeholder: t('agg.modelsPlaceholder'),
+              className: 'tks_input', rows: 2, value: models, placeholder: t('agg.modelsPlaceholder'),
               disabled: busy !== '',
               onChange: event => setModels(event.target.value),
             }))),
-        h('div', { className: 'ofm_row' },
-          h('span', { className: 'ofm_note' }, t('agg.keyKeep')),
-          state?.hasKey === true ? h('span', { className: 'ofm_note' }, t('agg.hasKey').replace('{hint}', state.keyHint)) : h('span', { className: 'ofm_note' }, t('agg.noKey')),
+        h('div', { className: 'tks_row' },
+          h('span', { className: 'tks_note' }, t('agg.keyKeep')),
+          state?.hasKey === true ? h('span', { className: 'tks_note' }, t('agg.hasKey').replace('{hint}', state.keyHint)) : h('span', { className: 'tks_note' }, t('agg.noKey')),
           state?.hasKey === true ? miniBtn(t('agg.keyClear'), clearKey, { danger: true, disabled: busy !== '', title: t('agg.keyClearWarn') }) : null),
-        h('div', { className: 'ofm_row' },
-          h('span', { className: 'ofm_note' }, t('agg.baseUrlHint')),
-          provider.baseUrl === '' ? null : h('span', { className: 'ofm_note' }, t('agg.baseUrlDefault').replace('{url}', provider.baseUrl)),
-          provider.baseUrlOverrideEnv === '' ? null : h('span', { className: 'ofm_note' }, t('agg.baseUrlEnv').replace('{env}', provider.baseUrlOverrideEnv))),
-        h('p', { className: 'ofm_note' }, t('agg.modelsHint')),
-        h('div', { className: 'ofm_row' },
+        h('div', { className: 'tks_row' },
+          h('span', { className: 'tks_note' }, t('agg.baseUrlHint')),
+          provider.baseUrl === '' ? null : h('span', { className: 'tks_note' }, t('agg.baseUrlDefault').replace('{url}', provider.baseUrl)),
+          provider.baseUrlOverrideEnv === '' ? null : h('span', { className: 'tks_note' }, t('agg.baseUrlEnv').replace('{env}', provider.baseUrlOverrideEnv))),
+        h('p', { className: 'tks_note' }, t('agg.modelsHint')),
+        h('div', { className: 'tks_row' },
           h(Button, { kind: 'primary', disabled: busy !== '', onClick: save }, busy === 'save' ? t('agg.saving') : fresh ? t('agg.add') : t('agg.save')),
           miniBtn(t('agg.test'), test, { disabled: busy !== '' }),
           miniBtn(t('agg.discover'), discover, { disabled: busy !== '' }),
@@ -6127,24 +6127,24 @@ const sharedFactory = require => {
               }), { danger: true, disabled: busy !== '' }),
               miniBtn(t('agg.cancel'), () => setConfirm(false), { disabled: busy !== '' }))
             : miniBtn(t('agg.remove'), () => setConfirm(true), { danger: true, disabled: busy !== '' }))),
-        confirm ? h('p', { className: 'ofm_note' }, t('agg.removeWarn')) : null,
-        h('div', { className: 'ofm_row' },
-          verdict === null ? h('span', { className: 'ofm_note' }, t('agg.neverTested'))
+        confirm ? h('p', { className: 'tks_note' }, t('agg.removeWarn')) : null,
+        h('div', { className: 'tks_row' },
+          verdict === null ? h('span', { className: 'tks_note' }, t('agg.neverTested'))
             : h(Fragment, null,
               h(Pill, { tone: verdict.ok === true ? 'ok' : verdict.status === 0 ? 'warn' : 'err' },
                 verdict.ok === true ? t('agg.testOk') : verdict.status === 0 ? t('agg.testUnverified') : t('agg.testFailed')),
-              h('span', { className: 'ofm_note' }, t('agg.testAt').replace('{when}', ago(verdict.at, t.locale)))),
-          busy === 'test' ? h('span', { className: 'ofm_note' }, t('agg.testing')) : null,
-          busy === 'discover' ? h('span', { className: 'ofm_note' }, t('agg.discovering')) : null),
+              h('span', { className: 'tks_note' }, t('agg.testAt').replace('{when}', ago(verdict.at, t.locale)))),
+          busy === 'test' ? h('span', { className: 'tks_note' }, t('agg.testing')) : null,
+          busy === 'discover' ? h('span', { className: 'tks_note' }, t('agg.discovering')) : null),
         verdict !== null && verdict.ok !== true && verdict.status === 0
-          ? h('p', { className: 'ofm_note' }, t('agg.testUnverifiedWhy')) : null,
-        verdict !== null && verdict.message !== '' ? h('p', { className: 'ofm_note' }, verdict.message) : null,
+          ? h('p', { className: 'tks_note' }, t('agg.testUnverifiedWhy')) : null,
+        verdict !== null && verdict.message !== '' ? h('p', { className: 'tks_note' }, verdict.message) : null,
         found === null
           ? null
-          : h('div', { className: 'ofm_row' },
-            h('span', { className: 'ofm_note' }, found.length === 0 ? t('agg.discoveredNone') : t('agg.discovered').replace('{n}', String(found.length))),
+          : h('div', { className: 'tks_row' },
+            h('span', { className: 'tks_note' }, found.length === 0 ? t('agg.discoveredNone') : t('agg.discovered').replace('{n}', String(found.length))),
             found.length === 0 ? null : miniBtn(t('agg.discoveredUse'), () => setModels(found.join(', ')))),
-        error === '' ? null : h('div', { className: 'ofm_callout ofm_error' },
+        error === '' ? null : h('div', { className: 'tks_callout tks_error' },
           h('div', null, h('b', null, t('agg.failed')), h('div', null, error))))
     }
 
@@ -6154,31 +6154,31 @@ const sharedFactory = require => {
       const [expanded, setExpanded] = useState(false)
       const fresh = state === undefined
       const blocked = AGG_UNUSABLE.has(provider.authKind)
-      return h('article', { className: 'ofm_provider', 'data-provider': provider.id },
-        h('div', { className: 'ofm_cardhead' },
-          h('span', { className: 'ofm_cardname', title: provider.name }, provider.name),
-          h('span', { className: 'ofm_tagpill' },
+      return h('article', { className: 'tks_provider', 'data-provider': provider.id },
+        h('div', { className: 'tks_cardhead' },
+          h('span', { className: 'tks_cardname', title: provider.name }, provider.name),
+          h('span', { className: 'tks_tagpill' },
             fresh ? t('agg.unconfigured') : state.enabled === false ? t('agg.disabled') : t('agg.configured'))),
-        h('div', { className: 'ofm_id' }, provider.id),
-        h('div', { className: 'ofm_pickmeta' },
-          h('span', { className: 'ofm_tag' }, AGG_CATEGORY(t)[provider.category] ?? provider.category),
-          h('span', { className: 'ofm_tag' }, provider.format),
+        h('div', { className: 'tks_id' }, provider.id),
+        h('div', { className: 'tks_pickmeta' },
+          h('span', { className: 'tks_tag' }, AGG_CATEGORY(t)[provider.category] ?? provider.category),
+          h('span', { className: 'tks_tag' }, provider.format),
           h('span', null, t('agg.modelCount').replace('{n}', String(provider.modelCount)))),
-        fresh ? null : h('div', { className: 'ofm_metrics' },
+        fresh ? null : h('div', { className: 'tks_metrics' },
           h('span', null, contributions > 0 ? t('agg.contributes').replace('{n}', String(contributions)) : t('agg.contributesNone')),
           h('span', null, state.hasKey === true ? t('agg.hasKey').replace('{hint}', state.keyHint) : t('agg.noKey'))),
-        blocked ? h('p', { className: 'ofm_note' },
+        blocked ? h('p', { className: 'tks_note' },
           t('agg.notUsableWhy').replace('{kind}', AGG_AUTH(t)[provider.authKind] ?? provider.authKind)) : null,
-        h('div', { className: 'ofm_directoryactions' },
+        h('div', { className: 'tks_directoryactions' },
           provider.credentialUrl === '' ? h('span') : h('a', {
-            className: 'ofm_starlink', href: provider.credentialUrl, target: '_blank', rel: 'noreferrer noopener',
+            className: 'tks_starlink', href: provider.credentialUrl, target: '_blank', rel: 'noreferrer noopener',
           }, t('agg.credential')),
           h('button', {
-            type: 'button', className: `ofm_btn ${fresh && !expanded ? 'primary' : 'ghost'}`,
-            disabled: blocked && fresh, 'aria-expanded': expanded, 'aria-controls': `ofm-provider-${provider.id}`,
+            type: 'button', className: `tks_btn ${fresh && !expanded ? 'primary' : 'ghost'}`,
+            disabled: blocked && fresh, 'aria-expanded': expanded, 'aria-controls': `tks-provider-${provider.id}`,
             onClick: () => setExpanded(value => !value),
           }, expanded ? t('chan.collapse') : fresh ? t('agg.connect') : t('agg.manage'))),
-        expanded ? h('div', { className: 'ofm_directorydetail', id: `ofm-provider-${provider.id}` },
+        expanded ? h('div', { className: 'tks_directorydetail', id: `tks-provider-${provider.id}` },
           h(ProviderEditor, {
             key: fresh ? 'new' : 'saved', t, provider, state, contributions, onSaved, onChanged,
             onRemoved: (aggregate, removed) => { setExpanded(false); onRemoved(aggregate, removed) },
@@ -6230,11 +6230,11 @@ const sharedFactory = require => {
           : filter === 'disabled' ? row.state?.enabled === false : row.state !== undefined))
         .filter(row => needle === '' || `${row.id} ${row.provider.name}`.toLowerCase().includes(needle))
 
-      return h('div', { className: 'ofm_page' },
-        h('header', { className: 'ofm_directoryhero' },
-          h('div', { className: 'ofm_pagehead' },
-            h('div', { className: 'ofm_pagetitle' }, h('h2', null, t('agg.title')), h('p', { className: 'ofm_pagesub' }, t('agg.sub'))),
-          h('div', { className: 'ofm_pills' },
+      return h('div', { className: 'tks_page' },
+        h('header', { className: 'tks_directoryhero' },
+          h('div', { className: 'tks_pagehead' },
+            h('div', { className: 'tks_pagetitle' }, h('h2', null, t('agg.title')), h('p', { className: 'tks_pagesub' }, t('agg.sub'))),
+          h('div', { className: 'tks_pills' },
             h(Pill, null, t('agg.registryCount').replace('{n}', String(registry.length))),
             h(Pill, { strong: true }, t('agg.configuredCount').replace('{n}', String(configuredCount))))),
           h(Button, {
@@ -6248,8 +6248,8 @@ const sharedFactory = require => {
         panel.status === 'ready'
           ? h(Fragment, null,
             draft !== null
-              ? h('div', { className: 'ofm_panel ofm_rise' },
-                h('div', { className: 'ofm_paneltitle' }, draft.name, h('span', { className: 'ofm_sec_hint' }, draft.id)),
+              ? h('div', { className: 'tks_panel tks_rise' },
+                h('div', { className: 'tks_paneltitle' }, draft.name, h('span', { className: 'tks_sec_hint' }, draft.id)),
                 h(ProviderEditor, {
                   key: draft.id, t, provider: draft, state: configured[draft.id], contributions: contributedBy(catalog, draft.id),
                   onSaved: afterWrite, onRemoved: afterRemove, onChanged: afterDiscover,
@@ -6258,28 +6258,28 @@ const sharedFactory = require => {
                 ? h(ProviderPicker, { t, registry, onPick: setDraft })
                 : null,
             h(Section, { title: t('agg.configuredTitle'), hint: t('agg.configuredHint') },
-              h('div', { className: 'ofm_directorytools' },
+              h('div', { className: 'tks_directorytools' },
                 h('label', null, t('agg.search'),
-                  h('input', { className: 'ofm_input', type: 'search', value: query, placeholder: t('agg.search'), onChange: event => setQuery(event.target.value) })),
+                  h('input', { className: 'tks_input', type: 'search', value: query, placeholder: t('agg.search'), onChange: event => setQuery(event.target.value) })),
                 h('label', null, t('agg.filterCategory'),
-                  h('select', { className: 'ofm_input', 'aria-label': t('agg.filterCategory'), value: category, onChange: event => setCategory(event.target.value) },
+                  h('select', { className: 'tks_input', 'aria-label': t('agg.filterCategory'), value: category, onChange: event => setCategory(event.target.value) },
                     h('option', { value: '' }, t('agg.filterAll')),
                     Object.keys(categories).map(id => h('option', { key: id, value: id }, categories[id])))),
                 h('label', null, t('chan.filterStatus'),
-                  h('select', { className: 'ofm_input', 'aria-label': t('chan.filterStatus'), value: filter, onChange: event => setFilter(event.target.value) },
+                  h('select', { className: 'tks_input', 'aria-label': t('chan.filterStatus'), value: filter, onChange: event => setFilter(event.target.value) },
                     h('option', { value: '' }, t('agg.filterAll')),
                     h('option', { value: 'configured' }, t('agg.configured')),
                     h('option', { value: 'unconfigured' }, t('agg.unconfigured')),
                     h('option', { value: 'disabled' }, t('agg.disabled'))))),
-              h('div', { className: 'ofm_directorycount', role: 'status' },
+              h('div', { className: 'tks_directorycount', role: 'status' },
                 t('agg.showing').replace('{shown}', String(rows.length)).replace('{total}', String(registry.length))),
               registry.length === 0
-                ? h('div', { className: 'ofm_panel' },
-                  h('div', { className: 'ofm_paneltitle' }, t('agg.empty')),
-                  h('p', { className: 'ofm_note' }, t('agg.emptyHint')))
+                ? h('div', { className: 'tks_panel' },
+                  h('div', { className: 'tks_paneltitle' }, t('agg.empty')),
+                  h('p', { className: 'tks_note' }, t('agg.emptyHint')))
                 : rows.length === 0
-                  ? h('p', { className: 'ofm_note' }, t('agg.filterEmpty'))
-                  : h('div', { className: 'ofm_directory' }, rows.map(row => h(ProviderCard, {
+                  ? h('p', { className: 'tks_note' }, t('agg.filterEmpty'))
+                  : h('div', { className: 'tks_directory' }, rows.map(row => h(ProviderCard, {
                     key: row.id, t, provider: row.provider, state: row.state,
                     contributions: contributedBy(catalog, row.id),
                     onSaved: afterWrite, onRemoved: afterRemove, onChanged: afterDiscover,
@@ -6361,47 +6361,47 @@ const sharedFactory = require => {
         }
       }
       const disabled = busy || reading
-      return h('form', { className: 'ofm_subform', onSubmit: submit, 'aria-label': t('sub.add'), 'aria-busy': disabled },
-        h('div', { className: 'ofm_duo' },
+      return h('form', { className: 'tks_subform', onSubmit: submit, 'aria-label': t('sub.add'), 'aria-busy': disabled },
+        h('div', { className: 'tks_duo' },
           h('label', null, t('sub.provider'),
             h('select', {
-              className: 'ofm_input', 'aria-label': t('sub.provider'), value: provider, disabled: disabled || !!localProvider,
+              className: 'tks_input', 'aria-label': t('sub.provider'), value: provider, disabled: disabled || !!localProvider,
               onChange: event => { clearCredentials(); setProvider(event.target.value) },
             }, Object.entries(SUBSCRIPTION_PROVIDERS).map(([id, name]) => h('option', { key: id, value: id }, name)))),
           h('label', null, t('sub.label'),
-            h('input', { className: 'ofm_input', value: label, maxLength: 120, disabled,
+            h('input', { className: 'tks_input', value: label, maxLength: 120, disabled,
               onChange: event => setLabel(event.target.value), autoComplete: 'off' }))),
         h('label', null, t('sub.models'),
-          h('textarea', { className: 'ofm_input', value: modelText, rows: 3, disabled, spellCheck: false,
+          h('textarea', { className: 'tks_input', value: modelText, rows: 3, disabled, spellCheck: false,
             onChange: event => setModelText(event.target.value) })),
         localProvider ? null : provider === 'api'
           ? h(Fragment, null,
-            h('div', { className: 'ofm_duo' },
+            h('div', { className: 'tks_duo' },
               h('label', null, t('sub.baseUrl'),
-                h('input', { className: 'ofm_input', value: baseUrl, disabled, inputMode: 'url', autoComplete: 'off',
+                h('input', { className: 'tks_input', value: baseUrl, disabled, inputMode: 'url', autoComplete: 'off',
                   onChange: event => setBaseUrl(event.target.value) })),
               h('label', null, t('sub.format'),
-                h('select', { className: 'ofm_input', 'aria-label': t('sub.format'), value: format, disabled, onChange: event => setFormat(event.target.value) },
+                h('select', { className: 'tks_input', 'aria-label': t('sub.format'), value: format, disabled, onChange: event => setFormat(event.target.value) },
                   ['openai-chat', 'openai-responses', 'anthropic-messages'].map(id => h('option', { key: id, value: id }, id))))),
             h('label', null, t('sub.key'),
-              h('input', { className: 'ofm_input', type: 'password', value: apiKey, disabled, autoComplete: 'new-password',
+              h('input', { className: 'tks_input', type: 'password', value: apiKey, disabled, autoComplete: 'new-password',
                 spellCheck: false, onChange: event => setApiKey(event.target.value) })))
           : h(Fragment, null,
-            h('div', { className: 'ofm_seg', role: 'group', 'aria-label': t('sub.credentials') },
+            h('div', { className: 'tks_seg', role: 'group', 'aria-label': t('sub.credentials') },
               h('button', { type: 'button', disabled, 'aria-pressed': mode === 'paste',
                 onClick: () => { clearCredentials(); setMode('paste') } }, t('sub.paste')),
               h('button', { type: 'button', disabled, 'aria-pressed': mode === 'file',
                 onClick: () => { clearCredentials(); setMode('file') } }, t('sub.upload'))),
             mode === 'paste'
               ? h('label', null, t('sub.credentials'),
-                h('textarea', { className: 'ofm_input', value: json, rows: 5, disabled, autoComplete: 'off', spellCheck: false,
+                h('textarea', { className: 'tks_input', value: json, rows: 5, disabled, autoComplete: 'off', spellCheck: false,
                   onChange: event => setJson(event.target.value) }))
               : h('label', null, t('sub.file'),
-                h('input', { className: 'ofm_input', ref: fileRef, type: 'file', accept: '.json,application/json',
+                h('input', { className: 'tks_input', ref: fileRef, type: 'file', accept: '.json,application/json',
                   disabled: busy, onChange: readFile }))),
-        error ? h('div', { className: 'ofm_callout ofm_error', role: 'alert' }, error) : null,
-        h('div', { className: 'ofm_row' },
-          h('button', { type: 'submit', className: 'ofm_btn primary', disabled }, disabled ? t('sub.working') : t('sub.import')),
+        error ? h('div', { className: 'tks_callout tks_error', role: 'alert' }, error) : null,
+        h('div', { className: 'tks_row' },
+          h('button', { type: 'submit', className: 'tks_btn primary', disabled }, disabled ? t('sub.working') : t('sub.import')),
           h(Button, { kind: 'ghost', disabled: busy, onClick: () => { clearCredentials(); onCancel() } }, t('sub.cancel'))))
     }
 
@@ -6415,14 +6415,14 @@ const sharedFactory = require => {
           ? t('sub.weekly') + (id.startsWith('seven_day_') ? ` · ${id.slice(10)}` : '')
           : window?.model ?? window?.name ?? id)
       const reset = typeof window?.resetsAt === 'string' ? Date.parse(window.resetsAt) : NaN
-      return h('div', { className: 'ofm_subwindow' },
+      return h('div', { className: 'tks_subwindow' },
         h('span', null, label),
         h('strong', null, used !== null ? t('sub.used').replace('{n}', String(Math.round(used * 10) / 10))
           : remaining !== null ? t('sub.remaining').replace('{n}', String(Math.round(remaining * 10) / 10)) : t('sub.unknown')),
         used === null && remaining === null ? null : h('progress', {
           max: 100, value: used ?? 100 - remaining, 'aria-label': label,
         }),
-        Number.isFinite(reset) ? h('span', { className: 'ofm_note' }, `${t('sub.resets')} `,
+        Number.isFinite(reset) ? h('span', { className: 'tks_note' }, `${t('sub.resets')} `,
           h('time', { dateTime: window.resetsAt }, new Date(reset).toLocaleString(t.locale === 'zh' ? 'zh-CN' : 'en-US'))) : null)
     }
 
@@ -6438,14 +6438,14 @@ const sharedFactory = require => {
         && !sameWindow(row, fiveHour) && !sameWindow(row, weekly))
       const checked = typeof quota.checkedAt === 'string' ? Date.parse(quota.checkedAt) : NaN
       const modelIds = (Array.isArray(account.models) ? account.models : []).map(model => typeof model === 'string' ? model : model.id)
-      return h('article', { className: 'ofm_subaccount', 'data-subscription': account.id },
-        h('div', { className: 'ofm_directoryactions' },
+      return h('article', { className: 'tks_subaccount', 'data-subscription': account.id },
+        h('div', { className: 'tks_directoryactions' },
           h('div', null,
             h('h3', null, account.label ?? SUBSCRIPTION_PROVIDERS[account.provider]),
-            h('span', { className: 'ofm_note' }, SUBSCRIPTION_PROVIDERS[account.provider] ?? account.provider)),
+            h('span', { className: 'tks_note' }, SUBSCRIPTION_PROVIDERS[account.provider] ?? account.provider)),
           h(Switch, { checked: account.enabled !== false, label: t('sub.enabled'), disabled: !!busy,
             onChange: () => mutate('enabled', { id: account.id, enabled: account.enabled === false }) })),
-        h('div', { className: 'ofm_submeta' },
+        h('div', { className: 'tks_submeta' },
           h('span', null, `${t('sub.plan')}: ${quota.plan ?? t('sub.unknown')}`),
           h('span', null, `${t('sub.balance')}: `, quota.balance?.unlimited === true ? t('sub.unlimited')
             : typeof quota.balance?.amount === 'number' && Number.isFinite(quota.balance.amount)
@@ -6453,19 +6453,19 @@ const sharedFactory = require => {
               : t('sub.unknown')),
           Number.isFinite(checked) ? h('span', null, `${t('sub.checked')}: `,
             h('time', { dateTime: quota.checkedAt }, new Date(checked).toLocaleString(t.locale === 'zh' ? 'zh-CN' : 'en-US'))) : null),
-        quota.status === 'error' ? h('div', { className: 'ofm_callout ofm_error', role: 'alert' },
+        quota.status === 'error' ? h('div', { className: 'tks_callout tks_error', role: 'alert' },
           h('b', null, t('sub.quotaFailed')), quota.error?.message ? h('span', null, quota.error.message) : null) : null,
-        h('div', { className: 'ofm_subwindows' },
+        h('div', { className: 'tks_subwindows' },
           h(SubscriptionWindow, { t, window: fiveHour, fallback: t('sub.fiveHour') }),
           h(SubscriptionWindow, { t, window: weekly, fallback: t('sub.weekly') }),
           extra.map((window, index) => h(SubscriptionWindow, { key: window.id ?? index, t, window }))),
-        modelIds.length ? h('ul', { className: 'ofm_submodels', 'aria-label': t('sub.models') },
-          modelIds.map(id => h('li', { key: id }, id))) : h('span', { className: 'ofm_note' }, t('sub.noModels')),
-        h('div', { className: 'ofm_row' },
+        modelIds.length ? h('ul', { className: 'tks_submodels', 'aria-label': t('sub.models') },
+          modelIds.map(id => h('li', { key: id }, id))) : h('span', { className: 'tks_note' }, t('sub.noModels')),
+        h('div', { className: 'tks_row' },
           h(Button, { disabled: !!busy, onClick: () => mutate('quota', { id: account.id }) },
             busy === `quota:${account.id}` ? t('sub.working') : t('sub.refreshQuota')),
           h(Button, { kind: 'ghost', disabled: !!busy, onClick: () => setConfirm(value => !value) }, confirm ? t('sub.cancel') : t('sub.remove'))),
-        confirm ? h('div', { className: 'ofm_row' },
+        confirm ? h('div', { className: 'tks_row' },
           h('span', null, t('sub.removeQuestion')),
           h(Button, { disabled: !!busy, onClick: () => mutate('remove', { id: account.id }) }, t('sub.confirmRemove'))) : null)
     }
@@ -6507,39 +6507,39 @@ const sharedFactory = require => {
         finally { pending.current = false; setBusy('') }
       }
       const accounts = panel.data?.accounts ?? []
-      return h('div', { className: 'ofm_page ofm_subscriptions' },
-        h('header', { className: 'ofm_directoryhero' },
-          h('div', { className: 'ofm_pagehead' },
-            h('div', { className: 'ofm_pagetitle' }, h('h2', null, t('sub.title'))),
+      return h('div', { className: 'tks_page tks_subscriptions' },
+        h('header', { className: 'tks_directoryhero' },
+          h('div', { className: 'tks_pagehead' },
+            h('div', { className: 'tks_pagetitle' }, h('h2', null, t('sub.title'))),
             h(Pill, null, t('sub.accounts').replace('{n}', String(accounts.length)))),
-          h('div', { className: 'ofm_row' },
+          h('div', { className: 'tks_row' },
             h(Button, { kind: 'primary', disabled: !!busy || panel.status !== 'ready',
               onClick: () => { setEditor({}); setError('') } }, t('sub.add')),
             h(Button, { disabled: !!busy || panel.status !== 'ready', onClick: discover },
               busy === 'discover' ? t('sub.working') : t('sub.discover')))),
         panel.status === 'loading' ? h(PanelSkeleton) : null,
         panel.error ? h(PanelError, { t, title: t('sub.loadFailed'), message: t('sub.operationFailed'), onRetry: panel.reload }) : null,
-        error ? h('div', { className: 'ofm_callout ofm_error', role: 'alert' }, error) : null,
+        error ? h('div', { className: 'tks_callout tks_error', role: 'alert' }, error) : null,
         editor ? h(SubscriptionImport, {
           key: editor.provider ?? 'manual', t, localProvider: editor.provider, busy: !!busy,
           onImport: mutate, onCancel: () => setEditor(null),
         }) : null,
-        candidates !== null ? h('section', { className: 'ofm_subcandidates', 'aria-label': t('sub.candidates') },
+        candidates !== null ? h('section', { className: 'tks_subcandidates', 'aria-label': t('sub.candidates') },
           h('b', null, t('sub.candidates')),
-          candidates.length === 0 ? h('span', { className: 'ofm_note' }, t('sub.noCandidates'))
-            : candidates.map(row => h('div', { key: row.id, className: 'ofm_directoryactions' },
+          candidates.length === 0 ? h('span', { className: 'tks_note' }, t('sub.noCandidates'))
+            : candidates.map(row => h('div', { key: row.id, className: 'tks_directoryactions' },
               h('span', null, SUBSCRIPTION_PROVIDERS[row.provider]),
               h(Button, { disabled: !!busy, onClick: () => { setEditor({ provider: row.provider }); setError('') } }, t('sub.review'))))) : null,
         panel.status === 'ready' ? accounts.length
           ? accounts.map(account => h(SubscriptionAccount, { key: account.id, t, account, busy, mutate }))
-          : h('p', { className: 'ofm_note' }, t('sub.empty')) : null)
+          : h('p', { className: 'tks_note' }, t('sub.empty')) : null)
     }
 
     /** The segmented level picker the two prompt savers share. */
     function LevelPicker(props) {
       const { t, levels, value, disabled, onChange } = props
       const labels = SAVER_LEVEL(t)
-      return h('div', { className: 'ofm_seg', role: 'group' },
+      return h('div', { className: 'tks_seg', role: 'group' },
         levels.map(level => h('button', {
           key: level, type: 'button', disabled, 'aria-pressed': level === value ? 'true' : 'false',
           onClick: () => { if (!disabled && level !== value) onChange(level) },
@@ -6556,11 +6556,11 @@ const sharedFactory = require => {
         return () => clearTimeout(timer)
       }, [percent])
       return h('div', { style: { display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 } },
-        h('div', { className: 'ofm_row' },
-          h('span', { className: 'ofm_note' }, t('saver.percent')),
-          h('b', { className: 'ofm_kpivalue', style: { fontSize: 20 } }, `${percent}%`)),
+        h('div', { className: 'tks_row' },
+          h('span', { className: 'tks_note' }, t('saver.percent')),
+          h('b', { className: 'tks_kpivalue', style: { fontSize: 20 } }, `${percent}%`)),
         h('div', {
-          className: 'ofm_meter', role: 'progressbar',
+          className: 'tks_meter', role: 'progressbar',
           'aria-valuenow': percent, 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-label': t('saver.percent'),
         }, h('i', { style: { width: `${live}%` } })))
     }
@@ -6607,33 +6607,33 @@ const sharedFactory = require => {
         showToast({ title: t('saver.saved'), body: t('saver.savedBody'), holdMs: 3200 })
       })
 
-      return h('div', { className: 'ofm_page' },
+      return h('div', { className: 'tks_page' },
         h(PageHero, { title: t('saver.title'), sub: t('saver.sub') },
-          h('div', { className: 'ofm_pills' },
+          h('div', { className: 'tks_pills' },
             h(Pill, { strong: true, tone: saver?.enabled === false ? 'warn' : 'ok' },
               saver?.enabled === false ? t('agg.disabled') : t('agg.enabled')))),
         panel.status === 'loading' ? h(PanelSkeleton) : null,
         panel.status === 'error'
           ? h(PanelError, { t, title: t('saver.loadFailed'), message: panel.error, onRetry: panel.reload })
           : null,
-        error === '' ? null : h('div', { className: 'ofm_callout ofm_error ofm_rise' }, h('div', null, error)),
+        error === '' ? null : h('div', { className: 'tks_callout tks_error tks_rise' }, h('div', null, error)),
         panel.status === 'ready'
           ? h(Fragment, null,
             // The master switch governs all three savers, so it stands on its own
             // above them: inside the prompt-shaping section it read as that
             // section's switch, which is the one thing it is not.
-            h('div', { className: 'ofm_panel ofm_rise' },
-              h('div', { className: 'ofm_row' },
+            h('div', { className: 'tks_panel tks_rise' },
+              h('div', { className: 'tks_row' },
                 h(Switch, {
                   checked: saver.enabled !== false, label: t('saver.master'), disabled: busy !== '',
                   onChange: () => { if (busy === '') saveSaver({ enabled: saver.enabled === false }) },
                 }),
-                h('span', { className: 'ofm_note' }, t('saver.masterHint')))),
+                h('span', { className: 'tks_note' }, t('saver.masterHint')))),
             h(Section, { title: t('saver.dashTitle'), hint: t('saver.dashHint') },
               savings === null
-                ? h('p', { className: 'ofm_note' }, t('saver.noData'))
-                : h('div', { className: 'ofm_panel ofm_rise' },
-                  h('div', { className: 'ofm_stats' },
+                ? h('p', { className: 'tks_note' }, t('saver.noData'))
+                : h('div', { className: 'tks_panel tks_rise' },
+                  h('div', { className: 'tks_stats' },
                     stat(`${fmtInt(savings.bytesBefore)} B`, t('saver.bytesBefore')),
                     stat(`${fmtInt(savings.bytesAfter)} B`, t('saver.bytesAfter')),
                     stat(`${fmtInt(savings.saved)} B`, t('saver.bytesSaved')),
@@ -6642,69 +6642,69 @@ const sharedFactory = require => {
                     stat(String(savings.promptCalls), t('saver.promptCalls'))),
                   savings.bytesBefore > 0
                     ? h(SavingsMeter, { t, percent: savings.percent })
-                    : h('p', { className: 'ofm_note' }, t('saver.noData')),
+                    : h('p', { className: 'tks_note' }, t('saver.noData')),
                   savings.summary === undefined || savings.summary === ''
                     ? null
-                    : h('p', { className: 'ofm_note' }, `${t('saver.report')} · ${savings.summary}`))),
+                    : h('p', { className: 'tks_note' }, `${t('saver.report')} · ${savings.summary}`))),
             h(Section, { title: t('saver.promptTitle'), hint: t('saver.promptHint') },
-              h('div', { className: 'ofm_panel ofm_rise' },
-                h('div', { className: 'ofm_duo' },
-                  h('div', { className: 'ofm_field' },
+              h('div', { className: 'tks_panel tks_rise' },
+                h('div', { className: 'tks_duo' },
+                  h('div', { className: 'tks_field' },
                     h('span', null, t('saver.caveman')),
                     h(LevelPicker, {
                       t, levels: saver.cavemanLevels ?? [], value: saver.prompts?.caveman, disabled: busy !== '',
                       onChange: level => saveSaver({ prompts: { caveman: level } }),
                     }),
                     h('span', null, t('saver.cavemanWhat'))),
-                  h('div', { className: 'ofm_field' },
+                  h('div', { className: 'tks_field' },
                     h('span', null, t('saver.ponytail')),
                     h(LevelPicker, {
                       t, levels: saver.ponytailLevels ?? [], value: saver.prompts?.ponytail, disabled: busy !== '',
                       onChange: level => saveSaver({ prompts: { ponytail: level } }),
                     }),
                     h('span', null, t('saver.ponytailWhat')))),
-                h('p', { className: 'ofm_note' }, t('saver.voiceWarn')))),
+                h('p', { className: 'tks_note' }, t('saver.voiceWarn')))),
             h(Section, { title: t('saver.rtk'), hint: t('saver.rtkWhat') },
-              h('div', { className: 'ofm_panel ofm_rise' },
-                h('div', { className: 'ofm_row' },
+              h('div', { className: 'tks_panel tks_rise' },
+                h('div', { className: 'tks_row' },
                   h(Switch, {
                     checked: saver.rtk === true, label: t('saver.rtk'), disabled: busy !== '',
                     onChange: () => { if (busy === '') saveSaver({ rtk: saver.rtk !== true }) },
                   })),
-                h('p', { className: 'ofm_note' }, t('saver.rtkSafety')))),
+                h('p', { className: 'tks_note' }, t('saver.rtkSafety')))),
             h(Section, { title: t('saver.localTitle'), hint: t('saver.localHint') },
-              h('div', { className: 'ofm_panel ofm_rise' },
-                h('div', { className: 'ofm_row' },
+              h('div', { className: 'tks_panel tks_rise' },
+                h('div', { className: 'tks_row' },
                   h(Switch, {
                     checked: local.enabled !== false, label: t('saver.local.enabled'), disabled: busy !== '',
                     onChange: () => { if (busy === '') saveLocal({ enabled: local.enabled === false }) },
                   })),
-                h('div', { className: 'ofm_duo' },
-                  h('div', { className: 'ofm_field' },
+                h('div', { className: 'tks_duo' },
+                  h('div', { className: 'tks_field' },
                     h(Switch, {
                       checked: local.quota !== false, label: t('saver.local.quota'), disabled: busy !== '',
                       onChange: () => { if (busy === '') saveLocal({ quota: local.quota === false }) },
                     }),
                     h('span', null, t('saver.local.quotaHint'))),
-                  h('div', { className: 'ofm_field' },
+                  h('div', { className: 'tks_field' },
                     h(Switch, {
                       checked: local.prefix !== false, label: t('saver.local.prefix'), disabled: busy !== '',
                       onChange: () => { if (busy === '') saveLocal({ prefix: local.prefix === false }) },
                     }),
                     h('span', null, t('saver.local.prefixHint'))),
-                  h('div', { className: 'ofm_field' },
+                  h('div', { className: 'tks_field' },
                     h(Switch, {
                       checked: local.title !== false, label: t('saver.local.title'), disabled: busy !== '',
                       onChange: () => { if (busy === '') saveLocal({ title: local.title === false }) },
                     }),
                     h('span', null, t('saver.local.titleHint'))),
-                  h('div', { className: 'ofm_field' },
+                  h('div', { className: 'tks_field' },
                     h(Switch, {
                       checked: local.suggestion !== false, label: t('saver.local.suggestion'), disabled: busy !== '',
                       onChange: () => { if (busy === '') saveLocal({ suggestion: local.suggestion === false }) },
                     }),
                     h('span', null, t('saver.local.suggestionHint'))),
-                  h('div', { className: 'ofm_field' },
+                  h('div', { className: 'tks_field' },
                     h(Switch, {
                       checked: local.filepath !== false, label: t('saver.local.filepath'), disabled: busy !== '',
                       onChange: () => { if (busy === '') saveLocal({ filepath: local.filepath === false }) },
@@ -6723,35 +6723,35 @@ const sharedFactory = require => {
       const rows = models
         .filter(row => needle === '' || `${row.id} ${row.name}`.toLowerCase().includes(needle))
         .slice(0, 60)
-      return h('div', { className: 'ofm_panel' },
-        h('div', { className: 'ofm_paneltitle' }, t('routing.pickModel')),
-        h('div', { className: 'ofm_row' },
-          h('div', { className: 'ofm_field', style: { flex: '1 1 200px' } },
+      return h('div', { className: 'tks_panel' },
+        h('div', { className: 'tks_paneltitle' }, t('routing.pickModel')),
+        h('div', { className: 'tks_row' },
+          h('div', { className: 'tks_field', style: { flex: '1 1 200px' } },
             h('span', null, t('routing.pickModel')),
-            h('input', { className: 'ofm_input', value: query, placeholder: t('routing.searchModel'), onChange: event => setQuery(event.target.value) }))),
+            h('input', { className: 'tks_input', value: query, placeholder: t('routing.searchModel'), onChange: event => setQuery(event.target.value) }))),
         rows.length === 0
-          ? h('p', { className: 'ofm_note' }, t('routing.noModel'))
-          : h('div', { className: 'ofm_picklist' }, rows.map(row => h('button', {
-            key: row.id, type: 'button', className: 'ofm_pickrow',
+          ? h('p', { className: 'tks_note' }, t('routing.noModel'))
+          : h('div', { className: 'tks_picklist' }, rows.map(row => h('button', {
+            key: row.id, type: 'button', className: 'tks_pickrow',
             'aria-pressed': chosen.includes(row.id) ? 'true' : 'false',
             onClick: () => onPick(row.id),
           },
-          h('span', { className: 'ofm_pickhead' }, h('b', { title: row.name }, row.name ?? row.id)),
-          h('span', { className: 'ofm_pickmeta' },
-            h('span', { className: 'ofm_id' }, row.id),
-            h('span', { className: 'ofm_tag' }, lanes[row.channel] ?? row.channel),
-            row.contextWindow > 0 ? h('span', { className: 'ofm_tag' }, `${t('tag.context')} ${kilo(row.contextWindow)}`) : null,
-            row.maxOutput > 0 ? h('span', { className: 'ofm_tag' }, `${t('tag.output')} ${kilo(row.maxOutput)}`) : null,
-            row.vision === true ? h('span', { className: 'ofm_tag' }, t('tag.vision')) : null)))))
+          h('span', { className: 'tks_pickhead' }, h('b', { title: row.name }, row.name ?? row.id)),
+          h('span', { className: 'tks_pickmeta' },
+            h('span', { className: 'tks_id' }, row.id),
+            h('span', { className: 'tks_tag' }, lanes[row.channel] ?? row.channel),
+            row.contextWindow > 0 ? h('span', { className: 'tks_tag' }, `${t('tag.context')} ${kilo(row.contextWindow)}`) : null,
+            row.maxOutput > 0 ? h('span', { className: 'tks_tag' }, `${t('tag.output')} ${kilo(row.maxOutput)}`) : null,
+            row.vision === true ? h('span', { className: 'tks_tag' }, t('tag.vision')) : null)))))
     }
 
     function ChainCapacity({ capacity, t }) {
       if (!capacity) return null
-      return h('div', { className: 'ofm_tags', 'aria-label': t('routing.capacity') },
-        h('span', { className: 'ofm_note' }, t('routing.capacity')),
-        h('span', { className: 'ofm_tag' }, `${t('tag.context')} ${kilo(capacity.contextWindow)}`),
-        h('span', { className: 'ofm_tag' }, `${t('tag.output')} ${kilo(capacity.maxOutput)}`),
-        h('span', { className: 'ofm_tag' }, capacity.vision ? t('tag.vision') : t('tag.text')))
+      return h('div', { className: 'tks_tags', 'aria-label': t('routing.capacity') },
+        h('span', { className: 'tks_note' }, t('routing.capacity')),
+        h('span', { className: 'tks_tag' }, `${t('tag.context')} ${kilo(capacity.contextWindow)}`),
+        h('span', { className: 'tks_tag' }, `${t('tag.output')} ${kilo(capacity.maxOutput)}`),
+        h('span', { className: 'tks_tag' }, capacity.vision ? t('tag.vision') : t('tag.text')))
     }
 
     /**
@@ -6809,26 +6809,26 @@ const sharedFactory = require => {
         } catch (failure) { setError(String(failure?.message ?? failure)) } finally { setBusy(false) }
       }
 
-      return h('div', { className: 'ofm_panel ofm_rise' },
-        h('div', { className: 'ofm_row' },
-          h('div', { className: 'ofm_field', style: { flex: '1 1 180px' } },
+      return h('div', { className: 'tks_panel tks_rise' },
+        h('div', { className: 'tks_row' },
+          h('div', { className: 'tks_field', style: { flex: '1 1 180px' } },
             h('span', null, t('routing.name')),
             h('input', {
-              className: 'ofm_input', value: name, placeholder: t('routing.namePlaceholder'), disabled: busy,
+              className: 'tks_input', value: name, placeholder: t('routing.namePlaceholder'), disabled: busy,
               onChange: event => setName(event.target.value),
             })),
-          h('div', { className: 'ofm_field' },
+          h('div', { className: 'tks_field' },
             h('span', null, t('routing.strategy')),
             h('select', {
-              className: 'ofm_input', value: strategy, disabled: busy,
+              className: 'tks_input', value: strategy, disabled: busy,
               onChange: event => { if (!busy) setStrategy(event.target.value) },
             }, Object.entries(strategyLabels(t))
               .map(([value, label]) => h('option', { key: value, value }, label)))),
           strategy === 'round-robin'
-            ? h('div', { className: 'ofm_field' },
+            ? h('div', { className: 'tks_field' },
               h('span', null, t('routing.stickyLimit')),
               h('input', {
-                className: 'ofm_input', type: 'number', min: 1, max: 100, style: { width: 96 },
+                className: 'tks_input', type: 'number', min: 1, max: 100, style: { width: 96 },
                 value: stickyLimit, disabled: busy,
                 onChange: event => setStickyLimit(event.target.value),
               }))
@@ -6837,32 +6837,32 @@ const sharedFactory = require => {
             checked: enabled, label: t('routing.enabled'), disabled: busy,
             onChange: () => { if (!busy) setEnabled(value => !value) },
           })),
-        strategy === 'round-robin' ? h('p', { className: 'ofm_note' }, t('routing.stickyHint')) : null,
-        h('div', { className: 'ofm_paneltitle' }, t('routing.members'),
-          h('span', { className: 'ofm_sec_hint' }, t('routing.memberCount').replace('{n}', String(members.length)))),
+        strategy === 'round-robin' ? h('p', { className: 'tks_note' }, t('routing.stickyHint')) : null,
+        h('div', { className: 'tks_paneltitle' }, t('routing.members'),
+          h('span', { className: 'tks_sec_hint' }, t('routing.memberCount').replace('{n}', String(members.length)))),
         members.length === 0
-          ? h('p', { className: 'ofm_note' }, t('routing.memberEmpty'))
+          ? h('p', { className: 'tks_note' }, t('routing.memberEmpty'))
           : h('div', { style: { display: 'flex', flexDirection: 'column', gap: 6 } }, members.map((id, index) => {
             const row = byId.get(id)
-            return h('div', { key: `${id}#${index}`, className: 'ofm_member' },
-              h('span', { className: 'ofm_id', title: id }, row?.name ?? id),
-              h('span', { className: 'ofm_tag' }, lanes[row?.channel] ?? ''),
-              row?.contextWindow > 0 ? h('span', { className: 'ofm_tag' }, `${t('tag.context')} ${kilo(row.contextWindow)}`) : null,
+            return h('div', { key: `${id}#${index}`, className: 'tks_member' },
+              h('span', { className: 'tks_id', title: id }, row?.name ?? id),
+              h('span', { className: 'tks_tag' }, lanes[row?.channel] ?? ''),
+              row?.contextWindow > 0 ? h('span', { className: 'tks_tag' }, `${t('tag.context')} ${kilo(row.contextWindow)}`) : null,
               miniBtn('↑', () => move(index, -1), { disabled: busy || index === 0, title: t('routing.moveUp') }),
               miniBtn('↓', () => move(index, 1), { disabled: busy || index === members.length - 1, title: t('routing.moveDown') }),
               miniBtn(t('routing.removeMember'), () => setMembers(current => current.filter((_, at) => at !== index)), { danger: true, disabled: busy }))
           })),
         preview.status === 'error'
-          ? h('p', { className: 'ofm_note' }, t('routing.capacityUnavailable'))
-          : preview.status === 'loading' && members.length ? h('p', { className: 'ofm_note' }, t('loading'))
+          ? h('p', { className: 'tks_note' }, t('routing.capacityUnavailable'))
+          : preview.status === 'loading' && members.length ? h('p', { className: 'tks_note' }, t('loading'))
             : h(ChainCapacity, { capacity: preview.data?.capacity, t }),
-        h('div', { className: 'ofm_row' },
+        h('div', { className: 'tks_row' },
           h(Button, { kind: 'ghost', disabled: busy, onClick: () => setPicking(value => !value) }, picking ? t('routing.cancel') : t('routing.addMember'))),
         picking ? h(ModelPicker, { t, models, chosen: members, onPick: id => setMembers(current => [...current, id]) }) : null,
-        h('div', { className: 'ofm_row' },
+        h('div', { className: 'tks_row' },
           h(Button, { kind: 'primary', disabled: busy || name.trim() === '' || members.length === 0, onClick: submit }, t('routing.save')),
           h(Button, { kind: 'ghost', disabled: busy, onClick: onCancel }, t('routing.cancel'))),
-        error === '' ? null : h('div', { className: 'ofm_callout ofm_error' },
+        error === '' ? null : h('div', { className: 'tks_callout tks_error' },
           h('div', null, h('b', null, t('routing.failed')), h('div', null, error))))
     }
 
@@ -6881,26 +6881,26 @@ const sharedFactory = require => {
       const { t, chain, resolved, missing, lookup, onEdit, onDelete, confirming, index, capacity } = props
       const lanes = LANE_LABEL(t)
       const usable = chain.enabled !== false && resolved.length > 0
-      return h('div', { className: 'ofm_card ofm_rise', style: { animationDelay: `${Math.min(index, 8) * 22}ms` } },
-        h('div', { className: 'ofm_cardhead' },
-          h('span', { className: 'ofm_cardname', title: chain.name }, chain.name),
+      return h('div', { className: 'tks_card tks_rise', style: { animationDelay: `${Math.min(index, 8) * 22}ms` } },
+        h('div', { className: 'tks_cardhead' },
+          h('span', { className: 'tks_cardname', title: chain.name }, chain.name),
           h(Pill, { tone: usable ? 'ok' : 'warn' }, usable ? t('routing.usable') : t('routing.notUsable'))),
-        h('div', { className: 'ofm_metrics' },
+        h('div', { className: 'tks_metrics' },
           h('span', null, chain.id),
           h('span', null, strategyLabels(t)[chain.strategy] ?? strategyLabels(t).fallback),
           h('span', null, t('routing.memberCount').replace('{n}', String((chain.models ?? []).length)))),
         h(ChainCapacity, { capacity, t }),
-        h('div', { className: 'ofm_row' },
-          h('span', { className: 'ofm_note' }, t('routing.resolved')),
+        h('div', { className: 'tks_row' },
+          h('span', { className: 'tks_note' }, t('routing.resolved')),
           resolved.length === 0
-            ? h('span', { className: 'ofm_note' }, '—')
-            : resolved.map(id => h('span', { key: id, className: 'ofm_tag' }, `${lookup.get(id)?.name ?? id} · ${lanes[lookup.get(id)?.channel] ?? ''}`))),
+            ? h('span', { className: 'tks_note' }, '—')
+            : resolved.map(id => h('span', { key: id, className: 'tks_tag' }, `${lookup.get(id)?.name ?? id} · ${lanes[lookup.get(id)?.channel] ?? ''}`))),
         missing.length === 0
           ? null
           : h(Fragment, null,
-            h('p', { className: 'ofm_note' }, t('routing.missing').replace('{ids}', missing.join(', '))),
-            h('p', { className: 'ofm_note' }, t('routing.notUsableWhy'))),
-        h('div', { className: 'ofm_row' },
+            h('p', { className: 'tks_note' }, t('routing.missing').replace('{ids}', missing.join(', '))),
+            h('p', { className: 'tks_note' }, t('routing.notUsableWhy'))),
+        h('div', { className: 'tks_row' },
           miniBtn(t('routing.edit'), onEdit),
           onDelete === undefined ? null : miniBtn(confirming === true ? t('routing.deleteConfirm') : t('routing.delete'), onDelete, { danger: true })))
     }
@@ -6951,9 +6951,9 @@ const sharedFactory = require => {
       // member list and the validation are identical, only the id is absent.
       const blank = { name: '', models: [], strategy: 'fallback', stickyLimit: 1, enabled: true }
 
-      return h('div', { className: 'ofm_page' },
+      return h('div', { className: 'tks_page' },
         h(PageHero, { title: t('routing.title'), sub: t('routing.sub') },
-          h('div', { className: 'ofm_pills' },
+          h('div', { className: 'tks_pills' },
             h(Pill, null, t('routing.chains') + ' ' + String(chains.length)))),
         panel.status === 'loading' ? h(PanelSkeleton) : null,
         panel.status === 'error'
@@ -6970,14 +6970,14 @@ const sharedFactory = require => {
                 onSave: save, onCancel: () => setEditing(null),
               })
               : chains.length === 0
-                ? h('div', { className: 'ofm_panel' },
-                  h('div', { className: 'ofm_paneltitle' }, t('routing.empty')),
-                  h('p', { className: 'ofm_note' }, t('routing.emptyHint')),
-                  h('div', { className: 'ofm_row' },
+                ? h('div', { className: 'tks_panel' },
+                  h('div', { className: 'tks_paneltitle' }, t('routing.empty')),
+                  h('p', { className: 'tks_note' }, t('routing.emptyHint')),
+                  h('div', { className: 'tks_row' },
                     h(Button, { kind: 'primary', onClick: () => setEditing({ chain: blank }) }, t('routing.newChain'))))
-                : h('div', { className: 'ofm_row' },
+                : h('div', { className: 'tks_row' },
                   h(Button, { kind: 'primary', onClick: () => setEditing({ chain: blank }) }, t('routing.newChain'))),
-            chains.length === 0 ? null : h('div', { className: 'ofm_grid' }, chains.map((chain, index) => h(ChainCard, {
+            chains.length === 0 ? null : h('div', { className: 'tks_grid' }, chains.map((chain, index) => h(ChainCard, {
               key: chain.id, t, index, chain, lookup,
               resolved: resolvedOf(chain), missing: missingOf(chain),
               capacity: (panel.data?.usable ?? []).find(row => row.id === chain.id),
@@ -6985,7 +6985,7 @@ const sharedFactory = require => {
               onEdit: () => setEditing({ chain }),
               onDelete: () => { if (confirm === chain.id) void remove(chain.id); else setConfirm(chain.id) },
             }))),
-            confirm === '' ? null : h('p', { className: 'ofm_note' }, t('routing.deleteWarn')))
+            confirm === '' ? null : h('p', { className: 'tks_note' }, t('routing.deleteWarn')))
           : null)
     }
 
@@ -7008,10 +7008,10 @@ const sharedFactory = require => {
         } finally { setBusy(false) }
       }
 
-      if (summary.status === 'loading' && summary.data === undefined) return h('div', { className: 'ofm_root' }, h('p', { className: 'ofm_note' }, t('loading')))
+      if (summary.status === 'loading' && summary.data === undefined) return h('div', { className: 'tks_root' }, h('p', { className: 'tks_note' }, t('loading')))
       if (summary.status === 'error') {
-        return h('div', { className: 'ofm_root' },
-          h('div', { className: 'ofm_callout ofm_error' }, h('div', null, h('b', null, t('loadFailed')), h('div', null, summary.error))),
+        return h('div', { className: 'tks_root' },
+          h('div', { className: 'tks_callout tks_error' }, h('div', null, h('b', null, t('loadFailed')), h('div', null, summary.error))),
           h('div', null, h(Button, { onClick: () => summary.reload() }, t('retry'))))
       }
       const data = summary.data
@@ -7028,8 +7028,8 @@ const sharedFactory = require => {
     // actually open this page for — below the fold.
     // The active page lives in localStorage so a reload — or the hot reload the
     // upgrader triggers — comes back to the page the user was reading.
-    const EFFECTS_KEY = 'ofm.visualEffects'
-    const TAB_KEY = 'ofm.tab'
+    const EFFECTS_KEY = 'tks.visualEffects'
+    const TAB_KEY = 'tks.tab'
     const TABS = ['channels', 'aggregate', 'subscriptions', 'extensions', 'saver', 'routing', 'ledger', 'logs', 'gateway', 'upgrade']
     function Shell(props) {
       const { t, data, summary, busy, setBusy, apply, ctx } = props
@@ -7087,12 +7087,12 @@ const sharedFactory = require => {
         ['gateway', t('nav.tab.gateway'), null],
         ['upgrade', t('nav.tab.upgrade'), null],
       ]
-      const nav = h('nav', { className: 'ofm_nav' },
-        h('span', { className: 'ofm_navbrand' },
-          h('span', { className: 'ofm_navmark', 'aria-hidden': 'true' },
+      const nav = h('nav', { className: 'tks_nav' },
+        h('span', { className: 'tks_navbrand' },
+          h('span', { className: 'tks_navmark', 'aria-hidden': 'true' },
             h('img', { src: BRAND_ICON, alt: '' })),
           t('title')),
-        h('div', { className: 'ofm_tabs', role: 'tablist', 'aria-label': t('title'), onKeyDown: event => {
+        h('div', { className: 'tks_tabs', role: 'tablist', 'aria-label': t('title'), onKeyDown: event => {
           const steps = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }
           if (!Object.hasOwn(steps, event.key) && event.key !== 'Home' && event.key !== 'End') return
           event.preventDefault()
@@ -7101,16 +7101,16 @@ const sharedFactory = require => {
           setTab(tabs[index][0])
           event.currentTarget.querySelectorAll('[role="tab"]')[index]?.focus()
         } },
-          h('span', { className: 'ofm_tabglider', 'aria-hidden': 'true',
+          h('span', { className: 'tks_tabglider', 'aria-hidden': 'true',
             style: { transform: `translate(${glider.left}px, ${glider.top}px)`, width: `${glider.width}px`, height: `${glider.height}px` } }),
           tabs.map(([id, label, num]) => h('button', {
-            key: id, type: 'button', role: 'tab', 'aria-selected': tab === id ? 'true' : 'false', className: 'ofm_tab', 'data-on': tab === id ? 'true' : 'false',
+            key: id, type: 'button', role: 'tab', 'aria-selected': tab === id ? 'true' : 'false', className: 'tks_tab', 'data-on': tab === id ? 'true' : 'false',
             tabIndex: tab === id ? 0 : -1,
             ref: node => { tabRefs.current[id] = node },
-            id: `ofm-tab-${id}`, 'aria-controls': 'ofm-workspace',
+            id: `tks-tab-${id}`, 'aria-controls': 'tks-workspace',
             onClick: () => setTab(id),
-          }, label, num === null ? null : h('span', { className: 'ofm_tabnum' }, String(num))))),
-        h('div', { className: 'ofm_navtools', title: t('effects.hint') },
+          }, label, num === null ? null : h('span', { className: 'tks_tabnum' }, String(num))))),
+        h('div', { className: 'tks_navtools', title: t('effects.hint') },
           h(Switch, { checked: effects, label: t('effects.enabled'), onChange: toggleEffects })))
 
       const page = tab === 'subscriptions'
@@ -7132,9 +7132,9 @@ const sharedFactory = require => {
                       ? h(UpgradePage, { t, settings: data.settings, onApply: apply, busy })
                     : h(ChannelsPage, { t, ctx, summary })
 
-      return h('div', { className: 'ofm_root ofm_shell', ref: shellRef, 'data-ofm-effects': effects ? 'on' : 'off', 'data-ofm-active': active ? 'true' : 'false' },
+      return h('div', { className: 'tks_root tks_shell', ref: shellRef, 'data-tks-effects': effects ? 'on' : 'off', 'data-tks-active': active ? 'true' : 'false' },
         nav,
-        h('div', { className: 'ofm_workspace', id: 'ofm-workspace', role: 'tabpanel', 'aria-labelledby': `ofm-tab-${tab}` }, page))
+        h('div', { className: 'tks_workspace', id: 'tks-workspace', role: 'tabpanel', 'aria-labelledby': `tks-tab-${tab}` }, page))
     }
 
     /** The extension shelf: installed cards and the safety contract. */
@@ -7264,7 +7264,7 @@ const sharedFactory = require => {
         const url = URL.createObjectURL(blob)
         const link = document.createElement('a')
         link.href = url
-        link.download = `ofm-extensions-${new Date().toISOString().slice(0, 10)}.json`
+        link.download = `tks-extensions-${new Date().toISOString().slice(0, 10)}.json`
         link.click()
         URL.revokeObjectURL(url)
         showToast({ title: t('ext.exportDone'), holdMs: 6000 })
@@ -7309,24 +7309,24 @@ const sharedFactory = require => {
         const busy = busyId === plugin.id
         const modelCount = plugin.models?.length ?? plugin.modelCount
         const hasCover = plugin.cover !== null && plugin.cover !== undefined
-        const head = h('div', { className: 'ofm_exthead' },
+        const head = h('div', { className: 'tks_exthead' },
           extensionAvatar(plugin),
-          h('div', { className: 'ofm_exttitle' },
-            h('div', { className: 'ofm_cardhead' },
-              h('span', { className: 'ofm_cardname', title: plugin.name }, plugin.name),
-              h('span', { className: 'ofm_badge ok', title: t('ext.verifiedTitle') }, t('ext.verified')),
-              plugin.updateAvailable === true ? h('span', { className: 'ofm_hottag' }, t('ext.updateAvailable')) : null),
-            h('div', { className: 'ofm_id' }, `${plugin.id} · v${plugin.version} · ${plugin.author || '—'}`)))
-        const blurb = h('p', { className: 'ofm_note ofm_extblurb' }, plugin.summary || plugin.description || '')
+          h('div', { className: 'tks_exttitle' },
+            h('div', { className: 'tks_cardhead' },
+              h('span', { className: 'tks_cardname', title: plugin.name }, plugin.name),
+              h('span', { className: 'tks_badge ok', title: t('ext.verifiedTitle') }, t('ext.verified')),
+              plugin.updateAvailable === true ? h('span', { className: 'tks_hottag' }, t('ext.updateAvailable')) : null),
+            h('div', { className: 'tks_id' }, `${plugin.id} · v${plugin.version} · ${plugin.author || '—'}`)))
+        const blurb = h('p', { className: 'tks_note tks_extblurb' }, plugin.summary || plugin.description || '')
         const hostGate = plugin.installable === false
         const hostHint = t('ext.requiresHost').replace('{v}', plugin.minHost ?? '')
-        const tagRow = h('div', { className: 'ofm_tags' },
-          h('span', { className: 'ofm_chantag' }, plugin.type === 'channel' ? t('ext.channel') : t('ext.enhancement')),
+        const tagRow = h('div', { className: 'tks_tags' },
+          h('span', { className: 'tks_chantag' }, plugin.type === 'channel' ? t('ext.channel') : t('ext.enhancement')),
           /* An extension that takes over a built-in lane must be visible
              where the user decides to install, not buried in the manifest. */
-          plugin.replaces ? h('span', { className: 'ofm_replacetag', title: t('ext.replaces').replace('{name}', plugin.replaces) }, t('ext.replaces').replace('{name}', plugin.replaces)) : null,
-          (plugin.tags ?? []).slice(0, 3).map(tag => h('span', { className: 'ofm_tag', key: tag }, tag)),
-          typeof modelCount === 'number' && modelCount > 0 ? h('span', { className: 'ofm_badge' }, t('ext.modelCount').replace('{n}', String(modelCount))) : null)
+          plugin.replaces ? h('span', { className: 'tks_replacetag', title: t('ext.replaces').replace('{name}', plugin.replaces) }, t('ext.replaces').replace('{name}', plugin.replaces)) : null,
+          (plugin.tags ?? []).slice(0, 3).map(tag => h('span', { className: 'tks_tag', key: tag }, tag)),
+          typeof modelCount === 'number' && modelCount > 0 ? h('span', { className: 'tks_badge' }, t('ext.modelCount').replace('{n}', String(modelCount))) : null)
         const acquire = label => h(Button, {
           kind: 'primary', disabled: busy || hostGate, busy,
           title: hostGate ? hostHint : undefined,
@@ -7334,15 +7334,15 @@ const sharedFactory = require => {
         }, busy ? t('ext.installing') : label)
         const action = plugin.updateAvailable === true
           ? acquire(t('ext.update'))
-          : h('span', { className: 'ofm_badge ok' }, t('ext.installed'))
-        const actions = h('div', { className: 'ofm_extfoot' },
+          : h('span', { className: 'tks_badge ok' }, t('ext.installed'))
+        const actions = h('div', { className: 'tks_extfoot' },
           h(Button, { onClick: () => setDetail(plugin) }, t('ext.detail')),
           action)
         const fields = []
         for (const field of record.config) {
           if (field.type === 'toggle') {
-            fields.push(h('div', { className: 'ofm_row', key: field.key, style: { gap: 8 } },
-              h('span', { className: 'ofm_note', style: { minWidth: 90 } }, field.label),
+            fields.push(h('div', { className: 'tks_row', key: field.key, style: { gap: 8 } },
+              h('span', { className: 'tks_note', style: { minWidth: 90 } }, field.label),
               h(Switch, {
                 checked: record.values?.[field.key] === true, label: field.label,
                 onChange: () => act('/extensions/config', { id: plugin.id, values: { [field.key]: !(record.values?.[field.key] === true) } }),
@@ -7352,20 +7352,20 @@ const sharedFactory = require => {
             // pick the moment it changes.
             const options = field.options ?? []
             const current = String(record.values?.[field.key] ?? (options.includes(String(field.default)) ? field.default : options[0] ?? ''))
-            fields.push(h('div', { className: 'ofm_row', key: field.key, style: { gap: 8 } },
-              h('span', { className: 'ofm_note', style: { minWidth: 90 } }, field.label),
+            fields.push(h('div', { className: 'tks_row', key: field.key, style: { gap: 8 } },
+              h('span', { className: 'tks_note', style: { minWidth: 90 } }, field.label),
               h('select', {
-                className: 'ofm_input', value: current, style: { minWidth: 140 },
+                className: 'tks_input', value: current, style: { minWidth: 140 },
                 onChange: event => {
                   if (event.target.value !== current) act('/extensions/config', { id: plugin.id, values: { [field.key]: event.target.value } })
                 },
               }, options.map(option => h('option', { key: option, value: option }, option)))))
           } else {
             const numeric = field.type === 'number'
-            fields.push(h('div', { className: 'ofm_row', key: field.key, style: { gap: 8 } },
-              h('span', { className: 'ofm_note', style: { minWidth: 90 } }, field.label),
+            fields.push(h('div', { className: 'tks_row', key: field.key, style: { gap: 8 } },
+              h('span', { className: 'tks_note', style: { minWidth: 90 } }, field.label),
               h('input', {
-                className: 'ofm_input', type: field.type === 'password' ? 'password' : numeric ? 'number' : 'text', style: { minWidth: 140 },
+                className: 'tks_input', type: field.type === 'password' ? 'password' : numeric ? 'number' : 'text', style: { minWidth: 140 },
                 defaultValue: record.values?.[field.key] ?? '', placeholder: field.type === 'password' ? t('ext.secretPlaceholder') : '',
                 onBlur: event => {
                   const raw = event.target.value
@@ -7380,10 +7380,10 @@ const sharedFactory = require => {
         }
         for (const key of record.permissions.secrets) {
           const hint = record.secrets.find(row => row.key === key)?.hint ?? ''
-          fields.push(h('div', { className: 'ofm_row', key, style: { gap: 8 } },
-            h('span', { className: 'ofm_note', style: { minWidth: 90 } }, key),
+          fields.push(h('div', { className: 'tks_row', key, style: { gap: 8 } },
+            h('span', { className: 'tks_note', style: { minWidth: 90 } }, key),
             h('input', {
-              className: 'ofm_input', type: 'password', style: { minWidth: 140 }, placeholder: t('ext.secretPlaceholder'),
+              className: 'tks_input', type: 'password', style: { minWidth: 140 }, placeholder: t('ext.secretPlaceholder'),
               onBlur: event => {
                 if (event.target.value !== '') {
                   act('/extensions/secret', { id: plugin.id, key, value: event.target.value })
@@ -7391,10 +7391,10 @@ const sharedFactory = require => {
                 }
               },
             }),
-            h('span', { className: 'ofm_note' }, hint)))
+            h('span', { className: 'tks_note' }, hint)))
         }
         const selfTest = selfTests[plugin.id]
-        const controls = h('div', { className: 'ofm_row' },
+        const controls = h('div', { className: 'tks_row' },
           record.selfTestAvailable === true
             ? h(Button, { disabled: busy || selfTest?.busy === true, busy: selfTest?.busy === true, onClick: () => runSelfTest(plugin.id) }, t('ext.selfTest'))
             : null,
@@ -7405,76 +7405,76 @@ const sharedFactory = require => {
             onClick: () => { if (window.confirm(t('ext.confirmRemove').replace('{name}', plugin.name))) act('/extensions/uninstall', { id: plugin.id }) },
           }, t('ext.uninstall')),
           record.state !== 'ready' && record.enabled === true
-            ? h('span', { className: 'ofm_badge throttled', title: record.error }, t('ext.notRunning'))
+            ? h('span', { className: 'tks_badge throttled', title: record.error }, t('ext.notRunning'))
             : null,
           selfTest !== undefined && selfTest.busy !== true
             ? selfTest.ok === true
-              ? h('span', { className: 'ofm_badge ok', title: selfTest.message }, t('ext.selfTestOk'))
-              : h('span', { className: 'ofm_badge throttled', title: selfTest.message }, t('ext.selfTestFail'))
+              ? h('span', { className: 'tks_badge ok', title: selfTest.message }, t('ext.selfTestOk'))
+              : h('span', { className: 'tks_badge throttled', title: selfTest.message }, t('ext.selfTestFail'))
             : null)
         return h('article', {
-          className: `ofm_card ofm_extcard ${plugin.type === 'channel' ? 'channel' : 'enhancement'}${hasCover ? ' hascover' : ''}`,
+          className: `tks_card tks_extcard ${plugin.type === 'channel' ? 'channel' : 'enhancement'}${hasCover ? ' hascover' : ''}`,
           key: plugin.id, style: { '--i': String(index) },
         },
           h(ExtensionCover, { plugin }), head, blurb, tagRow, actions,
           /* 可更新的卡片多一行：最新一条更新说明 + soak 状态。一个「有更新」
              徽标不解释为什么值得装，这一行解释。 */
           plugin.updateAvailable === true
-            ? h('p', { className: 'ofm_soakline' }, [
+            ? h('p', { className: 'tks_soakline' }, [
               (plugin.changelog ?? [])[0] ?? '',
               (plugin.changelog ?? []).length > 0 ? ' · ' : '',
               soakHint(plugin),
             ].join('')) : null,
-          fields.length > 0 ? h('div', { className: 'ofm_sec', style: { gap: 4 } }, fields) : null,
+          fields.length > 0 ? h('div', { className: 'tks_sec', style: { gap: 4 } }, fields) : null,
           controls)
       }
-      return h('div', { className: 'ofm_page' },
-        h('header', { className: 'ofm_hero ofm_glass' },
-          h('div', { className: 'ofm_pagehead' },
-            h('div', { className: 'ofm_pagetitle' },
+      return h('div', { className: 'tks_page' },
+        h('header', { className: 'tks_hero tks_glass' },
+          h('div', { className: 'tks_pagehead' },
+            h('div', { className: 'tks_pagetitle' },
               h('h2', null, t('ext.title')),
-              h('p', { className: 'ofm_pagesub' }, t('ext.sub'))),
-            h('div', { className: 'ofm_pills' },
+              h('p', { className: 'tks_pagesub' }, t('ext.sub'))),
+            h('div', { className: 'tks_pills' },
               h(Pill, { strong: true }, t('ext.count').replace('{n}', String(indexRows.length))),
               h(Pill, null, t('ext.countByType').replace('{c}', String(channelCount)).replace('{e}', String(indexRows.length - channelCount))),
               h(Button, {
                 disabled: busyId === '/extensions/registry/refresh', busy: busyId === '/extensions/registry/refresh',
                 onClick: () => act('/extensions/registry/refresh', undefined, false),
               }, t('ext.refresh')))),
-          h('div', { className: 'ofm_seg', role: 'group', style: { alignSelf: 'flex-start' } },
+          h('div', { className: 'tks_seg', role: 'group', style: { alignSelf: 'flex-start' } },
             [['installed', t('ext.tabInstalled')], ['security', t('ext.tabSecurity')]].map(([key, label]) =>
               h('button', { key, type: 'button', 'aria-pressed': tab === key ? 'true' : 'false', onClick: () => setTab(key) }, label)))),
-        state.status === 'error' ? h('div', { className: 'ofm_callout ofm_error' }, h('div', null, h('b', null, t('ext.empty')), h('div', null, state.error))) : null,
+        state.status === 'error' ? h('div', { className: 'tks_callout tks_error' }, h('div', null, h('b', null, t('ext.empty')), h('div', null, state.error))) : null,
         tab === 'installed' ? h(Fragment, null,
-          h('div', { className: 'ofm_row ofm_exttoolbar' },
-            h('span', { className: 'ofm_inlinehint', title: t('ext.autoUpdateHint').replace('{h}', String(state.registryMeta?.soakHours ?? 2)) },
+          h('div', { className: 'tks_row tks_exttoolbar' },
+            h('span', { className: 'tks_inlinehint', title: t('ext.autoUpdateHint').replace('{h}', String(state.registryMeta?.soakHours ?? 2)) },
               h(Switch, {
                 label: t('ext.autoUpdate'), checked: state.autoUpdate === true, disabled: autoUpdateBusy,
                 onChange: () => { void toggleAutoUpdate() },
               })),
             sourceLabel(state.registryMeta) !== ''
-              ? h('span', { className: 'ofm_extsource', title: `${t('ext.source')}: ${state.registryMeta?.source ?? ''}` },
+              ? h('span', { className: 'tks_extsource', title: `${t('ext.source')}: ${state.registryMeta?.source ?? ''}` },
                 `${t('ext.source')} · ${sourceLabel(state.registryMeta)}`) : null,
-            updates.length > 0 ? h('span', { className: 'ofm_badge region-blocked' }, t('ext.updateCount').replace('{n}', String(updates.length))) : null,
+            updates.length > 0 ? h('span', { className: 'tks_badge region-blocked' }, t('ext.updateCount').replace('{n}', String(updates.length))) : null,
             updates.length > 0 ? h(Button, { kind: 'primary', disabled: updatingAll, busy: updatingAll, onClick: updateAll },
               updatingAll && updateProgress !== null
                 ? t('ext.updateProgress').replace('{i}', String(updateProgress.done)).replace('{n}', String(updateProgress.total))
                 : t('ext.updateAll')) : null,
             h(Button, { onClick: exportShelf, disabled: installed.length === 0, title: t('ext.shelfTitle') }, t('ext.exportShelf')),
-            h('label', { className: 'ofm_importlabel', title: t('ext.shelfTitle') },
+            h('label', { className: 'tks_importlabel', title: t('ext.shelfTitle') },
               h('input', {
                 type: 'file', accept: 'application/json,.json', hidden: true,
                 onChange: event => { const file = event.target.files?.[0]; if (file !== undefined) void importShelf(file); event.target.value = '' },
               }),
               h(Button, { disabled: busyId !== '' }, t('ext.importShelf')))),
           state.status === 'loading' && installed.length === 0
-            ? h('div', { className: 'ofm_grid ofm_extgrid' },
+            ? h('div', { className: 'tks_grid tks_extgrid' },
               [0, 1, 2, 3, 4, 5].map(index => h('div', {
-                className: 'ofm_extskel', key: String(index), 'aria-hidden': 'true', style: { '--i': String(index) },
+                className: 'tks_extskel', key: String(index), 'aria-hidden': 'true', style: { '--i': String(index) },
               }, h('i', { style: { width: '42%' } }), h('i', { style: { width: '68%' } }),
                 h('i', { style: { width: '86%' } }), h('i', { style: { width: '55%' } }))))
-            : installed.length === 0 ? h('p', { className: 'ofm_note' }, t('ext.installedEmpty'))
-            : h('div', { className: 'ofm_grid ofm_extgrid' }, installedSorted.map((record, index) => cardFor({
+            : installed.length === 0 ? h('p', { className: 'tks_note' }, t('ext.installedEmpty'))
+            : h('div', { className: 'tks_grid tks_extgrid' }, installedSorted.map((record, index) => cardFor({
               ...record, summary: record.description,
               tags: registryById.get(record.id)?.tags ?? [],
               publishedAt: registryById.get(record.id)?.publishedAt ?? record.installedAt,
@@ -7485,23 +7485,23 @@ const sharedFactory = require => {
             }, index))),
           installed.length > 0 ? h(Section, { title: t('ext.auditTitle') },
             (state.audit ?? []).length > 0
-              ? h('div', { className: 'ofm_audrows' },
-                state.audit.slice().reverse().slice(0, 12).map((entry, index) => h('div', { className: 'ofm_audrow', key: `${entry.at}-${index}` },
-                  h('span', { className: 'ofm_audat' }, new Date(entry.at).toLocaleString(t.locale)),
+              ? h('div', { className: 'tks_audrows' },
+                state.audit.slice().reverse().slice(0, 12).map((entry, index) => h('div', { className: 'tks_audrow', key: `${entry.at}-${index}` },
+                  h('span', { className: 'tks_audat' }, new Date(entry.at).toLocaleString(t.locale)),
                   h('b', null, auditLabel(entry.action)),
                   h('code', null, entry.id),
-                  entry.version !== undefined ? h('span', { className: 'ofm_note' }, `v${entry.version}`) : null,
-                  entry.enabled !== undefined ? h('span', { className: 'ofm_note' }, entry.enabled === true ? t('ext.enable') : t('ext.disable')) : null)))
-              : h('p', { className: 'ofm_note' }, t('ext.auditEmpty'))) : null)
-        : h('div', { className: 'ofm_panel' },
-          h('div', { className: 'ofm_paneltitle' }, t('ext.security')),
-          h('p', { className: 'ofm_note', style: { lineHeight: 1.7 } }, t('ext.securityBody')),
-          h('p', { className: 'ofm_note', style: { lineHeight: 1.7 } }, t('ext.securityBody2')),
+                  entry.version !== undefined ? h('span', { className: 'tks_note' }, `v${entry.version}`) : null,
+                  entry.enabled !== undefined ? h('span', { className: 'tks_note' }, entry.enabled === true ? t('ext.enable') : t('ext.disable')) : null)))
+              : h('p', { className: 'tks_note' }, t('ext.auditEmpty'))) : null)
+        : h('div', { className: 'tks_panel' },
+          h('div', { className: 'tks_paneltitle' }, t('ext.security')),
+          h('p', { className: 'tks_note', style: { lineHeight: 1.7 } }, t('ext.securityBody')),
+          h('p', { className: 'tks_note', style: { lineHeight: 1.7 } }, t('ext.securityBody2')),
           typeof state.registry?.generatedAt === 'string' && state.registry.generatedAt !== ''
-            ? h('p', { className: 'ofm_note', style: { lineHeight: 1.7 } }, t('ext.indexFresh').replace('{at}', new Date(state.registry.generatedAt).toLocaleString(t.locale)))
+            ? h('p', { className: 'tks_note', style: { lineHeight: 1.7 } }, t('ext.indexFresh').replace('{at}', new Date(state.registry.generatedAt).toLocaleString(t.locale)))
             : null,
-          h('div', { className: 'ofm_row' },
-            h('a', { className: 'ofm_linkbtn', href: `https://github.com/${'Ebony-Vinyl'}/ofm-extensions`, target: '_blank', rel: 'noopener noreferrer' }, t('ext.openRepo')))),
+          h('div', { className: 'tks_row' },
+            h('a', { className: 'tks_linkbtn', href: `https://github.com/${'Ebony-Vinyl'}/tks-extensions`, target: '_blank', rel: 'noopener noreferrer' }, t('ext.openRepo')))),
         detail !== undefined ? h(ExtensionDetail, { t, detail, busy: busyId === detail.id, onInstall: installFromDetail, onClose: () => setDetail(undefined) }) : null)
     }
 
@@ -7510,7 +7510,7 @@ const sharedFactory = require => {
     function extensionAvatar(plugin) {
       const initial = String(plugin?.name ?? plugin?.id ?? '?').trim().charAt(0).toUpperCase()
       return h('span', {
-        className: `ofm_extavatar ${plugin?.type === 'channel' ? 'channel' : 'enhancement'}`,
+        className: `tks_extavatar ${plugin?.type === 'channel' ? 'channel' : 'enhancement'}`,
         'aria-hidden': 'true',
       }, initial === '' ? '·' : initial)
     }
@@ -7522,12 +7522,12 @@ const sharedFactory = require => {
     function ExtensionCover({ plugin }) {
       const [failed, setFailed] = useState(false)
       if (plugin?.cover === null || plugin?.cover === undefined || failed) return null
-      return h('div', { className: 'ofm_extcover' },
+      return h('div', { className: 'tks_extcover' },
         h('img', {
           src: `${API}/extensions/cover?id=${encodeURIComponent(plugin.id)}`,
           alt: '', loading: 'lazy', decoding: 'async',
           // 淡入：字节到位前不占住卡片顶部的视觉重量，一张慢图不撕开骨架。
-          onLoad: event => event.currentTarget.classList.add('ofm_loaded'),
+          onLoad: event => event.currentTarget.classList.add('tks_loaded'),
           onError: () => setFailed(true),
         }))
     }
@@ -7539,7 +7539,7 @@ const sharedFactory = require => {
     function ExtensionDetail({ t, detail, busy, onInstall, onClose }) {
       const host = useMemo(() => {
         const node = document.createElement('div')
-        node.setAttribute('data-ofm-extension-detail-root', 'true')
+        node.setAttribute('data-tks-extension-detail-root', 'true')
         document.body.appendChild(node)
         return node
       }, [])
@@ -7564,52 +7564,52 @@ const sharedFactory = require => {
         ...(repositoryHost !== '' ? [[t('ext.repository'), repositoryHost]] : []),
       ]
       const canAcquire = (detail.installed !== true || detail.updateAvailable === true) && detail.installable !== false
-      return ReactDOM.createPortal(h('div', { className: 'ofm_scrim', onClick: onClose },
+      return ReactDOM.createPortal(h('div', { className: 'tks_scrim', onClick: onClose },
         h('div', {
-          className: 'ofm_ann ofm_extdetail', role: 'dialog', 'aria-modal': 'true', 'aria-label': detail.name,
+          className: 'tks_ann tks_extdetail', role: 'dialog', 'aria-modal': 'true', 'aria-label': detail.name,
           tabIndex: -1, ref: dialogRef, onClick: event => event.stopPropagation(),
         },
           h(ExtensionCover, { plugin: detail }),
-          h('div', { className: 'ofm_annhead ofm_exthead' },
+          h('div', { className: 'tks_annhead tks_exthead' },
             extensionAvatar(detail),
-            h('div', { className: 'ofm_exttitle' },
-              h('h3', { className: 'ofm_anntitle' }, detail.name),
-              h('p', { className: 'ofm_annsub' }, `${detail.id} · v${detail.version} · ${detail.author || ''}`))),
-          h('div', { className: 'ofm_annbody' },
+            h('div', { className: 'tks_exttitle' },
+              h('h3', { className: 'tks_anntitle' }, detail.name),
+              h('p', { className: 'tks_annsub' }, `${detail.id} · v${detail.version} · ${detail.author || ''}`))),
+          h('div', { className: 'tks_annbody' },
             h('p', null, detail.summary || detail.description || ''),
-            (detail.tags ?? []).length > 0 ? h('div', { className: 'ofm_tags' }, detail.tags.map(tag => h('span', { className: 'ofm_tag', key: tag }, tag))) : null,
-            detail.replaces ? h('div', { className: 'ofm_tags' }, h('span', { className: 'ofm_replacetag' }, t('ext.replaces').replace('{name}', detail.replaces))) : null,
-            detail.installed !== true ? h('p', { className: 'ofm_note' }, t('ext.notInstalledHint')) : null,
-            detail.installable === false ? h('p', { className: 'ofm_note' }, t('ext.requiresHost').replace('{v}', detail.minHost ?? '')) : null,
-            (detail.hooks ?? []).length > 0 ? h('div', { className: 'ofm_row', style: { gap: 6, alignItems: 'center' } },
-              h('span', { className: 'ofm_note' }, t('ext.hooks')),
+            (detail.tags ?? []).length > 0 ? h('div', { className: 'tks_tags' }, detail.tags.map(tag => h('span', { className: 'tks_tag', key: tag }, tag))) : null,
+            detail.replaces ? h('div', { className: 'tks_tags' }, h('span', { className: 'tks_replacetag' }, t('ext.replaces').replace('{name}', detail.replaces))) : null,
+            detail.installed !== true ? h('p', { className: 'tks_note' }, t('ext.notInstalledHint')) : null,
+            detail.installable === false ? h('p', { className: 'tks_note' }, t('ext.requiresHost').replace('{v}', detail.minHost ?? '')) : null,
+            (detail.hooks ?? []).length > 0 ? h('div', { className: 'tks_row', style: { gap: 6, alignItems: 'center' } },
+              h('span', { className: 'tks_note' }, t('ext.hooks')),
               detail.hooks.map(hookName => h('code', { key: hookName }, hookName))) : null,
-            h('div', { className: 'ofm_kv' }, meta.map(([label, value]) => h('div', { className: 'ofm_kvc', key: label },
+            h('div', { className: 'tks_kv' }, meta.map(([label, value]) => h('div', { className: 'tks_kvc', key: label },
               h('b', null, value), h('span', null, label)))),
             /* 渠道插件的模型货架：装之前就知道它接进哪些模型，而不只是个数。 */
-            (detail.models ?? []).length > 0 ? h('div', { className: 'ofm_modelshelf' },
+            (detail.models ?? []).length > 0 ? h('div', { className: 'tks_modelshelf' },
               detail.models.slice(0, 14).map(model => h('span', {
-                className: 'ofm_modelchip', key: model.id, title: `${model.id}${model.wire ? ` · ${model.wire}` : ''}`,
+                className: 'tks_modelchip', key: model.id, title: `${model.id}${model.wire ? ` · ${model.wire}` : ''}`,
               }, model.name ?? model.id)),
-              detail.models.length > 14 ? h('span', { className: 'ofm_note' }, `+${detail.models.length - 14}`) : null) : null,
-            (detail.changelog ?? []).length > 0 ? h('div', { className: 'ofm_sec' },
+              detail.models.length > 14 ? h('span', { className: 'tks_note' }, `+${detail.models.length - 14}`) : null) : null,
+            (detail.changelog ?? []).length > 0 ? h('div', { className: 'tks_sec' },
               h('b', { style: { fontSize: 12.5 } }, t('ext.changelog')),
-              h('ul', { className: 'ofm_changelog' }, detail.changelog.map((row, index) =>
+              h('ul', { className: 'tks_changelog' }, detail.changelog.map((row, index) =>
                 h('li', { key: index }, row)))) : null,
-            h('div', { className: 'ofm_sec' },
+            h('div', { className: 'tks_sec' },
               h('b', { style: { fontSize: 12.5 } }, t('ext.permissions')),
-              h('p', { className: 'ofm_note' }, t('ext.permNetwork').replace('{n}', String(origins.length))),
+              h('p', { className: 'tks_note' }, t('ext.permNetwork').replace('{n}', String(origins.length))),
               origins.length > 0
-                ? h('div', { className: 'ofm_extorigins' }, origins.map(origin => h('code', { key: origin }, origin)))
-                : h('p', { className: 'ofm_note' }, t('ext.originEmpty')),
-              h('p', { className: 'ofm_note' }, t('ext.permSecrets').replace('{n}', String(detail.permissions?.secrets?.length ?? 0))),
-              h('p', { className: 'ofm_note' }, `${t('ext.storage')}: ${detail.permissions?.storage === true ? t('ext.storageOn') : t('ext.storageOff')}`))),
-          h('div', { className: 'ofm_annfoot' },
-            detail.installed === true && detail.updateAvailable !== true ? h('span', { className: 'ofm_badge available' }, t('ext.installed')) : null,
+                ? h('div', { className: 'tks_extorigins' }, origins.map(origin => h('code', { key: origin }, origin)))
+                : h('p', { className: 'tks_note' }, t('ext.originEmpty')),
+              h('p', { className: 'tks_note' }, t('ext.permSecrets').replace('{n}', String(detail.permissions?.secrets?.length ?? 0))),
+              h('p', { className: 'tks_note' }, `${t('ext.storage')}: ${detail.permissions?.storage === true ? t('ext.storageOn') : t('ext.storageOff')}`))),
+          h('div', { className: 'tks_annfoot' },
+            detail.installed === true && detail.updateAvailable !== true ? h('span', { className: 'tks_badge available' }, t('ext.installed')) : null,
             h('span', { className: 'spacer' }),
-            typeof detail.sourceUrl === 'string' && detail.sourceUrl !== '' ? h('a', { className: 'ofm_linkbtn', href: detail.sourceUrl, target: '_blank', rel: 'noopener noreferrer' }, t('ext.viewSource')) : null,
-            detail.homepage ? h('a', { className: 'ofm_linkbtn', href: detail.homepage, target: '_blank', rel: 'noopener noreferrer' }, t('ext.openHomepage')) : null,
-            detail.repository && detail.repository !== detail.homepage ? h('a', { className: 'ofm_linkbtn', href: detail.repository, target: '_blank', rel: 'noopener noreferrer' }, t('ext.openRepository')) : null,
+            typeof detail.sourceUrl === 'string' && detail.sourceUrl !== '' ? h('a', { className: 'tks_linkbtn', href: detail.sourceUrl, target: '_blank', rel: 'noopener noreferrer' }, t('ext.viewSource')) : null,
+            detail.homepage ? h('a', { className: 'tks_linkbtn', href: detail.homepage, target: '_blank', rel: 'noopener noreferrer' }, t('ext.openHomepage')) : null,
+            detail.repository && detail.repository !== detail.homepage ? h('a', { className: 'tks_linkbtn', href: detail.repository, target: '_blank', rel: 'noopener noreferrer' }, t('ext.openRepository')) : null,
             canAcquire ? h(Button, {
               kind: 'primary', disabled: busy === true, busy: busy === true,
               onClick: () => onInstall?.(detail.id),
@@ -7660,15 +7660,15 @@ const sharedFactory = require => {
 
     function apply(ctx) {
       const t = ctx.locale.bind(NS)
-      ctx.effect(() => ctx.locale.register(NS, { zh: DICT.zh, en: DICT.en }), 'our-free-model: dictionaries')
+      ctx.effect(() => ctx.locale.register(NS, { zh: DICT.zh, en: DICT.en }), 'token-station: dictionaries')
 
       ctx.effect(() => {
         const style = document.createElement('style')
-        style.setAttribute('data-plugin', 'dsh-our-free-model')
+        style.setAttribute('data-plugin', 'token-station')
         style.textContent = CSS
         document.head.appendChild(style)
         return () => style.remove()
-      }, 'our-free-model: styles')
+      }, 'token-station: styles')
 
       // ── push subscription ───────────────────────────────────────────────────
       // One EventSource for the whole app surface: new announcements become
@@ -7736,7 +7736,7 @@ const sharedFactory = require => {
                 showToast({ title: t('toast.annTitle'), body: item.title, tone: item.level === 'warn' ? 'warn' : undefined })
               }
             }
-            window.dispatchEvent(new CustomEvent('ofm:announcements', { detail: data }))
+            window.dispatchEvent(new CustomEvent('tks:announcements', { detail: data }))
           })
           source.addEventListener('update', event => {
             let data
@@ -7747,17 +7747,17 @@ const sharedFactory = require => {
               body: t('toast.updateBody').replace('{latest}', data.latest ?? '').replace('{current}', data.current ?? ''),
               tone: 'warn', holdMs: 14000,
             })
-            window.dispatchEvent(new CustomEvent('ofm:update', { detail: data }))
+            window.dispatchEvent(new CustomEvent('tks:update', { detail: data }))
           })
           source.addEventListener('upgraded', event => {
             let data
             try { data = JSON.parse(event.data) } catch { data = {} }
-            window.dispatchEvent(new CustomEvent('ofm:upgraded', { detail: data }))
+            window.dispatchEvent(new CustomEvent('tks:upgraded', { detail: data }))
           })
           source.addEventListener('hello', event => {
             let data
             try { data = JSON.parse(event.data) } catch { data = {} }
-            window.dispatchEvent(new CustomEvent('ofm:hello', { detail: data }))
+            window.dispatchEvent(new CustomEvent('tks:hello', { detail: data }))
           })
         }
         // 升级场景：公告在页面关闭期间到达（插件重启后的首轮轮询），到达推送
@@ -7788,7 +7788,7 @@ const sharedFactory = require => {
           if (retryTimer !== undefined) { clearTimeout(retryTimer); retryTimer = undefined }
           try { source?.close() } catch { /* already closed */ }
         }
-      }, 'our-free-model: push subscription')
+      }, 'token-station: push subscription')
 
       // A hot reload or in-app upgrade swaps this bundle while the page stays
       // open. The server records the acknowledgement, so the successor
@@ -7798,25 +7798,25 @@ const sharedFactory = require => {
           try {
             const meta = await api('/meta')
             let cached = ''
-            try { cached = window.localStorage?.getItem('ofm.reloadedAt') ?? '' } catch { /* storage unavailable */ }
+            try { cached = window.localStorage?.getItem('tks.reloadedAt') ?? '' } catch { /* storage unavailable */ }
             await announceReloadNotice(meta, cached, {
               show: () => showToast({
-                title: meta.version !== '' ? `Our Free Model ${meta.version}` : 'Our Free Model',
+                title: meta.version !== '' ? `词元驿站 ${meta.version}` : '词元驿站',
                 body: t('reload.done').replace('{n}', String(meta.reloadCount ?? 0)),
                 actions: [{ label: t('reload.refresh'), onClick: () => { try { window.location.reload() } catch { /* top-level navigation refused */ } } }],
                 holdMs: 12000,
               }),
               ack: at => post('/reload-notice/ack', { at }),
-              remember: at => { try { window.localStorage?.setItem('ofm.reloadedAt', String(at)) } catch { /* ignore */ } },
+              remember: at => { try { window.localStorage?.setItem('tks.reloadedAt', String(at)) } catch { /* ignore */ } },
             })
           } catch { /* backend absent */ }
         })()
         return () => {}
-      }, 'our-free-model: reload notice')
+      }, 'token-station: reload notice')
 
       ctx.slots.inject('settings.section', () => ctx.slots.register({
         name: 'settings.section',
-        id: 'our-free-model',
+        id: 'token-station',
         order: 35,
         label: () => t('nav'),
         locale: NS,
@@ -7827,5 +7827,5 @@ const sharedFactory = require => {
     return module.exports
 }
 
-if (typeof window !== 'undefined') window.__ofmSharedFactory = sharedFactory
-else globalThis.__ofmSharedFactory = sharedFactory
+if (typeof window !== 'undefined') window.__tksSharedFactory = sharedFactory
+else globalThis.__tksSharedFactory = sharedFactory

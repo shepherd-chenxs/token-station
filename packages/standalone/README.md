@@ -1,4 +1,4 @@
-# Our Free Model 独立本地服务
+# 词元驿站 独立本地服务
 
 这是独立产品的源码入口，不需要 DSH、Cordis、DSH profile 或宿主凭据库。
 已提供独立 HTTP 服务、网页管理和十个账号渠道；独立安装制品尚未发布。
@@ -15,7 +15,7 @@ npm run start:standalone
 也可以指定端口和数据目录：
 
 ```powershell
-npm run start:standalone -- --port 18063 --data-dir F:\ofm-data
+npm run start:standalone -- --port 18063 --data-dir F:\tks-data
 ```
 
 启动打印管理页面的一次性登录链接、实际 API 地址与密钥文件位置，不打印 API Key。
@@ -26,7 +26,7 @@ npm run start:standalone -- --port 18063 --data-dir F:\ofm-data
 
 ## 数据与鉴权
 
-- 默认目录：`~/.our-free-model`；环境变量 `OFM_HOME` 或 `--data-dir` 可以覆盖。
+- 默认目录：`~/.token-station`；环境变量 `TOKEN_STATION_HOME` 或 `--data-dir` 可以覆盖。
 - 不读取 `DSH_HOME`，不导入 DSH 的配置或凭据。
 - 账号凭据保存在 `channel-credentials.json`，账号池、积分与账本位于 `channel-pack/`。
 - 首次启动不会自动搬迁插件账号。需要迁移时，在插件中导出账号备份，再在独立网页的
@@ -37,8 +37,8 @@ npm run start:standalone -- --port 18063 --data-dir F:\ofm-data
 - 异常退出后若锁仍存在，先检查锁文件记录的 PID，确认旧进程已停止，再移除该锁文件。
 - 管理页面和管理 API 只监听回环地址；局域网推理需要显式开启独立中继。
 
-插件仍使用 `DSH_HOME/our-free-model` 或 `~/.dsh/our-free-model`，两者默认互不影响。
-不要主动把独立服务的 `OFM_HOME` 指向插件的数据目录。
+插件仍使用 `DSH_HOME/token-station` 或 `~/.dsh/token-station`，两者默认互不影响。
+不要主动把独立服务的 `TOKEN_STATION_HOME` 指向插件的数据目录。
 
 ## 局域网推理
 
@@ -81,7 +81,7 @@ LAN Key 保存在当前独立目录的 `settings.json` 的 `standaloneLanKey` �
 
 这只解决 issue #351 的 LAN 推理接入。issue #216 的 Docker / FPK / NAS
 远程管理部署仍未实现：管理监听器和 Host 信任围栏仍限 loopback，
-不支持 `--host`、`OFM_ALLOW_NON_LOOPBACK` 或 `OFM_TRUSTED_HOSTS` 放宽管理访问。
+不支持 `--host`、`TOKEN_STATION_ALLOW_NON_LOOPBACK` 或 `TOKEN_STATION_TRUSTED_HOSTS` 放宽管理访问。
 容器映射中继端口可供已配置的推理客户端连接，但不能据此从 LAN 打开管理页，
 也没有提供容器镜像、FPK 包或容器内账号 OAuth 登录适配。
 

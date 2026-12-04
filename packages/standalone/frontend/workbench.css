@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════════════
-   Our Free Model · 独立端控制台 — 工作台一族
+   Token Station · 独立端控制台 — 工作台一族
 
    覆盖：客户端（wb-*）、供应商（pd-*）、
    路由组（rt-*）、以及这些页面共用的对话框与表单（wb-dialog / wb-form）。
@@ -19,6 +19,14 @@
 
 /* 客户端页（唯一用 .wb-page 作根的页面）：顶栏与「客户端」标题之间收窄 */
 .page:has(> .page-stage > .wb-page) { padding-top: 4px; }
+
+/* 高度链打通（与路由页同一套做法）：.page(block) > .page-stage(block) > .wb-page。
+   客户端只有固定几行，短列表下面会空出一大块 —— 让 .wb-page 撑满剩余高度，
+   列表 flex:1 吃掉剩余空间，行均分拉伸（内容垂直居中），与其他满版页面节奏一致。
+   客户端数量多时行仍按 min-height 收缩，文档正常滚动，不受影响。 */
+.page:has(> .page-stage > .wb-page),
+.page:has(> .page-stage > .wb-page) > .page-stage { display: flex; flex-direction: column; }
+.page:has(> .page-stage > .wb-page) > .page-stage { flex: 1; min-height: 0; }
 
 /* ── 分区标题 ─────────────────────────────────────────────────────────────── */
 .wb-section-heading {
@@ -127,6 +135,25 @@
 }
 
 /* ── 客户端 ─────────────────────────────────────────────────────────── */
+.wb-page {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+.wb-client-list {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+/* 行均分剩余高度：内容少时卡片被拉长铺满整页，内容多时退回 min-height */
+.wb-client {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
 .wb-client-row {
   display: grid;
   grid-template-columns: 34px minmax(120px, 1fr) auto;
@@ -167,6 +194,18 @@
   color: var(--warn);
   white-space: nowrap;
   pointer-events: none;
+}
+/* 探测中的占位行：名单先出，右侧放同尺寸灰开关占位。
+   整行不可点，避免用户以为能操作；回填真实行时尺寸一致、不跳布局。 */
+.wb-client-pending { pointer-events: none; }
+.wb-client-probe-placeholder {
+  width: 32px;
+  height: 18px;
+  flex: none;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-pill);
+  background: var(--bg-4);
+  opacity: .45;
 }
 
 .wb-form label {

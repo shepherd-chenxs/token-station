@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowDown, ArrowLeft, ArrowUp, Check, CircleAlert, GripVertical, Image as ImageIcon, Layers3, Plus, RefreshCw, Save, Search, Settings2, Trash2, X } from 'lucide-react'
-import { providers as providerList } from 'ofm-provider-list'
+import { providers as providerList } from 'tks-provider-list'
 import { Button, Card, Input, Switch } from './components/ui'
 import { WorkbenchDialog } from './components/workbench-dialog'
 import { showError, showSuccess } from './components/feedback'

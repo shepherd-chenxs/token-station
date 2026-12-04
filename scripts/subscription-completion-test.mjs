@@ -8,7 +8,7 @@ import { createSubscriptions } from '../src/subscriptions.js'
 import { createSubscriptionRuntime } from '../src/subscription-completion.js'
 import { STATS_INITIAL } from '../src/store.js'
 
-const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'ofm-subscription-completion-'))
+const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'tks-subscription-completion-'))
 let checks = 0
 let failures = 0
 const TOKEN = 'private-subscription-access-123456789'
@@ -656,7 +656,7 @@ try {
 } finally {
   const resolved = path.resolve(scratch)
   assert.equal(path.dirname(resolved), path.resolve(os.tmpdir()))
-  assert.ok(path.basename(resolved).startsWith('ofm-subscription-completion-'))
+  assert.ok(path.basename(resolved).startsWith('tks-subscription-completion-'))
   fs.rmSync(resolved, { recursive: true, force: true })
 }
 

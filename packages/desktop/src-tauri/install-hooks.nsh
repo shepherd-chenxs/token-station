@@ -13,10 +13,10 @@
   ${EndIf}
   ${If} $R8 != $INSTDIR
     ; Restart Manager 等待旧桌面程序退出；其退出事件会停止自有服务并释放数据目录。
-    !insertmacro CheckIfAppIsRunning "$R8\ofm-desktop.exe" "词元驿站"
+    !insertmacro CheckIfAppIsRunning "$R8\token-station-desktop.exe" "词元驿站"
   ${EndIf}
 !macroend
 
 !macro NSIS_HOOK_POSTINSTALL
-  CreateDirectory "$PROFILE\.our-free-model"
+  CreateDirectory "$PROFILE\.token-station"
 !macroend

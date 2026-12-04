@@ -8,7 +8,7 @@ const SUPPORTED = new Set(['codex', 'claude', 'deepseek-harness'])
 /* 接入时「不指定模型」的哨兵值：由后端挑默认目标，前端因此可以在用户
    一个模型都没选的情况下直接接入（模型之后随时能换）。 */
 const AUTO_MODEL = 'auto'
-const CODEX_HEADER = 'model_providers.ofm'
+const CODEX_HEADER = 'model_providers.token-station'
 /* Codex 接管的全部顶层键：旧版本快照可能缺新键，重连时回填 null 保证断开还原。 */
 const CODEX_TOP_KEYS = ['model_provider', 'model', 'model_catalog_json']
 const CODEX_SECTION_KEYS = ['name', 'base_url', 'wire_api', 'requires_openai_auth', 'experimental_bearer_token']
@@ -20,7 +20,7 @@ const CLAUDE_ALIAS_KEYS = ['ANTHROPIC_DEFAULT_HAIKU_MODEL', 'ANTHROPIC_DEFAULT_S
 /* Magpie 风格的目录投喂：接入时把模型清单/路由组写进 modelPicker.options，
    供客户端内置模型切换器使用；整个键快照还原。 */
 const CLAUDE_PICKER_KEY = 'modelPicker'
-const CODEX_CATALOG_NAME = 'ofm-models.json'
+const CODEX_CATALOG_NAME = 'tks-models.json'
 const CLAUDE_CLEARED = ['ANTHROPIC_API_KEY', 'CLAUDE_CODE_USE_BEDROCK', 'CLAUDE_CODE_USE_VERTEX', 'CLAUDE_CODE_USE_FOUNDRY', 'CLAUDE_CODE_USE_MANTLE']
 const DSH_ROW_ID = 'llm-deepseek'
 const DSH_CREDENTIAL = 'DEEPSEEK_API_KEY'
@@ -544,7 +544,7 @@ function codexPreview(home, env, record) {
   }
   return {
     files: [{ path: displayPath(home, file), entries }],
-    note: previous.catalogFileCreated === true ? '接入时生成的模型目录文件（ofm-models.json）会一并删除。' : null,
+    note: previous.catalogFileCreated === true ? '接入时生成的模型目录文件（tks-models.json）会一并删除。' : null,
   }
 }
 
@@ -691,7 +691,7 @@ export function createAgentConfig({ home, env = process.env, dataDir, key, baseU
         ? previous.catalogFileCreated
         : readFile(catalogFile) === null
       privateWrite(catalogFile, `${JSON.stringify({ models: codexCatalogEntries(rows(), comboRows()) }, null, 2)}\n`)
-      const edited = tomlEdit(source, { model_provider: 'ofm', model, model_catalog_json: catalogFile }, {
+      const edited = tomlEdit(source, { model_provider: 'token-station', model, model_catalog_json: catalogFile }, {
         name: '词元驿站',
         base_url: `${address}/v1`,
         wire_api: 'responses',
@@ -715,7 +715,7 @@ export function createAgentConfig({ home, env = process.env, dataDir, key, baseU
       return {
         path: file, kind, model,
         previous: snapshot,
-        values: { model_provider: 'ofm', model, base_url: `${address}/v1` },
+        values: { model_provider: 'token-station', model, base_url: `${address}/v1` },
       }
     }
     const edited = claudeEdit(source, {

@@ -33,7 +33,7 @@ import { GIT_DIFF_HUNK_MAX_LINES } from '../constants.js'
 
 const FILE_BOUNDARY = 'diff --git'
 const HUNK_BOUNDARY = '@@'
-const TRUNCATION_NOTE = '[diff truncated by OFM; disable tool-output compression and request the diff again]'
+const TRUNCATION_NOTE = '[diff truncated by Token Station; disable tool-output compression and request the diff again]'
 
 /** Where the path starts in a `diff --git a/x b/x` header. */
 const PATH_MARKER = ' b/'

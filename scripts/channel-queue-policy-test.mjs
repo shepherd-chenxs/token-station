@@ -200,7 +200,7 @@ const success = provider => new Response(successBody(provider),
 // 读取 —— refresh 回调对 row.credential 的改写（续期后的 token）因此对
 // 适配器的整条凭据链立即可见。
 const { AccountPool } = await import('../vendor/channel-pack/src/account-pool.ts')
-const scratchRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'ofm-queue-policy-'))
+const scratchRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'tks-queue-policy-'))
 const homes = []
 const makePool = (provider, ids) => {
   const home = path.join(scratchRoot, `${provider}-${ids.join('-')}`)

@@ -17,7 +17,7 @@ pub struct ServiceProcess {
 
 // 握手只来自自己的 stdout 管道，不信任端口占用者或共享目录里的 ready 文件。
 fn ready_address(value: &serde_json::Value, pid: u32) -> Result<String, String> {
-    if value["protocol"] == "ofm-desktop-error/v1" {
+    if value["protocol"] == "token-station-desktop-error/v1" {
         return Err(if value["code"] == "DATA_DIRECTORY_IN_USE" {
             "数据目录已被服务占用，请先停止已有独立服务；不会删除它的锁文件"
         } else {
@@ -33,8 +33,8 @@ fn ready_address(value: &serde_json::Value, pid: u32) -> Result<String, String> 
         .fragment()
         .and_then(|fragment| fragment.strip_prefix("login="))
         .ok_or("服务握手缺少登录入口")?;
-    if value["protocol"] != "ofm-desktop-ready/v1"
-        || value["product"] != "our-free-model-standalone"
+    if value["protocol"] != "token-station-desktop-ready/v1"
+        || value["product"] != "token-station-standalone"
         || value["pid"].as_u64() != Some(pid as u64)
         || value["port"].as_u64() != url.port_or_known_default().map(u64::from)
         || url.port_or_known_default() == Some(0)
@@ -73,7 +73,7 @@ impl ServiceProcess {
             .arg(&data_dir)
             .env_remove("NODE_OPTIONS")
             .env_remove("NODE_PATH")
-            .env("OFM_DESKTOP_VERSION", env!("APP_VERSION"))
+            .env("TOKEN_STATION_DESKTOP_VERSION", env!("APP_VERSION"))
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::null());
@@ -96,7 +96,7 @@ impl ServiceProcess {
                 if let Ok(value) = serde_json::from_str::<serde_json::Value>(&line) {
                     if matches!(
                         value["protocol"].as_str(),
-                        Some("ofm-desktop-ready/v1" | "ofm-desktop-error/v1")
+                        Some("token-station-desktop-ready/v1" | "token-station-desktop-error/v1")
                     ) {
                         let _ = sender.send(value);
                     }
@@ -152,7 +152,7 @@ impl ServiceProcess {
             if let Ok(bytes) = fs::read(&lock) {
                 if let Ok(value) = serde_json::from_slice::<serde_json::Value>(&bytes) {
                     if value["pid"].as_u64() == Some(self.child.id() as u64)
-                        && value["product"] == "our-free-model-standalone"
+                        && value["product"] == "token-station-standalone"
                     {
                         let _ = fs::remove_file(lock);
                     }
@@ -174,7 +174,7 @@ impl Drop for ServiceProcess {
 mod tests {
     use super::*;
     fn ready() -> serde_json::Value {
-        serde_json::json!({ "protocol":"ofm-desktop-ready/v1", "product":"our-free-model-standalone", "pid":42, "port":12345, "managementUrl":format!("http://127.0.0.1:12345/#login={}", "a".repeat(43)) })
+        serde_json::json!({ "protocol":"token-station-desktop-ready/v1", "product":"token-station-standalone", "pid":42, "port":12345, "managementUrl":format!("http://127.0.0.1:12345/#login={}", "a".repeat(43)) })
     }
     #[test]
     fn accepts_actual_port_and_rejects_foreign_identity() {
@@ -206,11 +206,11 @@ mod tests {
     #[test]
     fn starts_from_canonical_windows_path_with_spaces_and_unicode() {
         let directory =
-            std::env::temp_dir().join(format!("ofm 桌面入口测试 {}", std::process::id()));
+            std::env::temp_dir().join(format!("token-station 桌面入口测试 {}", std::process::id()));
         fs::create_dir_all(&directory).unwrap();
         let host = directory.join("service host.mjs");
         fs::write(&host, r#"
-            process.stdout.write(JSON.stringify({protocol:'ofm-desktop-ready/v1',product:'our-free-model-standalone',pid:process.pid,port:12345,managementUrl:'http://127.0.0.1:12345/#login='+'a'.repeat(43)})+'\n');
+            process.stdout.write(JSON.stringify({protocol:'token-station-desktop-ready/v1',product:'token-station-standalone',pid:process.pid,port:12345,managementUrl:'http://127.0.0.1:12345/#login='+'a'.repeat(43)})+'\n');
             process.stdin.on('data', () => process.exit(0));
             process.stdin.on('end', () => process.exit(0));
         "#).unwrap();

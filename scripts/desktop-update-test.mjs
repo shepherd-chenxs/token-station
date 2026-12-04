@@ -8,12 +8,12 @@ import { createDesktopUpdater, selectDesktopRelease, newerVersion, installerChec
 // `realpath` because macOS hands out a temp dir under `/var`, which is a symlink
 // to `/private/var` — the managed-storage checks reject any symlinked ancestor,
 // so an unresolved path fails on macOS before a single assertion runs.
-const scratch = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'ofm-desktop-update-')))
+const scratch = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'token-station-desktop-update-')))
 const bytes = Buffer.from('官方安装包下载夹具，不执行安装')
 const sha = crypto.createHash('sha256').update(bytes).digest('hex')
 const release = version => ({ tag_name: `v${version}`, draft: false, prerelease: false, body: '更新说明', assets: [
-  { name: `Our.Free.Model_${version}_x64-setup.exe`, size: bytes.length, browser_download_url: `https://github.com/Ebony-Vinyl/dsh-our-free-model/releases/download/v${version}/Our.Free.Model_${version}_x64-setup.exe` },
-  { name: 'SHA256SUMS', browser_download_url: `https://github.com/Ebony-Vinyl/dsh-our-free-model/releases/download/v${version}/SHA256SUMS` },
+  { name: `token-station_${version}_x64-setup.exe`, size: bytes.length, browser_download_url: `https://github.com/shepherd-chenxs/token-station/releases/download/v${version}/token-station_${version}_x64-setup.exe` },
+  { name: 'SHA256SUMS', browser_download_url: `https://github.com/shepherd-chenxs/token-station/releases/download/v${version}/SHA256SUMS` },
 ] })
 let mode = 'ok', requests = 0
 const fixtureFetch = async (url) => {
@@ -21,10 +21,10 @@ const fixtureFetch = async (url) => {
   if (mode === 'redirect') return new Response(null, { status: 302, headers: { location: 'http://127.0.0.1/private' } })
   if (mode === 'network') throw new TypeError('fetch failed')
   if (url.startsWith('https://api.github.com/')) return new Response(JSON.stringify([
-    { tag_name: 'v2.7.9', assets: [{ name: 'dsh-our-free-model-2.7.9.tgz' }] },
+    { tag_name: 'v2.7.9', assets: [{ name: 'token-station-2.7.9.tgz' }] },
     { ...release('9.0.0'), prerelease: true }, release('2.7.3'), release('2.7.1'),
   ]))
-  if (url.endsWith('/SHA256SUMS')) return new Response(`${mode === 'bad-hash' ? '0'.repeat(64) : sha}  Our.Free.Model_2.7.3_x64-setup.exe\n`)
+  if (url.endsWith('/SHA256SUMS')) return new Response(`${mode === 'bad-hash' ? '0'.repeat(64) : sha}  token-station_2.7.3_x64-setup.exe\n`)
   return new Response(mode === 'oversize' ? Buffer.concat([bytes, Buffer.from('多余')]) : bytes,
     { headers: mode === 'wrong-size-header' ? { 'content-length': '99999' } : {} })
 }
@@ -91,8 +91,8 @@ try {
   })
   await check('实际管理接口要求私有会话与同源，且不提供 HTTP 安装入口', async () => {
     const savedFetch = globalThis.fetch
-    const previousVersion = process.env.OFM_DESKTOP_VERSION
-    process.env.OFM_DESKTOP_VERSION = '2.7.1'
+    const previousVersion = process.env.TOKEN_STATION_DESKTOP_VERSION
+    process.env.TOKEN_STATION_DESKTOP_VERSION = '2.7.1'
     globalThis.fetch = (input, init) => {
       const url = new URL(input instanceof Request ? input.url : String(input))
       return ['127.0.0.1', 'localhost'].includes(url.hostname) ? savedFetch(input, init) : fixtureFetch(url.href, init)
@@ -127,8 +127,8 @@ try {
     } finally {
       await service?.close()
       globalThis.fetch = savedFetch
-      if (previousVersion === undefined) delete process.env.OFM_DESKTOP_VERSION
-      else process.env.OFM_DESKTOP_VERSION = previousVersion
+      if (previousVersion === undefined) delete process.env.TOKEN_STATION_DESKTOP_VERSION
+      else process.env.TOKEN_STATION_DESKTOP_VERSION = previousVersion
     }
   })
   console.log(`${checks}/${checks} 桌面更新检查通过；所有下载均为本地替身，未执行安装器`)

@@ -144,7 +144,7 @@ try {
     run = async request => {
       const rows = request.messages
       assert.equal(rows[0].role, 'assistant')
-      assert.deepEqual(rows[0].source, { kind: 'model', provider: 'our-free-model', model })
+      assert.deepEqual(rows[0].source, { kind: 'model', provider: 'token-station', model })
       assert.equal(rows[1].role, 'user')
       assert.equal(rows[1].content[0].text, 'before')
       assert.equal(rows[2].toolCallId, 'explicit')
@@ -188,7 +188,7 @@ try {
       contents: [{ parts: [{ text: 'hello' }, { inlineData: { mimeType: 'image/png', data: 'AAAA' } }] }],
     }
     const response = await post(`${path}:countTokens`, { generateContentRequest: { ...rich, model: `models/${model}` } })
-    assert.equal(response.headers.get('x-ofm-token-count-estimated'), 'true')
+    assert.equal(response.headers.get('x-tks-token-count-estimated'), 'true')
     const large = await response.json()
     assert.ok(small.totalTokens > 0)
     assert.ok(large.totalTokens > small.totalTokens + 1024)

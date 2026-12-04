@@ -45,7 +45,7 @@ export function createRuntimeStores({ dataDir, logger = console }) {
 export function createModelRuntime({
   settings, stats, availability,
   logger = console,
-  attributionUserAgent = 'our-free-model',
+  attributionUserAgent = 'token-station',
   resolveImage,
   onTopology = () => {},
   subscriptionRuntime,

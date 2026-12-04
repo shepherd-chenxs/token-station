@@ -31,7 +31,7 @@ export async function management<T>(path: string, body?: unknown, signal?: Abort
     body: body === undefined ? undefined : JSON.stringify(body),
     signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(30000)]) : AbortSignal.timeout(30000),
   })
-  if (response.status === 401 && options?.signOutOn401 !== false) window.dispatchEvent(new CustomEvent('ofm:unauthorized'))
+  if (response.status === 401 && options?.signOutOn401 !== false) window.dispatchEvent(new CustomEvent('tks:unauthorized'))
   const value = await response.json().catch(() => { throw new Error(`服务返回了无效响应 (${response.status})`) })
   if (!response.ok || value?.ok === false) {
     const reason = value?.error?.message ?? value?.error ?? value?.message

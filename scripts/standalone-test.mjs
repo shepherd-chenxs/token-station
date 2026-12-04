@@ -7,11 +7,11 @@ import { spawn } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
-const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'ofm-standalone-'))
+const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'tks-standalone-'))
 const dataDir = path.join(scratch, 'standalone')
 const dshHome = path.join(scratch, 'dsh')
-fs.mkdirSync(path.join(dshHome, 'our-free-model'), { recursive: true })
-const sentinelPath = path.join(dshHome, 'our-free-model', 'settings.json')
+fs.mkdirSync(path.join(dshHome, 'token-station'), { recursive: true })
+const sentinelPath = path.join(dshHome, 'token-station', 'settings.json')
 const sentinel = JSON.stringify({ forwardKey: 'dsh-only-key', enabled: false, privateMarker: 'do-not-copy' })
 fs.writeFileSync(sentinelPath, sentinel)
 process.env.DSH_HOME = dshHome
@@ -90,8 +90,8 @@ async function child(args, env = {}) {
 
 try {
   await check('default data path ignores DSH_HOME', () => {
-    assert.equal(resolveStandaloneDataDir({ DSH_HOME: dshHome }, scratch), path.join(scratch, '.our-free-model'))
-    assert.equal(resolveStandaloneDataDir({ OFM_HOME: dataDir, DSH_HOME: dshHome }, scratch), dataDir)
+    assert.equal(resolveStandaloneDataDir({ DSH_HOME: dshHome }, scratch), path.join(scratch, '.token-station'))
+    assert.equal(resolveStandaloneDataDir({ TOKEN_STATION_HOME: dataDir, DSH_HOME: dshHome }, scratch), dataDir)
   })
   await check('different runtimes own independent settings and statistics', () => {
     const first = createRuntimeStores({ dataDir: path.join(scratch, 'one') })
@@ -114,7 +114,7 @@ try {
     const directory = path.join(scratch, 'replaced-lock')
     const isolated = await startStandalone({ dataDir: directory, port: 0, refresh: false, logger: { warn() {} } })
     const lockFile = path.join(directory, 'service.lock')
-    const replacement = JSON.stringify({ pid: process.pid, product: 'our-free-model-standalone', token: 'another-owner' })
+    const replacement = JSON.stringify({ pid: process.pid, product: 'token-station-standalone', token: 'another-owner' })
     fs.unlinkSync(lockFile)
     fs.writeFileSync(lockFile, replacement)
     await isolated.close()
@@ -135,7 +135,7 @@ try {
       const directory = path.join(scratch, 'permission-lock')
       const lockFile = path.join(directory, 'service.lock')
       fs.mkdirSync(directory)
-      const original = JSON.stringify({ pid: process.pid, product: 'our-free-model-standalone' })
+      const original = JSON.stringify({ pid: process.pid, product: 'token-station-standalone' })
       fs.writeFileSync(lockFile, original)
       const nativeKill = process.kill
       process.kill = () => { throw Object.assign(new Error('permission denied'), { code: 'EPERM' }) }
@@ -161,7 +161,7 @@ try {
   if (!service) throw new Error('standalone did not start')
   const key = JSON.parse(fs.readFileSync(service.keyFile)).forwardKey
   await check('standalone generates its own API key without copying DSH data', () => {
-    assert.match(key, /^ofm-/)
+    assert.match(key, /^tks-/)
     assert.notEqual(key, 'dsh-only-key')
     assert.equal(JSON.parse(fs.readFileSync(service.keyFile)).privateMarker, undefined)
     assert.equal(fs.readFileSync(sentinelPath, 'utf8'), sentinel)
@@ -298,10 +298,10 @@ try {
        try {
          const response = await fetch(service.url + '/health');
          if ((await response.json()).product !== 'standalone') throw new Error('wrong product');
-         if (globalThis[Symbol.for('our-free-model.generation')] !== undefined) throw new Error('plugin loaded');
+         if (globalThis[Symbol.for('token-station.generation')] !== undefined) throw new Error('plugin loaded');
          console.log('standalone-only');
        } finally { await service.close() }`,
-    ], { OFM_HOME: path.join(scratch, 'isolated-child') })
+    ], { TOKEN_STATION_HOME: path.join(scratch, 'isolated-child') })
     assert.equal(result.code, 0, result.stderr)
     assert.match(result.stdout, /standalone-only/)
   })

@@ -42,9 +42,9 @@ import { carryFailure, forwardFailure } from './http.js'
 import { geminiEndpoint, geminiError, geminiRoute } from './gemini.js'
 
 const MAX_BODY_BYTES = 8 * 1024 * 1024
-const REQUEST_ID_HEADER = 'x-ofm-request-id'
+const REQUEST_ID_HEADER = 'x-tks-request-id'
 /** LAN relay 在重签本地密钥时携带的网关密钥归因头（仅用于用量统计）。 */
-const ON_BEHALF_HEADER = 'x-ofm-on-behalf-of'
+const ON_BEHALF_HEADER = 'x-tks-on-behalf-of'
 const COMPLETION_PATHS = new Set(['/v1/chat/completions', '/chat/completions', '/v1/responses', '/responses'])
 const NO_TRACE = { step() {}, setOutcome() {} }
 
@@ -62,7 +62,7 @@ function traceRequest(req, res, hop, onTrace) {
   const started = performance.now()
   const requestId = crypto.randomBytes(16).toString('hex')
   const parent = req.headers[REQUEST_ID_HEADER]
-  const parentId = hop === 'forward' && req.headers['x-ofm-relay-hop'] === '1'
+  const parentId = hop === 'forward' && req.headers['x-tks-relay-hop'] === '1'
     && typeof parent === 'string' && /^[a-f0-9]{32}$/.test(parent) ? parent : undefined
   let ended = false
   let outcome = hop === 'relay' ? 'relayed' : 'completed'
@@ -101,7 +101,7 @@ function traceRequest(req, res, hop, onTrace) {
 
 /** Mint a forward-proxy key. Not derived from anything user-visible. */
 export function generateKey() {
-  return `ofm-${crypto.randomBytes(24).toString('base64url')}`
+  return `tks-${crypto.randomBytes(24).toString('base64url')}`
 }
 
 /** Constant-time comparison of a bearer token against the issued key. */
@@ -389,7 +389,7 @@ export async function bindForwardPort(server, { address, port, attempts = BIND_A
  * @param {(event: {keyId: string, model: string, ok: boolean, usage: object|null}) => void} [options.onKeyUsage] - 网关密钥用量归因回调。
  * @returns {Promise<{server: http.Server, port: number, close: () => Promise<void>}>}
  */
-export async function startForwardServer({ config, complete, modelRows, log = () => {}, onTrace = () => {}, heartbeatMs = SSE_HEARTBEAT_MS, optimize = null, health = () => ({ ok: true, service: 'our-free-model' }), handleRequest, gatewayKeys = () => [], onKeyUsage = () => {} }) {
+export async function startForwardServer({ config, complete, modelRows, log = () => {}, onTrace = () => {}, heartbeatMs = SSE_HEARTBEAT_MS, optimize = null, health = () => ({ ok: true, service: 'token-station' }), handleRequest, gatewayKeys = () => [], onKeyUsage = () => {} }) {
   const server = http.createServer((req, res) => {
     const trace = traceRequest(req, res, 'forward', onTrace)
     void handle(req, res, trace).catch(error => {
@@ -415,7 +415,7 @@ export async function startForwardServer({ config, complete, modelRows, log = ()
     const settings = config()
     if (!settings.enabled) {
       if (gemini) { geminiError(res, 503, 'the forward listener is switched off'); return }
-      openAiError(res, 503, 'service_unavailable', 'the forward listener is switched off in Our Free Model settings')
+      openAiError(res, 503, 'service_unavailable', 'the forward listener is switched off in Token Station settings')
       return
     }
     // CORS preflight, so a browser-based harness on another origin can use it.
@@ -559,7 +559,7 @@ const RELAY_PATHS = new Set([
 ])
 
 /** Marks a request the relay produced, so a misconfigured loop is refused. */
-const RELAY_HOP_HEADER = 'x-ofm-relay-hop'
+const RELAY_HOP_HEADER = 'x-tks-relay-hop'
 
 /**
  * Start the optional LAN relay.
@@ -613,7 +613,7 @@ export async function startLanRelay({ config, log = () => {}, onTrace = () => {}
     }
     const settings = config()
     if (!settings.enabled) {
-      openAiError(res, 503, 'service_unavailable', 'the LAN relay is switched off in Our Free Model settings')
+      openAiError(res, 503, 'service_unavailable', 'the LAN relay is switched off in Token Station settings')
       return
     }
     // 主 LAN key 之外，网关密钥也可以进这扇门：命中时按密钥归因用量，

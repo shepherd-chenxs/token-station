@@ -1,7 +1,7 @@
 # vendor/channel-pack — 上游免费渠道包的来源与再构建
 
 本目录基于 [Jet（iJetLi）](https://gitee.com/iJetLi) 发布的 MIT 渠道实现
-吸收并裁剪的渠道实现，由 `dsh-our-free-model` 的 Host 半身在独立 fiber 上挂载，
+吸收并裁剪的渠道实现，由 `token-station` 的 Host 半身在独立 fiber 上挂载，
 提供 LobsterAI、Qoder、Qoder 中国版、TRAE、Cline、Loomy、Raccoon、MiniMax Code、ZCode、Gemini 十个账号渠道的
 登录流程、账号池、积分领取、模型黑名单与本地 OpenAI 网关可用。本仓库版本已彻底移除上游的 OpenCode 账号接入与匿名免费车道。
 目录名与内部标识符在本插件的再构建中统一改为 channel-pack；出处与许可证不变。
@@ -14,7 +14,7 @@
 
 | 路径 | 说明 |
 | --- | --- |
-| `src/` | 上游 TypeScript 源码，包含下述 OFM 本地适配（便于审计与再构建） |
+| `src/` | 上游 TypeScript 源码，包含下述 词元驿站 本地适配（便于审计与再构建） |
 | `pack.js` | **插件运行时实际加载的代码**：直接由 `src/` 经 `scripts/build-channel-pack.mjs` 打包成单文件（undici 内联，`@deepseek-ai/*` 保持外部），使发布清单不超文件上限 |
 | `qoder-auth-wasm.wasm` | Qoder 加密推理所需的 WASM，必须与 `pack.js` 同目录（`pack.js` 按 `import.meta.url` 定位它） |
 | `locale/` | 上游文案 |
@@ -33,12 +33,12 @@
 # 从锁文件安装再构建依赖，不执行生命周期脚本
 npm ci --ignore-scripts
 # esbuild 放在仓库外，不引入插件运行依赖
-npm install --prefix /tmp/ofm-channel-build --no-package-lock --ignore-scripts esbuild@0.25.12
-OFM_ESBUILD_DIR=/tmp/ofm-channel-build npm run channel-pack
+npm install --prefix /tmp/tks-channel-build --no-package-lock --ignore-scripts esbuild@0.25.12
+TOKEN_STATION_ESBUILD_DIR=/tmp/tks-channel-build npm run channel-pack
 # qoder-auth-wasm.wasm 沿用上游已有文件，须与 pack.js 同目录
 ```
 
-## OFM 本地适配
+## 词元驿站 本地适配
 
 - `src/index.ts`：移除上游的 OpenCode adapter 注册块，`apply` 只接受 `outlet` 配置。
 - `src/channel-pack-rpc.ts`：移除 `opencode.*` 专用 RPC 分支与 `disableOpencode` 配置。
@@ -47,5 +47,5 @@ OFM_ESBUILD_DIR=/tmp/ofm-channel-build npm run channel-pack
 - `src/credential-expiry.ts` 与 `src/credit-expiry-window.ts` 提供渠道间共享的纯函数。积分临时窗口默认 15 天，可通过 `DSH_CREDIT_EXPIRING_WINDOW_DAYS` 显式设置为非负天数。
 
 本目录**不含**上游的浏览器半身（`plugin-src/client`）与其设置页——
-界面由 `dsh-our-free-model` 自己的三页界面取代，渠道操作经上游的
+界面由 `token-station` 自己的三页界面取代，渠道操作经上游的
 `/api/channel-pack` RPC 完成（`connection.rpc.call('/api', 'channel-pack', { method, payload })`）。

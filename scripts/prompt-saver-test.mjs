@@ -44,7 +44,7 @@ const occurrences = (haystack, needle) => haystack.split(needle).length - 1
  * Pinned here rather than imported so a change to the layout fails the test
  * instead of silently redefining what "already injected" means.
  */
-const segment = text => `${INJECT_MARKER}\n\n${text}\n\n<!-- /ofm-token-saver -->`
+const segment = text => `${INJECT_MARKER}\n\n${text}\n\n<!-- /tks-token-saver -->`
 
 /** The two prompts used across the injector checks. */
 const CAVEMAN = cavemanPrompt('full')

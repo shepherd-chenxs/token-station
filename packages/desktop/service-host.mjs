@@ -32,12 +32,12 @@ try {
   service = await startStandalone(options)
   if (parentGone) await stop()
   else process.stdout.write(JSON.stringify({
-    protocol: 'ofm-desktop-ready/v1', product: service.product, pid: process.pid,
+    protocol: 'token-station-desktop-ready/v1', product: service.product, pid: process.pid,
     port: service.port, managementUrl: service.managementUrl,
   }) + '\n')
 } catch (error) {
   // 仅传递错误码，启动信息不会泄漏账号、API Key 或登录令牌。
-  process.stdout.write(JSON.stringify({ protocol: 'ofm-desktop-error/v1',
+  process.stdout.write(JSON.stringify({ protocol: 'token-station-desktop-error/v1',
     code: error?.code === 'EEXIST' ? 'DATA_DIRECTORY_IN_USE' : 'START_FAILED' }) + '\n')
   process.exitCode = 1
   input.close()

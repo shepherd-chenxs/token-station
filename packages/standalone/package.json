@@ -1,9 +1,9 @@
 {
-  "name": "our-free-model-standalone",
+  "name": "token-station-standalone",
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "Our Free Model 独立本地服务，无需安装 DSH",
+  "description": "词元驿站 独立本地服务，无需安装 DSH",
   "main": "./service.mjs",
   "exports": {
     ".": "./service.mjs"

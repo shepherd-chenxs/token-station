@@ -10,9 +10,9 @@ import { setTimeout as delay } from 'node:timers/promises'
 
 if (process.platform !== 'win32') throw new Error('This native Tauri validation requires Windows')
 const require = createRequire(import.meta.url)
-const { chromium } = require(process.env.OFM_PLAYWRIGHT_MODULE ?? 'playwright')
-const executable = process.env.OFM_DESKTOP_BINARY
-if (!executable || !fs.existsSync(executable)) throw new Error('OFM_DESKTOP_BINARY must name the locally built executable')
+const { chromium } = require(process.env.TOKEN_STATION_PLAYWRIGHT_MODULE ?? 'playwright')
+const executable = process.env.TOKEN_STATION_DESKTOP_BINARY
+if (!executable || !fs.existsSync(executable)) throw new Error('TOKEN_STATION_DESKTOP_BINARY must name the locally built executable')
 const root = path.resolve('.verify/workbench-tauri')
 fs.mkdirSync(root, { recursive: true })
 const dataDir = fs.mkdtempSync(path.join(root, 'run-'))
@@ -35,7 +35,7 @@ try {
   await once(upstream, 'listening')
   const base = `http://127.0.0.1:${upstream.address().port}`
   app = spawn(executable, [], {
-    env: { ...process.env, OFM_HOME: dataDir, OFM_TEST_UPSTREAM: base, OUR_FREE_MODEL_BASE: base,
+    env: { ...process.env, TOKEN_STATION_HOME: dataDir, TOKEN_STATION_TEST_UPSTREAM: base, TOKEN_STATION_BASE: base,
       WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${debugPort} --remote-debugging-address=127.0.0.1` },
     windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'], shell: false,
   })

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Our Free Model</title>
+<title>词元驿站</title>
 <style>
   /* ===== 主题检测 ===== */
   :root {
@@ -268,7 +268,7 @@
 
 <!-- 主内容 -->
 <div class="content">
-  <div class="logo">OUR FREE MODEL</div>
+  <div class="logo">词元驿站</div>
   <div class="subtitle">Local Console</div>
   <div class="progress-track">
     <div class="progress-bar"></div>
@@ -280,7 +280,7 @@
 // 主题检测：读 localStorage 或系统偏好
 function detectTheme() {
   try {
-    const saved = localStorage.getItem('ofm-theme');
+    const saved = localStorage.getItem('tks-theme');
     if (saved) return saved;
   } catch(e) {}
   return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';

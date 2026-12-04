@@ -57,7 +57,7 @@ function normalizeUsage(usage) {
 
 export function createGatewayKeys({ dataDir, logger = console }) {
   const store = new JsonStore(path.join(dataDir, 'gateway-keys.json'), INITIAL, {
-    log: message => logger.warn?.(`our-free-model standalone: ${message}`),
+    log: message => logger.warn?.(`token-station standalone: ${message}`),
   })
 
   const rows = () => (Array.isArray(store.get().keys) ? store.get().keys : [])

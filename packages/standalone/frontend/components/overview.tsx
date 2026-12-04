@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { providers } from 'ofm-provider-list'
+import { providers } from 'tks-provider-list'
 import { Activity, ArrowRight, ArrowUpRight, Boxes, Check, CircleCheck, Copy, Layers3, Network, RefreshCw, Terminal, Zap } from 'lucide-react'
 import { Badge, Button, Card } from './ui'
 import { useCountUp, useReveal, useSpotlight, useTilt } from '../motion/hooks'

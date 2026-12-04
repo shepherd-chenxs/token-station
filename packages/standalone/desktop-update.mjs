@@ -4,7 +4,7 @@ import path from 'node:path'
 import crypto from 'node:crypto'
 import { mkdir, open, rename, unlink } from 'node:fs/promises'
 
-const REPO = 'Ebony-Vinyl/dsh-our-free-model'
+const REPO = 'shepherd-chenxs/token-station'
 const MAX_INSTALLER = 256 * 1024 * 1024
 const allowedHosts = new Set(['api.github.com', 'github.com', 'release-assets.githubusercontent.com', 'objects.githubusercontent.com'])
 const fail = (message, statusCode = 400) => Object.assign(new Error(message), { statusCode })
@@ -26,7 +26,7 @@ export function selectDesktopRelease(releases, arch = 'x64') {
   for (const release of releases) {
     if (release.draft || release.prerelease || !/^v\d+\.\d+\.\d+$/.test(release.tag_name ?? '')) continue
     const version = release.tag_name.slice(1)
-    const name = `Our.Free.Model_${version}_${arch}-setup.exe`
+    const name = `token-station_${version}_${arch}-setup.exe`
     const installer = release.assets?.find(asset => asset.name === name)
     const sums = release.assets?.find(asset => asset.name === 'SHA256SUMS')
     if (!installer || !sums || !Number.isInteger(installer.size) || installer.size <= 0 || installer.size > MAX_INSTALLER) continue
@@ -66,7 +66,7 @@ export function createDesktopUpdater({ dataDir, version, platform = process.plat
     let url = officialURL(value)
     for (let redirects = 0; redirects <= 5; redirects++) {
       const response = await fetchImpl(url, { redirect: 'manual', signal: AbortSignal.any([controller.signal, AbortSignal.timeout(30000)]),
-        headers: { accept: url.includes('api.github.com') ? 'application/vnd.github+json' : 'application/octet-stream', 'user-agent': 'Our-Free-Model-Desktop-Updater' } })
+        headers: { accept: url.includes('api.github.com') ? 'application/vnd.github+json' : 'application/octet-stream', 'user-agent': 'token-station-desktop-updater' } })
       if ([301, 302, 303, 307, 308].includes(response.status)) {
         const next = response.headers.get('location'); await response.body?.cancel()
         if (!next) throw fail('更新源返回了无效跳转')

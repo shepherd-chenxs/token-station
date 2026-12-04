@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Search } from 'lucide-react'
-import { providers } from 'ofm-provider-list'
-import { shared } from 'ofm-shared-client'
+import { providers } from 'tks-provider-list'
+import { shared } from 'tks-shared-client'
 import { showError, showSuccess } from './feedback'
 import { ConfirmDialog } from './confirm-dialog'
 import type { Summary } from '../types'
@@ -79,7 +79,7 @@ export function ChannelBrowser({ rpc, summary }: { rpc: Rpc; summary: Summary & 
 
   const onChanged = useCallback(() => {
     void reload()
-    window.dispatchEvent(new CustomEvent('ofm:channels'))
+    window.dispatchEvent(new CustomEvent('tks:channels'))
     summary.reload?.()
   }, [reload, summary.reload])
 
@@ -94,7 +94,7 @@ export function ChannelBrowser({ rpc, summary }: { rpc: Rpc; summary: Summary & 
       const url = URL.createObjectURL(blob)
       const link = document.createElement('a')
       link.href = url
-      link.download = `ofm-channels-${new Date().toISOString().slice(0, 10)}.json`
+      link.download = `tks-channels-${new Date().toISOString().slice(0, 10)}.json`
       link.click()
       setTimeout(() => URL.revokeObjectURL(url), 60000)
       showSuccess('备份已导出。')

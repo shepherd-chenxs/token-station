@@ -8,12 +8,12 @@
    ═══════════════════════════════════════════════════════════════════════════ */
 
 /* ── 1. 服务设置 ──────────────────────────────────────────────────────────── */
+/* 不设 max-width：与其他页面（模型清单 / 用量 / API 接入）一致，铺满 .page 内容区 */
 .settings-browser {
   display: flex;
   flex-direction: column;
   gap: 14px;
   min-width: 0;
-  max-width: 900px;
 }
 
 .settings-fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
@@ -402,8 +402,8 @@ label.settings-field { cursor: pointer; }
   color: var(--fg-2);
 }
 
-/* ── 4. 内嵌组件（client.js 的 .ofm_*）对齐控制台刻度 ────────────────────── */
-.ofm_root .ofm_btn {
+/* ── 4. 内嵌组件（client.js 的 .tks_*）对齐控制台刻度 ────────────────────── */
+.tks_root .tks_btn {
   min-height: 30px;
   padding: 5px 11px;
   border: 1px solid var(--line-2);
@@ -418,23 +418,23 @@ label.settings-field { cursor: pointer; }
     border-color var(--dur-fast) ease,
     color var(--dur-fast) ease;
 }
-.ofm_root .ofm_btn:hover:not(:disabled) { background: var(--bg-2); border-color: var(--line-3); color: var(--fg-0); }
-.ofm_root .ofm_btn:active:not(:disabled) { transform: scale(.97); }
-.ofm_root .ofm_btn:disabled { opacity: .45; cursor: not-allowed; }
+.tks_root .tks_btn:hover:not(:disabled) { background: var(--bg-2); border-color: var(--line-3); color: var(--fg-0); }
+.tks_root .tks_btn:active:not(:disabled) { transform: scale(.97); }
+.tks_root .tks_btn:disabled { opacity: .45; cursor: not-allowed; }
 
-.ofm_root .ofm_hero {
+.tks_root .tks_hero {
   padding: 16px 18px;
   border: 1px solid var(--line-1);
   border-radius: var(--r-md);
   background: var(--bg-1);
 }
-.ofm_root .ofm_hero h3 { margin: 0 0 4px; font-size: 13.5px; font-weight: 600; color: var(--fg-0); }
-.ofm_root .ofm_row { padding: 9px 0; border-top: 1px solid var(--line-1); }
-.ofm_root .ofm_row:first-of-type { border-top: 0; }
-.ofm_root .ofm_row label { font-size: 11.5px; color: var(--fg-1); }
-.ofm_root .ofm_row input[type="checkbox"] { width: 15px; height: 15px; margin: 0; accent-color: var(--accent); cursor: pointer; }
-.ofm_root .ofm_note { color: var(--fg-2); line-height: 1.7; }
-.ofm_root .ofm_foldtoggle {
+.tks_root .tks_hero h3 { margin: 0 0 4px; font-size: 13.5px; font-weight: 600; color: var(--fg-0); }
+.tks_root .tks_row { padding: 9px 0; border-top: 1px solid var(--line-1); }
+.tks_root .tks_row:first-of-type { border-top: 0; }
+.tks_root .tks_row label { font-size: 11.5px; color: var(--fg-1); }
+.tks_root .tks_row input[type="checkbox"] { width: 15px; height: 15px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+.tks_root .tks_note { color: var(--fg-2); line-height: 1.7; }
+.tks_root .tks_foldtoggle {
   display: inline-flex;
   align-items: center;
   min-height: 24px;
@@ -443,35 +443,35 @@ label.settings-field { cursor: pointer; }
   border-radius: var(--r-xs);
   transition: background-color var(--dur-fast) ease, color var(--dur-fast) ease;
 }
-.ofm_root .ofm_foldtoggle:hover { background: var(--bg-2); color: var(--fg-0); }
-.ofm_root .ofm_foldtoggle svg { transition: transform var(--dur-base) var(--ease-spring); }
-.ofm_root .ofm_foldtoggle[data-open="true"] svg { transform: rotate(90deg); }
+.tks_root .tks_foldtoggle:hover { background: var(--bg-2); color: var(--fg-0); }
+.tks_root .tks_foldtoggle svg { transition: transform var(--dur-base) var(--ease-spring); }
+.tks_root .tks_foldtoggle[data-open="true"] svg { transform: rotate(90deg); }
 
-.ofm_root .ofm_card,
-.ofm_root .ofm_hero,
-.ofm_root .ofm_glass,
-.ofm_root .ofm_ann,
-.ofm_root .ofm_newsitem,
-.ofm_root .ofm_stat,
-.ofm_root .ofm_chan { border-radius: var(--r-md); }
-.ofm_root .ofm_modal { border-radius: var(--r-lg); }
-.ofm_root .ofm_toast { border-radius: var(--r-sm); }
-.ofm_root .ofm_chanlogo { border-radius: var(--r-sm); }
-.ofm_root .ofm_chanstate {
+.tks_root .tks_card,
+.tks_root .tks_hero,
+.tks_root .tks_glass,
+.tks_root .tks_ann,
+.tks_root .tks_newsitem,
+.tks_root .tks_stat,
+.tks_root .tks_chan { border-radius: var(--r-md); }
+.tks_root .tks_modal { border-radius: var(--r-lg); }
+.tks_root .tks_toast { border-radius: var(--r-sm); }
+.tks_root .tks_chanlogo { border-radius: var(--r-sm); }
+.tks_root .tks_chanstate {
   border-radius: var(--r-xs);
   background: var(--bg-2);
   box-shadow: inset 0 0 0 1px var(--line-1);
 }
-@keyframes ofm-fold-unfold { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
-.ofm_root .ofm_chanfold {
+@keyframes tks-fold-unfold { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+.tks_root .tks_chanfold {
   transform-origin: top center;
-  animation: ofm-fold-unfold var(--dur-base) var(--ease-out-expo);
+  animation: tks-fold-unfold var(--dur-base) var(--ease-out-expo);
 }
-.ofm_root .ofm_mono,
-.ofm_root .ofm_id { font-family: var(--mono-font); }
-.ofm_root .ofm_num,
-.ofm_root .ofm_kpivalue,
-.ofm_root .ofm_credittotal { font-variant-numeric: tabular-nums; }
+.tks_root .tks_mono,
+.tks_root .tks_id { font-family: var(--mono-font); }
+.tks_root .tks_num,
+.tks_root .tks_kpivalue,
+.tks_root .tks_credittotal { font-variant-numeric: tabular-nums; }
 
 /* ── 5. 应用更新（desktop-update 复用 settings-card 骨架） ─────────────────── */
 .desktop-update-browser { display: flex; flex-direction: column; gap: 14px; }
@@ -553,7 +553,7 @@ label.settings-field { cursor: pointer; }
   .cx-revealed input,
   .cx-copied,
   .settings-status-saving .settings-status-dot,
-  .ofm_root .ofm_chanfold {
+  .tks_root .tks_chanfold {
     animation: none !important;
   }
   .settings-toggle::after,

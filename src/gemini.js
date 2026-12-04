@@ -127,7 +127,7 @@ export function fromGeminiRequest(body, model) {
       if (!content.length) return
       messages.push({
         role: role === 'model' ? 'assistant' : 'user', content,
-        ...(role === 'model' ? { source: { kind: 'model', provider: 'our-free-model', model } } : {}),
+        ...(role === 'model' ? { source: { kind: 'model', provider: 'token-station', model } } : {}),
       })
       content = []
     }
@@ -318,7 +318,7 @@ export function geminiEndpoint({ readBody, json, modelRows, route, url }) {
       }
       const request = fromGeminiRequest(body, route.model)
       if (route.method === 'countTokens') {
-        res.setHeader('x-ofm-token-count-estimated', 'true')
+        res.setHeader('x-tks-token-count-estimated', 'true')
         json(res, 200, { totalTokens: estimate(request) })
         return
       }

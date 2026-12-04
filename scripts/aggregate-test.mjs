@@ -172,7 +172,7 @@ check('a key resolves with the registry host and the format\'s endpoint',
   ['k-siliconflow', 'https://api.siliconflow.com/v1', 'https://api.siliconflow.com/v1/chat/completions', 'https://api.siliconflow.com/v1/models', 'chat'])
 check('the key rides in the authorization header',
   [plain.headers.authorization, plain.headers['content-type'], plain.headers['user-agent']],
-  ['Bearer k-siliconflow', 'application/json', 'dsh-our-free-model'])
+  ['Bearer k-siliconflow', 'application/json', 'token-station'])
 const overridden = resolveProvider({ providers: { siliconflow: { enabled: true, apiKey: 'k', baseUrl: 'http://127.0.0.1:9/siliconflow/' } } }, 'siliconflow')
 check('a base URL override moves the turn and the listing with it',
   [overridden.baseUrl, overridden.chatUrl, overridden.modelsUrl],

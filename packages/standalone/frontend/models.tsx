@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { defaultRangeExtractor, useVirtualizer, type Range } from '@tanstack/react-virtual'
 import { Boxes, Check, Copy, Eye, EyeOff, LoaderCircle, Play, RefreshCw, Search, SlidersHorizontal, Square, X } from 'lucide-react'
-import { providers } from 'ofm-provider-list'
+import { providers } from 'tks-provider-list'
 import { Badge, Button, Input } from './components/ui'
 import { showError, showSuccess } from './components/feedback'
 import { filterModels } from './models-data.mjs'

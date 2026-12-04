@@ -8,8 +8,8 @@
  *
  * Two routes are published from one adapter instance, because the harness groups
  * the model picker strictly by provider route and offers no other grouping
- * field: `our-free-model` carries what this egress can use right now, and
- * `our-free-model-region` carries what the gateway refuses on this egress. A
+ * field: `token-station` carries what this egress can use right now, and
+ * `token-station-region` carries what the gateway refuses on this egress. A
  * group with no models is dropped from the picker by the client, so a user whose
  * VPN unlocks the region-gated models sees one group, and a user without sees
  * the second group labelled as such.
@@ -50,7 +50,7 @@ import { isSubscriptionEntry, subscriptionChunks } from './subscription-adapter.
 const CHAIN_SILENCE_MS = 25_000
 
 /** Distinguishes "the watchdog fired" from a row the iterator really produced. */
-const SILENT_CANDIDATE = Symbol('ofm-silent-candidate')
+const SILENT_CANDIDATE = Symbol('tks-silent-candidate')
 
 /**
  * Await one iterator step, giving up when the candidate stays silent for `ms`.
@@ -72,13 +72,13 @@ async function nextOrSilence(iterator, ms) {
   }
 }
 
-export const ROUTE_MAIN = 'our-free-model'
-export const ROUTE_REGION = 'our-free-model-region'
+export const ROUTE_MAIN = 'token-station'
+export const ROUTE_REGION = 'token-station-region'
 
 /** Group headings — the only strings the picker shows as a section title. */
 export const ROUTE_LABELS = {
-  [ROUTE_MAIN]: 'Our Free Model',
-  [ROUTE_REGION]: 'Our Free Model · region-limited',
+  [ROUTE_MAIN]: '词元驿站',
+  [ROUTE_REGION]: '词元驿站 · 地区受限',
 }
 
 const STYLE_FOR_WIRE = { chat: 'chat', responses: 'flat', messages: 'claude' }
@@ -268,7 +268,7 @@ export class FreeModelAdapter {
     }
     if (settings.enabled === false) {
       rejectedTurn(0)
-      yield { type: 'finish', reason: { kind: 'error', failure: { message: 'our free model is switched off in its settings page', code: 'CONFIG_DISABLED' } } }
+      yield { type: 'finish', reason: { kind: 'error', failure: { message: 'Token Station is switched off in its settings page', code: 'CONFIG_DISABLED' } } }
       return
     }
     const candidates = comboChain(entry, snapshot.catalog, snapshot.routing ?? {})
@@ -314,7 +314,7 @@ export class FreeModelAdapter {
       }
       const reason = result.verdict === null || result.verdict === undefined ? 'failed' : describeVerdict(result.verdict)
       tried.push(`${candidate.id} (${reason})`)
-      this.deps.warn?.(`our-free-model: chain "${entry.name}" advanced past ${candidate.id} — ${reason}`)
+      this.deps.warn?.(`token-station: chain "${entry.name}" advanced past ${candidate.id} — ${reason}`)
     }
     rejectedTurn(candidates.length)
     yield { type: 'finish', reason: { kind: 'error', failure: {
@@ -352,7 +352,7 @@ export class FreeModelAdapter {
 
     if (settings.enabled === false) {
       recordRejectedTurn()
-      yield { type: 'finish', reason: { kind: 'error', failure: { message: 'our free model is switched off in its settings page', code: 'CONFIG_DISABLED' } } }
+      yield { type: 'finish', reason: { kind: 'error', failure: { message: 'Token Station is switched off in its settings page', code: 'CONFIG_DISABLED' } } }
       return { advance: false, verdict: null, ok: false }
     }
     if (entry === null) {
@@ -574,7 +574,7 @@ export class FreeModelAdapter {
             if (chunk.type === 'text-delta' && typeof chunk.text === 'string' && chunk.text.trim() !== '') sawAnswer = true
             // 续写禁用工具；网关不遵守时也不把工具块交给宿主执行。
             if (recovering && (chunk.blockType === 'tool-call' || chunk.type === 'tool-call-delta' || chunk.block?.type === 'tool-call')) {
-              throw new UpstreamError('our free model continuation unexpectedly requested a tool', 'STREAM_CUT')
+              throw new UpstreamError('Token Station continuation unexpectedly requested a tool', 'STREAM_CUT')
             }
             if (chunk.type === 'text-delta' || chunk.type === 'reasoning-delta' || chunk.type === 'tool-call-delta') {
               delivered = true
@@ -621,10 +621,10 @@ export class FreeModelAdapter {
             && checkpointFits(payloadFor(nextMessages, continuationBudget, []), entry, maxTokensCut ? outcome.answerText : outcome.reasoningText, continuationBudget)) {
             record(false, outcome, { truncated: true, recoveryScheduled: true })
             this.deps.warn?.(maxTokensCut
-              ? 'our-free-model: the answer hit the output token ceiling; continuing once from where it stopped'
+              ? 'token-station: the answer hit the output token ceiling; continuing once from where it stopped'
               : silentStop
-                ? 'our-free-model: a stopped turn held only its reasoning; continuing once from its checkpoint'
-                : 'our-free-model: interrupted reasoning; continuing once from its checkpoint')
+                ? 'token-station: a stopped turn held only its reasoning; continuing once from its checkpoint'
+                : 'token-station: interrupted reasoning; continuing once from its checkpoint')
             attemptMessages = nextMessages
             attemptBudget = continuationBudget
             continuationScheduled = true
@@ -639,11 +639,11 @@ export class FreeModelAdapter {
           const code = recovering || delivered || outcome.sawToolCall === true ? 'STREAM_CUT'
             : failedEnding ? CODE.server : CODE.transport
           const message = recovering
-            ? `our free model continuation ended without a complete answer after ${seconds}s; automatic recovery exhausted`
-            : failedEnding ? `our free model upstream response ended with status ${outcome.finish}`
+            ? `Token Station continuation ended without a complete answer after ${seconds}s; automatic recovery exhausted`
+            : failedEnding ? `Token Station upstream response ended with status ${outcome.finish}`
             : delivered || outcome.sawToolCall === true
-              ? `our free model closed the stream after ${seconds}s, before its finish token; automatic recovery was not safe`
-              : 'our free model closed the stream before its finish token, without answering; retrying'
+              ? `Token Station closed the stream after ${seconds}s, before its finish token; automatic recovery was not safe`
+              : 'Token Station closed the stream before its finish token, without answering; retrying'
           record(false, outcome, { truncated: true })
           finishTurn(false, false, attempt + 1)
           yield { type: 'usage', usage: totalUsage }
@@ -654,7 +654,7 @@ export class FreeModelAdapter {
           record(false, outcome)
           finishTurn(false, false, attempt + 1)
           yield { type: 'usage', usage: totalUsage }
-          yield { type: 'finish', reason: { kind: 'error', failure: { message: 'our free model returned an empty response', code: CODE.empty } } }
+          yield { type: 'finish', reason: { kind: 'error', failure: { message: 'Token Station returned an empty response', code: CODE.empty } } }
           return { ok: false, ...advanceVerdict(CODE.empty, 'empty response') }
         }
         record(true, outcome, recovering ? { recovered: reason.kind === 'stop' } : {})
@@ -663,7 +663,7 @@ export class FreeModelAdapter {
         // Keep the provider token when the harness fallback maps an abnormal
         // ending to stop. Strict consumers (manual tests) must not certify it.
         yield { type: 'finish', reason, ...(reason.kind === 'stop' && !normalEnding ? { upstreamFinish: outcome.finish } : {}) }
-        if (warnings.length > 0) this.deps.warn?.(`our-free-model: dropped unsupported content for ${entry.id}: ${warnings.join(', ')}`)
+        if (warnings.length > 0) this.deps.warn?.(`token-station: dropped unsupported content for ${entry.id}: ${warnings.join(', ')}`)
         return { advance: false, verdict: null, ok: true, recovered: recovering && reason.kind === 'stop' }
       } catch (error) {
         if (error?.code === CODE.region) this.deps.onRegionBlocked?.(entry.id)
@@ -675,8 +675,8 @@ export class FreeModelAdapter {
         if (!aborted && (recovering || expired)) {
           failure = { ...failure, code: recovering || delivered || partialOutcome?.sawToolCall === true ? 'STREAM_CUT' : CODE.timeout,
             message: expired
-              ? `our free model reached its ${Math.round(timeoutMs / 1000)}s time limit before its finish token${recovering ? ', during the continuation from its checkpoint' : ''}`
-              : `our free model continuation failed: ${failure.message}` }
+              ? `Token Station reached its ${Math.round(timeoutMs / 1000)}s time limit before its finish token${recovering ? ', during the continuation from its checkpoint' : ''}`
+              : `Token Station continuation failed: ${failure.message}` }
         }
         if (!usageAdded) partialOutcome = collectUsage(partialOutcome)
         record(false, partialOutcome, { ...(recovering || expired) ? { truncated: true } : {}, ...aborted ? { aborted: true } : {} })
@@ -851,7 +851,7 @@ function buildPayload(wire, modelId, messages, options, budget, resolveImage, wa
 function toFailure(error) {
   const message = typeof error?.message === 'string' && error.message.length > 0
     ? error.message
-    : String(error ?? 'our free model request failed')
+    : String(error ?? 'Token Station request failed')
   const code = typeof error?.code === 'string' && error.code.length > 0 ? error.code : CODE.transport
   const status = error?.status
   const retryAfter = error?.providerRetryAfterMs

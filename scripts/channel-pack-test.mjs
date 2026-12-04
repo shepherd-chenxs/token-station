@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url'
 import { verifyChannelCreditsRpc } from './channel-credits-rpc-test.mjs'
 import { verifyChannelImagePricing } from './channel-image-pricing-test.mjs'
 
-const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'ofm-channel-pack-'))
+const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'tks-channel-pack-'))
 const kernel = new URL('./lib/channel-pack-kernel.mjs', import.meta.url).href
 
 const llmKernel = `data:text/javascript,${encodeURIComponent(`
@@ -237,7 +237,7 @@ try {
     useCallback: callback => callback,
   }
   new Function('window', fs.readFileSync(new URL('../packages/standalone/frontend/shared/channels-source.js', import.meta.url), 'utf8'))(window)
-  const { ChannelsPage } = window.__ofmSharedFactory(name => {
+  const { ChannelsPage } = window.__tksSharedFactory(name => {
     if (name === 'react') return react
     if (name === 'react-dom') {
       return { createPortal: (children, container) => ({ type: 'portal', children, container }) }

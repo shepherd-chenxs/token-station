@@ -4,7 +4,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { createAgentConfig } from '../packages/standalone/agent-config.mjs'
 
-const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'ofm-agent-config-'))
+const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'tks-agent-config-'))
 let checks = 0
 const check = (name, action) => { action(); checks++; console.log(`ok ${name}`) }
 const read = file => fs.readFileSync(file, 'utf8')
@@ -14,10 +14,10 @@ const codexSource = [
   '# keep this comment',
   'approval_policy = "never"',
   '',
-  '[model_providers.ofm]',
+  '[model_providers.token-station]',
   'name = "Old"',
   'base_url = "http://old/v1"',
-  'env_key = "OFM_API_KEY"',
+  'env_key = "TOKEN_STATION_API_KEY"',
   '',
   '[profiles.work]',
   'model = "gpt-5"',
@@ -37,7 +37,7 @@ check('codex writes the provider while keeping comments and unrelated tables', (
   assert.ok(text.includes('# keep this comment'))
   assert.ok(text.includes('[profiles.work]'))
   assert.ok(text.includes('model = "gpt-5"'))
-  assert.ok(text.includes('model_provider = "ofm"'))
+  assert.ok(text.includes('model_provider = "token-station"'))
   assert.ok(text.includes('model = "combo:demo"'))
   assert.ok(text.includes('name = "词元驿站"'))
   assert.ok(text.includes('base_url = "http://127.0.0.1:8080/v1"'))
@@ -45,8 +45,8 @@ check('codex writes the provider while keeping comments and unrelated tables', (
   assert.ok(text.includes('requires_openai_auth = false'))
   assert.ok(text.includes('experimental_bearer_token = "secret-key"'))
   assert.equal(text.includes('env_key'), false, 'env_key would override the bearer token')
-  assert.equal((text.match(/\[model_providers\.ofm\]/g) ?? []).length, 1)
-  assert.equal(text.match(/model_provider = "ofm"/g).length, 1)
+  assert.equal((text.match(/\[model_providers\.token-station\]/g) ?? []).length, 1)
+  assert.equal(text.match(/model_provider = "token-station"/g).length, 1)
 })
 
 check('codex disconnect removes only the injected fields', () => {
@@ -61,7 +61,7 @@ check('codex disconnect removes only the injected fields', () => {
   assert.ok(text.includes('approval_policy = "never"'))
   assert.ok(text.includes('name = "Old"'))
   assert.ok(text.includes('base_url = "http://old/v1"'))
-  assert.ok(text.includes('env_key = "OFM_API_KEY"'))
+  assert.ok(text.includes('env_key = "TOKEN_STATION_API_KEY"'))
   assert.ok(text.includes('model = "gpt-5"'))
   assert.equal(agent.status('codex'), null)
 })
@@ -71,7 +71,7 @@ check('codex appends a provider when the file has none', () => {
   const file = path.join(home, '.codex', 'config.toml')
   const agent = createAgentConfig({ home, env: {}, dataDir: path.join(scratch, 'codex-fresh-data'), key: () => 'k2', baseUrl: () => 'http://127.0.0.1:9000', models: () => models })
   agent.connect('codex', 'combo:demo')
-  assert.ok(read(file).includes('[model_providers.ofm]'))
+  assert.ok(read(file).includes('[model_providers.token-station]'))
   agent.disconnect('codex')
   assert.equal(fs.existsSync(file) && read(file).trim(), '', 'a file we created is left empty')
 })
@@ -180,7 +180,7 @@ check('a provider appended after existing tables restores the original layout', 
   fs.writeFileSync(file, source)
   const agent = createAgentConfig({ home, env: {}, dataDir: path.join(scratch, 'codex-append-data'), key: () => 'k6', baseUrl: () => 'http://127.0.0.1:9500', models: () => models })
   agent.connect('codex', 'combo:demo')
-  assert.ok(read(file).includes('[model_providers.ofm]'))
+  assert.ok(read(file).includes('[model_providers.token-station]'))
   agent.disconnect('codex')
   assert.equal(read(file), source)
 })
@@ -257,7 +257,7 @@ check('claude code removes modelPicker it introduced when disconnected', () => {
 check('codex feeds the catalog file and points model_catalog_json at it', () => {
   const home = path.join(scratch, 'codex-catalog')
   const file = path.join(home, '.codex', 'config.toml')
-  const catalogFile = path.join(home, '.codex', 'ofm-models.json')
+  const catalogFile = path.join(home, '.codex', 'tks-models.json')
   const agent = createAgentConfig({ home, env: {}, dataDir: path.join(scratch, 'codex-catalog-data'), key: () => 'kc', baseUrl: () => 'http://127.0.0.1:9900', models: () => pickerModels, combos: () => pickerCombos })
   agent.connect('codex', 'combo:never-stuck')
   const text = read(file)
@@ -301,7 +301,7 @@ check('codex feeds the catalog file and points model_catalog_json at it', () => 
 check('codex reconnect refreshes the catalog and disconnect removes key plus file', () => {
   const home = path.join(scratch, 'codex-catalog-refresh')
   const file = path.join(home, '.codex', 'config.toml')
-  const catalogFile = path.join(home, '.codex', 'ofm-models.json')
+  const catalogFile = path.join(home, '.codex', 'tks-models.json')
   let rows = pickerModels
   const agent = createAgentConfig({ home, env: {}, dataDir: path.join(scratch, 'codex-catalog-refresh-data'), key: () => 'kr', baseUrl: () => 'http://127.0.0.1:9950', models: () => rows, combos: () => pickerCombos })
   agent.connect('codex', 'combo:never-stuck')
@@ -323,7 +323,7 @@ check('codex keeps a user-provided model_catalog_json when disconnected', () => 
   fs.writeFileSync(file, source)
   const agent = createAgentConfig({ home, env: {}, dataDir: path.join(scratch, 'codex-user-catalog-data'), key: () => 'ku', baseUrl: () => 'http://127.0.0.1:9960', models: () => models })
   agent.connect('codex', 'combo:demo')
-  assert.ok(read(file).includes(JSON.stringify(path.join(home, '.codex', 'ofm-models.json'))))
+  assert.ok(read(file).includes(JSON.stringify(path.join(home, '.codex', 'tks-models.json'))))
   agent.disconnect('codex')
   const text = read(file)
   assert.ok(text.includes('model_catalog_json = "C:\\\\custom\\\\models.json"'), '用户原有目录键原样放回')
@@ -332,7 +332,7 @@ check('codex keeps a user-provided model_catalog_json when disconnected', () => 
 check('a legacy snapshot without the catalog key is backfilled on reconnect', () => {
   const home = path.join(scratch, 'codex-legacy')
   const file = path.join(home, '.codex', 'config.toml')
-  const catalogFile = path.join(home, '.codex', 'ofm-models.json')
+  const catalogFile = path.join(home, '.codex', 'tks-models.json')
   const agent = createAgentConfig({ home, env: {}, dataDir: path.join(scratch, 'codex-legacy-data'), key: () => 'kl', baseUrl: () => 'http://127.0.0.1:9970', models: () => models })
   agent.connect('codex', 'combo:demo')
   /* 模拟旧版本接入的现场：文件里没有 model_catalog_json、目录文件不存在，

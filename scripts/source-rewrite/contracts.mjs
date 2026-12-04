@@ -410,7 +410,7 @@ export function validateChannelContracts(doc, live) {
   const problems = []
   const fail = message => problems.push(message)
 
-  if (doc?.schema !== 'ofm/source-rewrite-channel-baseline/v2') {
+  if (doc?.schema !== 'token-station/source-rewrite-channel-baseline/v2') {
     fail(`unexpected schema ${JSON.stringify(doc?.schema)}`)
   }
 

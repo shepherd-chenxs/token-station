@@ -11,16 +11,16 @@ import { createManagement } from '../packages/standalone/management.mjs'
 import { openLoginTerminal } from '../packages/standalone/login-terminal.mjs'
 
 const require = createRequire(import.meta.url)
-const { chromium } = require(process.env.OFM_PLAYWRIGHT_MODULE ?? 'playwright')
+const { chromium } = require(process.env.TOKEN_STATION_PLAYWRIGHT_MODULE ?? 'playwright')
 const runFile = promisify(execFile)
-const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'ofm-login-ui-'))
+const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'tks-login-ui-'))
 const dataDir = path.join(scratch, process.platform === 'win32'
   ? "测试目录 带空格 ' $HOME $(exit 99) 独立服务"
   : '测试目录 带空格 \' " $HOME $(exit 99)\n独立服务')
-const key = 'ofm-isolated-macos-ui-test-key'
+const key = 'tks-isolated-macos-ui-test-key'
 fs.mkdirSync(dataDir, { mode: 0o700 })
 fs.writeFileSync(path.join(dataDir, 'settings.json'), JSON.stringify({ forwardKey: key }), { mode: 0o600 })
-const nativeTerminal = process.env.OFM_VERIFY_MAC_TERMINAL === '1'
+const nativeTerminal = process.env.TOKEN_STATION_VERIFY_MAC_TERMINAL === '1'
 if (nativeTerminal) assert.equal(process.platform, 'darwin')
 let baseUrl
 let launches = 0
@@ -40,9 +40,9 @@ baseUrl = `http://127.0.0.1:${server.address().port}`
 management.setPort(server.address().port)
 const browser = await chromium.launch({
   headless: true,
-  ...process.env.OFM_BROWSER_EXECUTABLE ? { executablePath: process.env.OFM_BROWSER_EXECUTABLE } : {},
+  ...process.env.TOKEN_STATION_BROWSER_EXECUTABLE ? { executablePath: process.env.TOKEN_STATION_BROWSER_EXECUTABLE } : {},
 })
-const imageDir = process.env.OFM_UI_SCREENSHOT_DIR
+const imageDir = process.env.TOKEN_STATION_UI_SCREENSHOT_DIR
 if (imageDir) fs.mkdirSync(imageDir, { recursive: true })
 let previousClipboard
 let previousWindows = []
@@ -98,7 +98,8 @@ try {
     assert.equal(await page.evaluate(() => document.activeElement.id), 'login-key')
     assert.equal((await context.request.get(`${baseUrl}/api/management/key`)).status(), 401)
     await page.locator('#login-terminal').click()
-    await page.getByText('30 秒后可重试', { exact: false }).waitFor()
+    await page.waitForResponse(response => response.url().endsWith('/login/terminal') && response.status() === 429)
+    assert.equal(await page.locator('#login-help-status').textContent(), '')
     assert.equal(launches, 1)
     if (nativeTerminal) {
       let copied = false

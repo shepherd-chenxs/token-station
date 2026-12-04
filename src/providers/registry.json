@@ -205,11 +205,11 @@
         "reasoning": null
       }
     ],
-    "notes": "OFM 手工维护的历史配置兼容记录；不代表供应商当前模型目录。保留旧 API 模型 ID 供已有配置继续使用；部分后缀可能表示历史思考档位而非当前独立模型，当前支持范围以账号模型目录为准。",
+    "notes": "词元驿站手工维护的历史配置兼容记录；不代表供应商当前模型目录。保留旧 API 模型 ID 供已有配置继续使用；部分后缀可能表示历史思考档位而非当前独立模型，当前支持范围以账号模型目录为准。",
     "website": "https://www.deepseek.com/",
     "local": false,
     "source": "custom",
-    "sourceUrl": "https://github.com/Ebony-Vinyl/dsh-our-free-model/blob/main/docs/provider-compatibility.md",
+    "sourceUrl": "https://github.com/shepherd-chenxs/token-station/blob/main/docs/provider-compatibility.md",
     "modelsUrl": "https://api.deepseek.com/models"
   },
   {
@@ -395,7 +395,7 @@
         "reasoning": null
       }
     ],
-    "notes": "使用 Kimi 平台 API key；KIMI_API_KEY 保留 OFM 配置兼容。kimi-k2.5 已在官方模型表标为弃用，保留标识不代表该模型仍可调用。",
+    "notes": "使用 Kimi 平台 API key；KIMI_API_KEY 保留词元驿站配置兼容。kimi-k2.5 已在官方模型表标为弃用，保留标识不代表该模型仍可调用。",
     "website": "https://www.kimi.com/",
     "local": false,
     "source": "official",
@@ -485,11 +485,11 @@
         "reasoning": null
       }
     ],
-    "notes": "OFM 手工维护的历史配置兼容记录；不代表供应商当前模型目录。保留旧编程套餐 ID；官方协议 ID 与产品版本名并不等同，部分旧 ID 可能被上游回落到其他模型。不会在本地自动改名；调用成功也不保证上游实际使用旧 ID 指向的模型。",
+    "notes": "词元驿站手工维护的历史配置兼容记录；不代表供应商当前模型目录。保留旧编程套餐 ID；官方协议 ID 与产品版本名并不等同，部分旧 ID 可能被上游回落到其他模型。不会在本地自动改名；调用成功也不保证上游实际使用旧 ID 指向的模型。",
     "website": "https://www.kimi.com/code",
     "local": false,
     "source": "custom",
-    "sourceUrl": "https://github.com/Ebony-Vinyl/dsh-our-free-model/blob/main/docs/provider-compatibility.md",
+    "sourceUrl": "https://github.com/shepherd-chenxs/token-station/blob/main/docs/provider-compatibility.md",
     "modelsUrl": "https://api.kimi.com/coding/v1/models"
   },
   {
@@ -645,7 +645,7 @@
         "reasoning": null
       }
     ],
-    "notes": "目录依据 models.dev（MIT）重建；保留 OFM 配置标识，模型能力未声明，服务可用性与权限以提供商为准。",
+    "notes": "目录依据 models.dev（MIT）重建；保留词元驿站配置标识，模型能力未声明，服务可用性与权限以提供商为准。",
     "website": "https://qwencloud.com/",
     "local": false,
     "source": "models.dev",
@@ -713,7 +713,7 @@
         "reasoning": null
       }
     ],
-    "notes": "目录依据 models.dev（MIT）重建；保留 OFM 配置标识，模型能力未声明，服务可用性与权限以提供商为准。",
+    "notes": "目录依据 models.dev（MIT）重建；保留词元驿站配置标识，模型能力未声明，服务可用性与权限以提供商为准。",
     "website": "https://qwencloud.com/",
     "local": false,
     "source": "models.dev",
@@ -852,7 +852,7 @@
         "reasoning": null
       }
     ],
-    "notes": "目录依据 models.dev（MIT）重建；保留 OFM 配置标识，模型能力未声明，服务可用性与权限以提供商为准。",
+    "notes": "目录依据 models.dev（MIT）重建；保留词元驿站配置标识，模型能力未声明，服务可用性与权限以提供商为准。",
     "website": "https://siliconflow.com/",
     "local": false,
     "source": "models.dev",
@@ -1178,7 +1178,7 @@
         "reasoning": null
       }
     ],
-    "notes": "目录依据 models.dev（MIT）重建；保留 OFM 配置标识，模型能力未声明，服务可用性与权限以提供商为准。",
+    "notes": "目录依据 models.dev（MIT）重建；保留词元驿站配置标识，模型能力未声明，服务可用性与权限以提供商为准。",
     "website": "https://z.ai/",
     "local": false,
     "source": "models.dev",

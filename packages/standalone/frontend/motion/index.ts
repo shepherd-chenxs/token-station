@@ -16,9 +16,9 @@ export function reduced(): boolean {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches
 }
 
-/** 用户的动效开关，存 localStorage['ofm-motion']（'on' 表示开启，缺省为关闭）。 */
+/** 用户的动效开关，存 localStorage['tks-motion']（'on' 表示开启，缺省为关闭）。 */
 export function motionPreference(): boolean {
-  try { return window.localStorage?.getItem('ofm-motion') === 'on' } catch { return false }
+  try { return window.localStorage?.getItem('tks-motion') === 'on' } catch { return false }
 }
 
 /** 动效是否应该运行：系统允许 + 用户允许 + 页面可见。 */

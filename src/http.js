@@ -233,7 +233,7 @@ export async function readHead(stream, limit, { signal, timeoutMs }) {
 export function classifyStreamFailure(error, signal) {
   if (error instanceof UpstreamError) return error
   if (signal?.aborted === true || error?.name === 'AbortError') return new UpstreamError('request aborted', CODE.aborted)
-  return new UpstreamError(`our-free-model: upstream stream read failed: ${error?.message ?? error}${transportCause(error)}`, CODE.transport)
+  return new UpstreamError(`token-station: upstream stream read failed: ${error?.message ?? error}${transportCause(error)}`, CODE.transport)
 }
 
 /** The head is the one read with no line-level deadline behind it, so it needs its own. */
@@ -253,7 +253,7 @@ async function headRead(reader, signal, deadline) {
   let onAbort
   const pending = reader.read()
   const halted = new Promise((_, reject) => {
-    timer = setTimeout(() => reject(new UpstreamError('our-free-model: upstream sent no bytes before its deadline', CODE.timeout)),
+    timer = setTimeout(() => reject(new UpstreamError('token-station: upstream sent no bytes before its deadline', CODE.timeout)),
       Math.max(0, deadline - Date.now()))
     timer.unref?.()
     onAbort = () => {
@@ -348,7 +348,7 @@ export async function readSse(source, onData, signal, timeoutMs = 300000) {
       signal?.addEventListener('abort', onAbort, { once: true })
       timer = setTimeout(() => {
         stop()
-        reject(new UpstreamError('our-free-model: upstream stream idle past its deadline', CODE.timeout))
+        reject(new UpstreamError('token-station: upstream stream idle past its deadline', CODE.timeout))
       }, Math.max(0, deadline - Date.now()))
     })
     const pending = Promise.resolve().then(() => reader !== null ? reader.read() : iterator.next())
@@ -408,7 +408,7 @@ export async function readSse(source, onData, signal, timeoutMs = 300000) {
     while (true) {
       const { value, done } = await next()
       if (done) break
-      if (Date.now() > deadline) throw new UpstreamError('our-free-model: upstream stream idle past its deadline', CODE.timeout)
+      if (Date.now() > deadline) throw new UpstreamError('token-station: upstream stream idle past its deadline', CODE.timeout)
       if (value !== undefined) buffer += decoder.decode(value, { stream: true })
       let newline = buffer.indexOf('\n')
       while (newline !== -1) {
@@ -451,7 +451,7 @@ export function carryFailure(failure, kind = 'error') {
   const code = kind === 'aborted' ? 'ABORTED' : source.code
   const status = source.status ?? source.statusCode
   return {
-    message: typeof source.message === 'string' && source.message ? source.message : kind === 'aborted' ? 'request aborted' : 'our free model failed the turn',
+    message: typeof source.message === 'string' && source.message ? source.message : kind === 'aborted' ? 'request aborted' : 'Token Station failed the turn',
     ...typeof code === 'string' && /^[A-Z][A-Z0-9_]{0,63}$/.test(code) ? { code } : {},
     ...Number.isInteger(status) && status >= 400 && status <= 599 ? { status } : {},
     ...Number.isFinite(source.providerRetryAfterMs) && source.providerRetryAfterMs > 0 ? { providerRetryAfterMs: source.providerRetryAfterMs } : {},

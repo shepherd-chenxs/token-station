@@ -35,7 +35,7 @@ function rawAcl(file) {
  *  in its display form but always as a SID in the saved SDDL, which is the only
  *  form a machine without that account can still compare exactly. */
 function aclSids(file) {
-  const saved = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'ofm-sddl-')), 'acl.sddl')
+  const saved = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'tks-sddl-')), 'acl.sddl')
   try {
     execFileSync(path.join(system32, 'icacls.exe'), [file, '/save', saved], { stdio: 'ignore', windowsHide: true })
     const text = fs.readFileSync(saved).toString('utf16le').replace(/^\uFEFF/, '')
@@ -76,7 +76,7 @@ function assertPrivateFile(file) {
   }
 }
 
-const temp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'ofm-private-file-'))
+const temp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'tks-private-file-'))
 
 check('restrictPermissions drops inheritance and keeps only the current user', () => {
   const dir = temp()

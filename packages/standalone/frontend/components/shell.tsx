@@ -57,7 +57,7 @@ function useTheme() {
   const [theme, setTheme] = useState(() => document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light')
   const apply = (next: 'light' | 'dark') => {
     document.documentElement.dataset.theme = next
-    try { localStorage.setItem('ofm-theme', next) } catch { /* 存储不可用时仅本次会话生效 */ }
+    try { localStorage.setItem('tks-theme', next) } catch { /* 存储不可用时仅本次会话生效 */ }
     setTheme(next)
   }
   const toggle = (origin?: Origin) => {
@@ -236,13 +236,13 @@ export function Topbar({ page, host }: { page: Page; host: Host }) {
   // 内容区从拖拽带下直接开始。浏览器端没有注入的标题栏，自己渲染 40px 顶栏。
   // 注意本组件必须无条件渲染（由这里决定挂载方式）；若外层按平台条件跳过，
   // 桌面端的 portal 就不存在了。
-  const titlebar = document.getElementById('ofm-titlebar')
+  const titlebar = document.getElementById('tks-titlebar')
   if (!titlebar) return <header className="topbar">{content}</header>
-  let mount = titlebar.querySelector<HTMLElement>('#ofm-tb-app')
+  let mount = titlebar.querySelector<HTMLElement>('#tks-tb-app')
   if (!mount) {
     mount = document.createElement('div')
-    mount.id = 'ofm-tb-app'
-    titlebar.insertBefore(mount, titlebar.querySelector('.ofm-tb-actions'))
+    mount.id = 'tks-tb-app'
+    titlebar.insertBefore(mount, titlebar.querySelector('.tks-tb-actions'))
   }
   return createPortal(content, mount)
 }

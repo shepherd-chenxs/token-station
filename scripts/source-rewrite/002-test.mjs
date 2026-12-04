@@ -920,7 +920,7 @@ await check('import counts expired accounts and missing credentials', async () =
 
 // ── 9. legacy state migration, end to end ─────────────────────────────────
 await check('a legacy document loads, migrates and survives a round trip', async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ofm-002-'))
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tks-002-'))
   const file = path.join(dir, 'state.json')
   // A document as an older build would have written it: no providerOrder, no
   // gatewayEnabled, a dirty account row, and a false-valued blacklist entry.

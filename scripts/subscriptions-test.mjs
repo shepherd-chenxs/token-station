@@ -10,7 +10,7 @@ import { createSubscriptions } from '../src/subscriptions.js'
 
 process.env.CMDC_PAK_GOOGLE_CLIENT_ID ??= 'test-client.apps.googleusercontent.com'
 
-const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'ofm-subscriptions-'))
+const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'tks-subscriptions-'))
 let checks = 0
 let failures = 0
 const check = async (name, run) => {
@@ -785,7 +785,7 @@ try {
 } finally {
   const resolved = path.resolve(scratch)
   assert.equal(path.dirname(resolved), path.resolve(os.tmpdir()))
-  assert.ok(path.basename(resolved).startsWith('ofm-subscriptions-'))
+  assert.ok(path.basename(resolved).startsWith('tks-subscriptions-'))
   fs.rmSync(resolved, { recursive: true, force: true })
 }
 

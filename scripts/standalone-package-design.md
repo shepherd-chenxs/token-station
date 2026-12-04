@@ -23,7 +23,7 @@
 
 ```sh
 npm run pack:standalone -- --node-license /path/to/the/matching/Node-LICENSE
-npm run test:package -- --package dist/ofm-standalone-...
+npm run test:package -- --package dist/tks-standalone-...
 ```
 
 构建脚本不联网；Node LICENSE 必须与所提供运行时版本对应并包含第三方声明。

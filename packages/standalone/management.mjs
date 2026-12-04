@@ -93,7 +93,7 @@ export function createManagement({ stores, runtime, channels, subscriptions, gat
   // `desktopPlatform`/`desktopArch` are threaded from the caller instead of read
   // from `process` so the Windows-only update flow stays exercisable on a test
   // runner that is neither (`desktop-update.mjs` already takes them this way).
-  const desktopUpdate = createDesktopUpdater({ dataDir: info().dataDir, version: process.env.OFM_DESKTOP_VERSION, platform: desktopPlatform, arch: desktopArch })
+  const desktopUpdate = createDesktopUpdater({ dataDir: info().dataDir, version: process.env.TOKEN_STATION_DESKTOP_VERSION, platform: desktopPlatform, arch: desktopArch })
   let bootstrap = { token: crypto.randomBytes(32).toString('base64url'), until: Date.now() + BOOTSTRAP_MS }
   const sessions = new Map()
   const privilegedSessions = new Set()
@@ -103,11 +103,11 @@ export function createManagement({ stores, runtime, channels, subscriptions, gat
   let terminalOpenedAt = null
   const loginPlatform = process.platform === 'darwin' ? 'macos' : process.platform === 'win32' ? 'windows' : 'unsupported'
   /**
-   * OFM_DEV_ASSETS=1 时走"每次请求重读磁盘"的开发模式，
+   * TOKEN_STATION_DEV_ASSETS=1 时走"每次请求重读磁盘"的开发模式，
    * 免去每次改 CSS/JS 都要重启宿主进程的痛苦。
    * 生产环境不加这个环境变量 → 仍走启动时一次性 readFileSync 的缓存模式，零运行时开销。
    */
-  const devAssetsMode = process.env.OFM_DEV_ASSETS === '1'
+  const devAssetsMode = process.env.TOKEN_STATION_DEV_ASSETS === '1'
   const WEB_DIR = new URL('./web/', import.meta.url)
   const STATIC_FILES = new Map([...ASSETS].map(([url, [file, type]]) => [url, { file, type }]))
   const INDEX_HTML = STATIC_FILES.get('/')?.file
@@ -451,7 +451,7 @@ export function createManagement({ stores, runtime, channels, subscriptions, gat
   }
 
   return {
-    setPort(port) { cookieName = `ofm_management_${port}` },
+    setPort(port) { cookieName = `tks_management_${port}` },
     get bootstrapFragment() { return bootstrap === null ? '' : `#login=${bootstrap.token}` },
     async handleRequest(req, res) {
       const pathname = new URL(req.url ?? '/', 'http://localhost').pathname

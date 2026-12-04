@@ -279,7 +279,7 @@
 // 主题检测：读 localStorage 或系统偏好
 function detectTheme() {
   try {
-    const saved = localStorage.getItem('ofm-theme');
+    const saved = localStorage.getItem('tks-theme');
     if (saved) return saved;
   } catch(e) {}
   return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';

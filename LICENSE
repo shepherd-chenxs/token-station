@@ -69,8 +69,8 @@ generated verbatim from a pinned upstream tag and inlined into `src/o2a.js`:
 
 | Asset | Upstream path (tag `v2.2.3`) |
 | --- | --- |
-| `src/o2a/assets/ofm-agent-context.txt` | `packages/core/src/session/runner/prompt/system.txt` |
-| `src/o2a/assets/ofm-tool-contracts.json` | 13 files under `packages/core/src/tool/plugin/` |
+| `src/o2a/assets/tks-agent-context.txt` | `packages/core/src/session/runner/prompt/system.txt` |
+| `src/o2a/assets/tks-tool-contracts.json` | 13 files under `packages/core/src/tool/plugin/` |
 
 They are produced by `scripts/fetch-opencode-assets.mjs` and
 `scripts/build-o2a-assets.mjs`; per-file blob SHAs and regeneration steps are in
@@ -234,7 +234,7 @@ source. What survives is behaviour and vocabulary, not text.
 
 | Project | Licence | What remains |
 | --- | --- | --- |
-| opencode2api | **GPL-3.0** | Nothing textual. `src/o2a/toolshape.js` and `src/o2a/tool-renames.js` were rewritten; no function name, constant list or branch order is shared with `internal/gateway/toolshape.go` or `internal/protocol/tools.go`. The behaviour they implement — how a caller's tool surface is reshaped into the official one — was measured off the wire. The tool descriptions in `src/o2a/assets/ofm-tool-contracts.json` do overlap with `internal/gateway/opencode_tools.json`, but that is a shared ancestor, not a copy: both are generated from `sst/opencode` v2.2.3 (MIT), and this repository's copy is generated from that tag by `scripts/build-o2a-assets.mjs`. |
+| opencode2api | **GPL-3.0** | Nothing textual. `src/o2a/toolshape.js` and `src/o2a/tool-renames.js` were rewritten; no function name, constant list or branch order is shared with `internal/gateway/toolshape.go` or `internal/protocol/tools.go`. The behaviour they implement — how a caller's tool surface is reshaped into the official one — was measured off the wire. The tool descriptions in `src/o2a/assets/tks-tool-contracts.json` do overlap with `internal/gateway/opencode_tools.json`, but that is a shared ancestor, not a copy: both are generated from `sst/opencode` v2.2.3 (MIT), and this repository's copy is generated from that tag by `scripts/build-o2a-assets.mjs`. |
 | free-claude-code | **AGPL-3.0-only** | `src/local-optimize.js` was rewritten: the five request shapes are now a table of detectors with a documented evaluation order, and the ids (`quota`/`prefix`/`title`/`suggestion`/`filepath`) survive only because they are persisted configuration keys — renaming one would silently re-enable an optimization a user had switched off. `src/providers/registry.json` keeps 60 of its 61 historical provider ids for the same reason: they are user-visible config keys, and `docs/provider-compatibility.md` records the compatibility constraint. The registry content itself is rebuilt from models.dev and each entry's `notes` field says so. |
 | RTK | Apache-2.0 | The `src/token-saver/compact/` filters were rewritten. They still emit RTK's output markers and use its thresholds, because those markers are a wire format a model has been trained to read — changing them would change model behaviour, not make the code more original. The noise-directory list has the same membership but is regrouped by category rather than kept in upstream order. Full text above. |
 

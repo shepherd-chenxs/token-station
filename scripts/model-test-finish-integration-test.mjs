@@ -18,7 +18,7 @@ const extensionRuntime = stubExtensionRuntime(upstream, { catalog: extensionCata
 const { createRuntimeStores, createModelRuntime } = await import('../src/core/runtime.js')
 const { modelAvailability } = await import('../src/model-test.js')
 const { CODE } = await import('../src/http.js')
-const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ofm-finish-test-'))
+const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tks-finish-test-'))
 const stores = createRuntimeStores({ dataDir, logger: { warn() {} } })
 stores.settings.update({ enabled: true, combos: [], streamRecovery: { enabled: false } })
 const runtime = createModelRuntime({ ...stores, extensionRuntime, logger: { warn() {} } })

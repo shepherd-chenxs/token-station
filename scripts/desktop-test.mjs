@@ -9,7 +9,7 @@ import { pathToFileURL } from 'node:url'
 import { stageDesktopService, repositoryRoot } from './prepare-desktop.mjs'
 
 const desktopVersion = JSON.parse(fs.readFileSync(new URL('../version.json', import.meta.url), 'utf8')).version
-const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'ofm desktop 测试 '))
+const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'token-station desktop 测试 '))
 const serviceRoot = path.join(scratch, 'service')
 const dataDir = path.join(scratch, 'data')
 const preload = path.join(scratch, 'offline.mjs')
@@ -33,7 +33,7 @@ function launch({ port = 0, directory = dataDir, endInput = false } = {}) {
     output += chunk
     const lines = output.split('\n'); output = lines.pop()
     for (const line of lines) {
-      try { const message = JSON.parse(line); if (message.protocol?.startsWith('ofm-desktop-')) ready = message } catch {}
+      try { const message = JSON.parse(line); if (message.protocol?.startsWith('token-station-desktop-')) ready = message } catch {}
     }
   })
   if (endInput) child.stdin.end()
@@ -86,7 +86,7 @@ try {
   await check('安装器交接旧中文目录中的桌面实例，不删除独立服务锁', () => {
     const hooks = fs.readFileSync(path.join(repositoryRoot, 'packages/desktop/src-tauri/install-hooks.nsh'), 'utf8')
     assert.ok(hooks.includes('!macro NSIS_HOOK_PREINSTALL'))
-    assert.ok(hooks.includes('CheckIfAppIsRunning "$R8\\ofm-desktop.exe" "词元驿站"'))
+    assert.ok(hooks.includes('CheckIfAppIsRunning "$R8\\token-station-desktop.exe" "词元驿站"'))
     assert.ok(hooks.includes('Uninstall\\词元驿站'))
     assert.ok(!/taskkill|Delete\s+.*service\.lock|FileWrite/.test(hooks))
   })
@@ -113,7 +113,7 @@ try {
   let first, ready
   await check('复制的内置 Node 在空 PATH 和含中文空格的安装路径启动，返回自身 PID 与真实端口', async () => {
     first = launch({ port: occupied.address().port }); ready = await first.ready()
-    assert.equal(ready.protocol, 'ofm-desktop-ready/v1')
+    assert.equal(ready.protocol, 'token-station-desktop-ready/v1')
     assert.equal(ready.pid, first.child.pid)
     assert.notEqual(ready.port, occupied.address().port)
     const url = new URL(ready.managementUrl)
@@ -145,7 +145,7 @@ try {
   })
   await check('私有管道关闭服务，清理锁后相同目录可以立即重启', async () => {
     await first.stop(); assert.ok(!fs.existsSync(path.join(dataDir, 'service.lock')))
-    const restarted = launch(); assert.equal((await restarted.ready()).protocol, 'ofm-desktop-ready/v1')
+    const restarted = launch(); assert.equal((await restarted.ready()).protocol, 'token-station-desktop-ready/v1')
     await restarted.stop(); assert.ok(!fs.existsSync(path.join(dataDir, 'service.lock')))
   })
   await check('父进程管道 EOF 和启动前 EOF 均正常退出，不留下锁', async () => {
@@ -157,7 +157,7 @@ try {
     let crashedPid
     const crash = async directory => {
       const instance = launch({ directory })
-      assert.equal((await instance.ready()).protocol, 'ofm-desktop-ready/v1')
+      assert.equal((await instance.ready()).protocol, 'token-station-desktop-ready/v1')
       const lockFile = path.join(directory, 'service.lock')
       assert.equal(JSON.parse(fs.readFileSync(lockFile)).pid, instance.child.pid)
       instance.child.kill('SIGKILL')
@@ -173,7 +173,7 @@ try {
       crashedPid = await crash(dataDir)
       const recovered = launch()
       const recoveredReady = await recovered.ready()
-      assert.equal(recoveredReady.protocol, 'ofm-desktop-ready/v1')
+      assert.equal(recoveredReady.protocol, 'token-station-desktop-ready/v1')
       assert.notEqual(recoveredReady.pid, crashedPid)
       assert.equal(JSON.parse(fs.readFileSync(path.join(dataDir, 'service.lock'))).pid, recoveredReady.pid)
       assert.equal(JSON.parse(fs.readFileSync(path.join(dataDir, 'settings.json'))).forwardKey, key)
@@ -186,7 +186,7 @@ try {
       await crash(directory)
       const instances = Array.from({ length: 4 }, () => launch({ directory }))
       const results = await Promise.all(instances.map(instance => instance.ready()))
-      const winners = results.flatMap((result, index) => result.protocol === 'ofm-desktop-ready/v1' ? [index] : [])
+      const winners = results.flatMap((result, index) => result.protocol === 'token-station-desktop-ready/v1' ? [index] : [])
       assert.equal(winners.length, 1)
       const winner = winners[0]
       for (let index = 0; index < instances.length; index++) {
@@ -205,10 +205,10 @@ try {
       const lockFile = path.join(directory, 'service.lock')
       fs.mkdirSync(directory)
       for (const owner of [
-        { pid: process.pid, product: 'our-free-model-standalone' },
-        { pid: 0, product: 'our-free-model-standalone' },
-        { pid: -1, product: 'our-free-model-standalone' },
-        { pid: String(crashedPid), product: 'our-free-model-standalone' },
+        { pid: process.pid, product: 'token-station-standalone' },
+        { pid: 0, product: 'token-station-standalone' },
+        { pid: -1, product: 'token-station-standalone' },
+        { pid: String(crashedPid), product: 'token-station-standalone' },
         { pid: crashedPid, product: 'another-service' },
         null,
       ]) {
@@ -221,9 +221,9 @@ try {
         children.delete(rejected.child)
         assert.equal(fs.readFileSync(lockFile, 'utf8'), original)
       }
-      fs.writeFileSync(lockFile, JSON.stringify({ pid: crashedPid, product: 'our-free-model-standalone' }))
+      fs.writeFileSync(lockFile, JSON.stringify({ pid: crashedPid, product: 'token-station-standalone' }))
       const recovered = launch({ directory })
-      assert.equal((await recovered.ready()).protocol, 'ofm-desktop-ready/v1')
+      assert.equal((await recovered.ready()).protocol, 'token-station-desktop-ready/v1')
       await recovered.stop()
     })
   }

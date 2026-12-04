@@ -62,12 +62,12 @@ import { restrictPermissions } from './open-external.js'
 /** The loopback address the relay listens on. Never a routable one. */
 const RELAY_HOST = '127.0.0.1'
 /** Carries the absolute target URL from `egressFetch` to the relay. */
-const TARGET_HEADER = 'x-ofm-egress-target'
+const TARGET_HEADER = 'x-tks-egress-target'
 /** Carries this start's relay key. Every listen mints one, `egressFetch` is the
  *  only thing that learns it, and a request without it is not the plugin — it
  *  is refused before a single dial, so the loopback port is nobody's open
  *  proxy. Never forwarded upstream: the relay strips it like the target. */
-const KEY_HEADER = 'x-ofm-egress-key'
+const KEY_HEADER = 'x-tks-egress-key'
 /** One dial (connect, CONNECT response, socks5 handshake, TLS) gets this long. */
 const DIAL_TIMEOUT_MS = 10_000
 /** A freshly spawned mihomo gets this long to open its mixed port. */
@@ -166,7 +166,7 @@ export async function startEgressRelay({ config, dataDir, log = () => {}, onDead
     // outlet any local process can borrow is an outlet that will be borrowed.
     // Only this module's dialer ever learns this credential — it rides in the
     // outlet URL below, never in the rendered config the user can read.
-    const outletAuth = `ofm:${randomBytes(12).toString('hex')}`
+    const outletAuth = `tks:${randomBytes(12).toString('hex')}`
     const configPath = path.join(dir, 'mihomo.yaml')
     fs.writeFileSync(configPath, renderMihomoConfig({
       subscription: url,
@@ -672,7 +672,7 @@ function sameSecret(given, expected) {
  */
 export function renderMihomoConfig({ subscription, mixedPort, apiPort, secret, auth, logFile }) {
   return [
-    '# Managed by dsh-our-free-model. Edits are overwritten on the next sync.',
+    '# Managed by token-station. Edits are overwritten on the next sync.',
     `mixed-port: ${mixedPort}`,
     // The outlet serves this plugin alone: a private loopback listener with no
     // LAN exposure, no system proxy and no TUN — only `egressFetch` reroutes.
@@ -702,7 +702,7 @@ export function renderMihomoConfig({ subscription, mixedPort, apiPort, secret, a
     '      timeout: 5000',
     '      expected-status: 204',
     'proxy-groups:',
-    '  - name: ofm-outlet',
+    '  - name: tks-outlet',
     '    type: url-test',
     '    use:',
     '      - egress',
@@ -710,7 +710,7 @@ export function renderMihomoConfig({ subscription, mixedPort, apiPort, secret, a
     '    interval: 300',
     '    tolerance: 50',
     'rules:',
-    '  - MATCH,ofm-outlet',
+    '  - MATCH,tks-outlet',
     '',
   ].join('\n')
 }
@@ -820,7 +820,7 @@ export function outletLabel(url) {
 export async function readOutletSelection(relay, { timeoutMs = 4000 } = {}) {
   const managed = relay?.managed
   if (managed === null || managed === undefined) return null
-  const group = await controllerJson(managed, '/proxies/ofm-outlet', timeoutMs)
+  const group = await controllerJson(managed, '/proxies/tks-outlet', timeoutMs)
   const node = typeof group?.now === 'string' ? group.now : ''
   if (node === '') return null
   // The winner's own reading is the number url-test ranked on. Nodes that came

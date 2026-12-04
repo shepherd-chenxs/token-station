@@ -1,7 +1,7 @@
 <div align="center">
-  <img src="icon.svg" alt="Our Free Model — local model console" width="120">
+  <img src="icon.svg" alt="Token Station — local model console" width="120">
 
-# Our Free Model
+# Token Station
 
 [简体中文](README.md) | **English**
 
@@ -25,7 +25,7 @@ node scripts/build-standalone-ui.mjs
 npm run start:standalone
 ```
 
-The service uses `~/.our-free-model` and port `18063` by default, with its own
+The service uses `~/.token-station` and port `18063` by default, with its own
 management key and API key. Open the one-time management link printed in the
 terminal. If the port is busy, another free port is chosen automatically.
 
@@ -68,7 +68,7 @@ npm run channel-pack
 ## Upstream sources
 
 - Account channels follow the original
-  [Ebony-Vinyl/dsh-our-free-model](https://github.com/Ebony-Vinyl/dsh-our-free-model)
+  [shepherd-chenxs/token-station](https://github.com/shepherd-chenxs/token-station)
   project and its channel pack. See `vendor/channel-pack/NOTICE.md` for sources and licenses.
 
 ## Known limitations
@@ -95,5 +95,5 @@ MIT, see [LICENSE](LICENSE). Third-party licenses are in `NOTICE.md` and `vendor
 ## Thanks
 
 Thanks to the original authors and contributors of
-[Ebony-Vinyl/dsh-our-free-model](https://github.com/Ebony-Vinyl/dsh-our-free-model),
+[shepherd-chenxs/token-station](https://github.com/shepherd-chenxs/token-station),
 and to the maintainers of the channel packs and free model gateways.

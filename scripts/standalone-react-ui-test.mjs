@@ -9,7 +9,7 @@ import { createManagement } from '../packages/standalone/management.mjs'
 import { buildStats } from '../src/core/stats.js'
 
 const require = createRequire(import.meta.url)
-const { chromium } = require(process.env.OFM_PLAYWRIGHT_MODULE ?? 'playwright')
+const { chromium } = require(process.env.TOKEN_STATION_PLAYWRIGHT_MODULE ?? 'playwright')
 const management = createManagement({ stores: { settings: { get: () => ({ forwardKey: 'isolated' }) } }, info: () => ({}) })
 const server = http.createServer((req, res) => { void management.handleRequest(req, res) })
 server.listen(0, '127.0.0.1'); await once(server, 'listening')
@@ -19,7 +19,7 @@ const browser = await chromium.launch({ headless: true }).catch(() =>
   // playwright-core ships no bundled browsers; fall back to the system Edge channel.
   chromium.launch({ headless: true, channel: 'msedge' }))
 const settings = { enabled: true, exposeRegionModels: true, streamRecovery: true, standaloneProbe: false, defaultMaxTokens: 32768, probeIntervalMinutes: 15 }
-let loggedIn = false, key = 'ofm-ui-isolated-key', summaryReads = 0
+let loggedIn = false, key = 'tks-ui-isolated-key', summaryReads = 0
 const summary = () => ({ version: 'test', baseUrl, dataDir: 'isolated', networkMode: 'fixture', automaticRefresh: false,
   catalogSyncedAt: 0, settings: { ...settings }, channels: { state: 'ready' },
   catalog: [
@@ -47,7 +47,7 @@ try {
       { id: 'codex', name: 'Codex CLI', kind: 'cli', installed: true,
         connection: { path: 'C:\\Users\\test\\.codex\\config.toml', model: 'fixture/model', writtenAt: 0, drift: false, missing: false, staleModel: true } },
     ] })
-    if (endpoint === '/key/rotate') { key = 'ofm-ui-rotated-key'; return answer({ key }) }
+    if (endpoint === '/key/rotate') { key = 'tks-ui-rotated-key'; return answer({ key }) }
     if (endpoint === '/logout') { loggedIn = false; return answer({ ok: true }) }
     if (endpoint === '/providers') return answer({ registry: [
       { id: 'deepseek', name: 'DeepSeek', category: 'apikey', format: 'openai-chat', authKind: 'apiKey', baseUrl: 'https://api.deepseek.com', modelCount: 8, models: [], website: '', notes: '', credentialUrl: '', local: false },
@@ -101,9 +101,9 @@ try {
     await tile.waitFor()
     assert.equal(await tile.locator('svg.provider-glyph').count(), 1, `${name} 应显示原厂图标，而不是字母兜底`)
   }
-  if (process.env.OFM_UI_SCREENSHOT_DIR) {
-    fs.mkdirSync(process.env.OFM_UI_SCREENSHOT_DIR, { recursive: true })
-    await page.screenshot({ path: path.join(process.env.OFM_UI_SCREENSHOT_DIR, 'model-picker-icons.png') })
+  if (process.env.TOKEN_STATION_UI_SCREENSHOT_DIR) {
+    fs.mkdirSync(process.env.TOKEN_STATION_UI_SCREENSHOT_DIR, { recursive: true })
+    await page.screenshot({ path: path.join(process.env.TOKEN_STATION_UI_SCREENSHOT_DIR, 'model-picker-icons.png') })
   }
   await modelPicker.getByRole('button', { name: 'anonymous（1 个模型）', exact: true }).click()
   await modelPicker.getByRole('option', { name: '测试模型', exact: true }).click()
@@ -111,7 +111,7 @@ try {
   assert.equal(await page.getByRole('button', { name: '选择示例模型', exact: true }).textContent(), '测试模型')
   await page.getByRole('button', { name: '轮换密钥', exact: true }).click()
   await page.getByRole('button', { name: '确认轮换', exact: true }).click()
-  await page.waitForFunction(() => document.getElementById('connection-key').value === 'ofm-ui-rotated-key')
+  await page.waitForFunction(() => document.getElementById('connection-key').value === 'tks-ui-rotated-key')
   // 客户端卡片的异常提示必须落在模型选择框下方，不能和选择框挤在同一行。
   await nav('客户端')
   await page.locator('.wb-client-pick').waitFor()
@@ -122,9 +122,9 @@ try {
   const warningBox = await pickWarning.boundingBox()
   assert.ok(warningBox.y >= triggerBox.y + triggerBox.height - 1,
     `异常提示应在选择框下方：提示 y=${warningBox.y}，选择框底部 y=${triggerBox.y + triggerBox.height}`)
-  if (process.env.OFM_UI_SCREENSHOT_DIR) {
-    fs.mkdirSync(process.env.OFM_UI_SCREENSHOT_DIR, { recursive: true })
-    await page.screenshot({ path: path.join(process.env.OFM_UI_SCREENSHOT_DIR, 'agents-warning.png') })
+  if (process.env.TOKEN_STATION_UI_SCREENSHOT_DIR) {
+    fs.mkdirSync(process.env.TOKEN_STATION_UI_SCREENSHOT_DIR, { recursive: true })
+    await page.screenshot({ path: path.join(process.env.TOKEN_STATION_UI_SCREENSHOT_DIR, 'agents-warning.png') })
   }
   // 供应商页：列表改为用户自建 —— 空态给出引导，「添加供应商」入口常在
   // （排除二级子项：「供应商与备份」同样包含「供应商」三个字）
@@ -157,7 +157,7 @@ try {
   assert.equal(await page.getByText('运行日志', { exact: true }).count() > 0, true, '轮询后仍在请求日志子页')
   assert.equal(await logsItem.getAttribute('aria-current'), 'page', '刷新不得重置渠道子页')
   await nav('网关')
-  const imageDir = process.env.OFM_UI_SCREENSHOT_DIR
+  const imageDir = process.env.TOKEN_STATION_UI_SCREENSHOT_DIR
   if (imageDir) fs.mkdirSync(imageDir, { recursive: true })
   for (const [name, viewport] of [['desktop', { width: 1280, height: 900 }], ['mobile', { width: 390, height: 844 }], ['narrow', { width: 320, height: 740 }]]) {
     await page.setViewportSize(viewport)

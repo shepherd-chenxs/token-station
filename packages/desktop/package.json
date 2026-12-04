@@ -1,7 +1,7 @@
 {
-  "name": "our-free-model-desktop",
+  "name": "token-station-desktop",
   "version": "0.0.0",
-  "description": "Our Free Model 独立服务的 Windows 桌面壳",
+  "description": "词元驿站 独立服务的 Windows 桌面壳",
   "scripts": {
     "dev": "tauri dev",
     "predev": "node ../../scripts/sync-version.mjs",

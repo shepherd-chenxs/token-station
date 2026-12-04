@@ -38,7 +38,7 @@ function medianMs(fn, input) {
 // The baseline commit predates the directory rename, so it is archived from the old
 // path and read back through that same old path inside the snapshot.
 const BASELINE_TREE = 'src/token-saver/rtk'
-const snapshot = mkdtempSync(join(tmpdir(), 'ofm-compression-baseline-'))
+const snapshot = mkdtempSync(join(tmpdir(), 'tks-compression-baseline-'))
 try {
   const archive = execFileSync('git', ['archive', baseline, BASELINE_TREE])
   execFileSync('tar', ['-xf', '-', '-C', snapshot], { input: archive })
@@ -49,9 +49,9 @@ try {
     const url = new URL(`../${currentPath}`, import.meta.url)
     const original = (await import(pathToFileURL(join(snapshot, baselinePath)).href))[name]
     const replacement = (await import(url))[name]
-    // The former hint required an RTK CLI that OFM does not install.
+    // The former hint required an RTK CLI that Token Station does not install.
     const expected = name === 'gitDiff'
-      ? original(input).replace('[full diff: rtk git diff --no-compact]', '[diff truncated by OFM; disable tool-output compression and request the diff again]')
+      ? original(input).replace('[full diff: rtk git diff --no-compact]', '[diff truncated by Token Station; disable tool-output compression and request the diff again]')
       : original(input)
     assert.equal(replacement(input), expected, `${name}: output compatibility`)
     const before = medianMs(original, input)

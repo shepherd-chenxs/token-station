@@ -9,6 +9,7 @@ import { showError, showSuccess } from './components/feedback'
 import { failureMessage, management, useManagementResource } from './management'
 import { useReveal } from './motion/hooks'
 import type { Host, Model, Summary } from './types'
+import { WORKBENCH_CLIENTS } from '../../../src/workbench-clients.js'
 
 interface Connection {
   path: string; model: string; writtenAt: number; drift: boolean; missing: boolean; staleModel: boolean
@@ -79,6 +80,18 @@ function DisconnectDialog({ name, preview, loading, error, busy, onCancel, onCon
   </WorkbenchDialog>
 }
 
+
+/* 探测未完成时先用静态清单占位：名单是已知的，不该跟慢探测一起等。
+   与后端共用 src/workbench-clients.js，避免两处硬编码漂移。 */
+function PendingClientRow({ row, index }: { row: typeof WORKBENCH_CLIENTS[number]; index: number }) {
+  return <div className="wb-client wb-client-pending" style={{ '--i': String(index) } as React.CSSProperties} aria-hidden="true">
+    <div className="wb-client-row">
+      <span className={`wb-app-icon ${row.kind === 'desktop' ? 'is-green' : ''}`}><ProviderIcon id={row.id} name={row.name} /></span>
+      <div className="wb-client-name"><strong>{row.name}</strong><small>{row.kind === 'desktop' ? '桌面应用' : '命令行客户端'}<span> · </span>检测中…</small></div>
+      <span className="wb-client-probe-placeholder" />
+    </div>
+  </div>
+}
 
 function ClientRow({ client, index, catalog, routes, busy, onConnect, onDisconnect, onFixTargets }: {
   client: Client; index: number
@@ -191,18 +204,21 @@ export function Agents({ summary, active, host }: { summary: Summary; active: bo
     await wire('/workbench/disconnect', { id: pending.id }, pending.id, '已断开客户端与网关的接入。')
     setPending(null)
   }
-  // 客户端列表入场：容器进视口后逐项错峰升起
-  const clientReveal = useReveal<HTMLElement>(workbench.data?.clients.length ?? 0)
+  // 客户端列表入场：容器进视口后逐项错峰升起。探测期间也按最终行数占位，
+  // 数据回填时行数不跳、动画不重跑。
+  const clientReveal = useReveal<HTMLElement>(workbench.data?.clients.length ?? WORKBENCH_CLIENTS.length)
+  const probing = !workbench.data && !workbench.error
   return <div className="wb-page">
     <div className="wb-section-heading"><h2><Monitor size={17} />客户端</h2>
       <Button variant="outline" title="刷新工作台" aria-label="刷新工作台" disabled={workbench.loading} busy={workbench.loading} onClick={() => void refresh()}><RefreshCw size={15} /><span>刷新</span></Button></div>
 
-    <section className="wb-client-list m-reveal" ref={clientReveal} aria-label="客户端列表" aria-busy={workbench.loading}>
+    <section className="wb-client-list m-reveal" ref={clientReveal} aria-label="客户端列表" aria-busy={probing || workbench.loading}>
       {workbench.data?.clients.map((client, index) => <ClientRow key={client.id} client={client} index={index} catalog={summary.catalog} routes={routes} busy={!!connecting}
         onConnect={(id, model) => void wire('/workbench/connect', { id, model }, id, '客户端已接入本机网关。')}
         onDisconnect={requestDisconnect}
         onFixTargets={() => host.navigate('models')} />)}
-      {!workbench.data && workbench.loading && <div className="wb-empty" role="status"><RefreshCw size={22} /><strong>正在检测客户端</strong></div>}
+      {probing && WORKBENCH_CLIENTS.map((row, index) => <PendingClientRow key={row.id} row={row} index={index} />)}
+      {workbench.error && !workbench.data && <div className="wb-empty" role="status"><Terminal size={24} /><strong>无法读取客户端状态</strong><Button variant="outline" onClick={() => void workbench.reload()}>重新检测</Button></div>}
       {workbench.data?.clients.length === 0 && <div className="wb-empty"><Terminal size={24} /><strong>服务未返回可配置的客户端</strong><Button variant="outline" onClick={() => void workbench.reload()}>重新检测</Button></div>}
     </section>
 

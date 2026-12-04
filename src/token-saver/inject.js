@@ -1,14 +1,14 @@
 /**
- * Add and remove OFM-owned prompt segments at each wire's system-text boundary.
+ * Add and remove Token Station-owned prompt segments at each wire's system-text boundary.
  * Markers distinguish generated instructions from user text during removal.
  * @module src/token-saver/inject.js
  */
 
 /** Opens the injected region; its presence is what `hasInjected` reports. */
-export const INJECT_MARKER = '<!-- ofm-token-saver -->'
+export const INJECT_MARKER = '<!-- tks-token-saver -->'
 
 /** Closes the region {@link INJECT_MARKER} opens; a cut needs both. */
-const MARKER_END = '<!-- /ofm-token-saver -->'
+const MARKER_END = '<!-- /tks-token-saver -->'
 
 /**
  * Joins prompt segments — the same `\n\n` the project's projectors use

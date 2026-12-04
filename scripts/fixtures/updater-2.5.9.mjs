@@ -14,7 +14,7 @@
  *   replacing files on disk cannot disturb a live request;
  * - the installed package is backed up first, a failed verification restores
  *   it, and a failed reload also restores the disk from that same backup;
- * - replacements are written as `<file>.ofm-new` beside their target and
+ * - replacements are written as `<file>.tks-new` beside their target and
  *   renamed over it, so a crash mid-swap cannot truncate a file that the next
  *   boot will import (transient Windows EPERM from indexers is retried).
  *
@@ -29,7 +29,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import crypto from 'node:crypto'
 
-const REPO = 'Ebony-Vinyl/dsh-our-free-model'
+const REPO = 'shepherd-chenxs/token-station'
 
 /**
  * A GitHub raw proxy. On networks where `raw.githubusercontent.com` and
@@ -136,7 +136,7 @@ export function bustCdnCache(url, now = Date.now()) {
   try {
     const parsed = new URL(url)
     if (parsed.hostname.endsWith('.jsdelivr.net')) {
-      parsed.searchParams.set('ofm', Math.floor(now / 60_000).toString())
+      parsed.searchParams.set('tks', Math.floor(now / 60_000).toString())
       return parsed.href
     }
   } catch { /* malformed URL: let fetch report it */ }
@@ -149,7 +149,7 @@ const MAX_FILES = 80
 const SHA_RE = /^[0-9a-f]{64}$/
 // Hot reload evaluates a fresh updater module before the old request finishes.
 // A process-wide lock keeps the successor from starting a second transaction.
-const UPGRADE_LOCKS = Symbol.for('our-free-model.upgrade-locks')
+const UPGRADE_LOCKS = Symbol.for('token-station.upgrade-locks')
 const upgradeLocks = globalThis[UPGRADE_LOCKS] ??= new Set()
 
 /** Parse `1.2.3` / `1.2.3-rc.4` into a comparable tuple; `null` when malformed. */
@@ -286,7 +286,7 @@ export function parseUploadPackRefs(body) {
 async function resolveViaApi(ref, fetchImpl, signal) {
   const response = await fetchImpl(`https://api.github.com/repos/${REPO}/commits/${encodeURIComponent(ref)}`, {
     redirect: 'error', signal,
-    headers: { accept: 'application/vnd.github.sha', 'user-agent': 'our-free-model-updater' },
+    headers: { accept: 'application/vnd.github.sha', 'user-agent': 'token-station-updater' },
   })
   if (!response.ok) {
     const remaining = response.headers?.get('x-ratelimit-remaining')
@@ -307,7 +307,7 @@ async function resolveViaApi(ref, fetchImpl, signal) {
 async function resolveViaRefAdvertisement(ref, fetchImpl, signal) {
   const response = await fetchImpl(`https://github.com/${REPO}/info/refs?service=git-upload-pack`, {
     redirect: 'error', signal,
-    headers: { accept: 'application/x-git-upload-pack-advertisement', 'user-agent': 'our-free-model-updater' },
+    headers: { accept: 'application/x-git-upload-pack-advertisement', 'user-agent': 'token-station-updater' },
   })
   if (!response.ok) throw new Error(`HTTP ${response.status}`)
   const body = Buffer.from(await response.arrayBuffer())
@@ -322,7 +322,7 @@ async function resolveViaRefAdvertisement(ref, fetchImpl, signal) {
 async function resolveViaCommitFeed(ref, fetchImpl, signal) {
   const response = await fetchImpl(`https://github.com/${REPO}/commits/${encodeURIComponent(ref)}.atom`, {
     redirect: 'error', signal,
-    headers: { accept: 'application/atom+xml', 'user-agent': 'our-free-model-updater' },
+    headers: { accept: 'application/atom+xml', 'user-agent': 'token-station-updater' },
   })
   if (!response.ok) throw new Error(`HTTP ${response.status}`)
   const body = await response.text()
@@ -587,7 +587,7 @@ export function listPackageFiles(dir) {
   const out = []
   const visit = (current, rel) => {
     for (const entry of fs.readdirSync(current, { withFileTypes: true })) {
-      if (entry.name.endsWith('.ofm-new') || entry.name.endsWith('.ofm-old')) continue
+      if (entry.name.endsWith('.tks-new') || entry.name.endsWith('.tks-old')) continue
       if (rel === '' && (entry.name.startsWith('.') || REPOSITORY_SCAFFOLDING.includes(entry.name))) continue
       const child = path.join(current, entry.name)
       const childRel = rel === '' ? entry.name : `${rel}/${entry.name}`
@@ -628,7 +628,7 @@ export async function backupPackage(pkgDir, backupDir) {
     // Detect edits during backup too: the copy must describe the preimage
     // that is actually about to be replaced.
     verifySnapshot(pkgDir, snapshot)
-    fs.writeFileSync(path.join(pending, '.ofm-backup.json'), JSON.stringify(snapshot))
+    fs.writeFileSync(path.join(pending, '.tks-backup.json'), JSON.stringify(snapshot))
     if (fs.existsSync(backupDir)) {
       await renameWithRetry(backupDir, previous)
       movedPrevious = true
@@ -677,7 +677,7 @@ function backupSnapshot(backupDir) {
   if (listPackageFiles(backupDir).length === 0) {
     throw new Error(`no rollback copy in ${backupDir} — leaving the installed package untouched`)
   }
-  const metadata = path.join(backupDir, '.ofm-backup.json')
+  const metadata = path.join(backupDir, '.tks-backup.json')
   // Older releases did not leave a receipt. Keep their complete backups usable.
   if (!fs.existsSync(metadata)) return packageSnapshot(backupDir)
   const snapshot = JSON.parse(fs.readFileSync(metadata, 'utf8'))
@@ -766,7 +766,7 @@ async function renameWithRetry(from, to) {
 
 /**
  * Move a verified staging directory into the installed package location.
- * Every file goes through a same-directory `<name>.ofm-new` so the final
+ * Every file goes through a same-directory `<name>.tks-new` so the final
  * hop is a same-volume rename; the running module graph is unaffected.
  */
 export async function installStaged(stageDir, pkgDir, files) {
@@ -774,7 +774,7 @@ export async function installStaged(stageDir, pkgDir, files) {
     const parts = rel.split('/')
     const source = path.join(stageDir, ...parts)
     const target = path.join(pkgDir, ...parts)
-    const pending = `${target}.ofm-new`
+    const pending = `${target}.tks-new`
     fs.mkdirSync(path.dirname(target), { recursive: true })
     fs.copyFileSync(source, pending)
     await renameWithRetry(pending, target)
@@ -880,7 +880,7 @@ export class PluginUpdater {
       fs.mkdirSync(this.deps.dataDir, { recursive: true })
       fs.writeFileSync(path.join(this.deps.dataDir, 'updates.json'), JSON.stringify({ applied: this.history }, undefined, 2))
     } catch (error) {
-      this.deps.log?.(`our-free-model: could not write update history (${error?.message ?? error})`)
+      this.deps.log?.(`token-station: could not write update history (${error?.message ?? error})`)
     }
   }
 
@@ -937,7 +937,7 @@ export class PluginUpdater {
       this.manifestUrl = source
       this.checkedAt = Date.now()
       this.error = ''
-      this.deps.log?.(`our-free-model: update check via ${source} -> ${manifest.version} (installed ${current})`)
+      this.deps.log?.(`token-station: update check via ${source} -> ${manifest.version} (installed ${current})`)
       return { available: compareVersions(manifest.version, current) > 0, current, latest: manifest.version }
     } catch (error) {
       this.error = String(error?.message ?? error)
@@ -1030,11 +1030,11 @@ export class PluginUpdater {
         throw new Error(`upgrade failed, previous files restored (${error?.message ?? error})`)
       }
       this.saveUpgradeState({ ...state, phase: 'complete', activated })
-      try { fs.rmSync(this.stageDir, { recursive: true, force: true }) } catch (error) { this.deps.log?.(`our-free-model: staging cleanup failed (${error?.message ?? error})`) }
+      try { fs.rmSync(this.stageDir, { recursive: true, force: true }) } catch (error) { this.deps.log?.(`token-station: staging cleanup failed (${error?.message ?? error})`) }
       const record = { from: previous, to: manifest.version, at: Date.now(), ok: true, files: manifest.files.length, bytes: staged.bytes, backedUp, activated, reused: staged.reused }
       this.recordHistory(record)
       this.checkedAt = Date.now()
-      this.deps.log?.(`our-free-model: upgraded ${previous} -> ${manifest.version} (${manifest.files.length} files)`)
+      this.deps.log?.(`token-station: upgraded ${previous} -> ${manifest.version} (${manifest.files.length} files)`)
       return result
     } catch (error) {
       this.error = String(error?.message ?? error)

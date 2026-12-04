@@ -4,7 +4,7 @@
  * 三种运行模式：
  *   默认       —— 一次性 build，写 web/，退出（生产 / 校验通过后发布）
  *   --watch    —— 常驻进程，Vite watch 源码变更后自动重新 build + 写 web/
- *                 配合 OFM_DEV_ASSETS=1 使用：宿主进程每次请求都重读磁盘，
+ *                 配合 TOKEN_STATION_DEV_ASSETS=1 使用：宿主进程每次请求都重读磁盘，
  *                 改源码 → 保存 → Vite 自动重编 → 浏览器硬刷新即生效
  *   --check    —— 只读校验，磁盘产物与源码不一致时抛错（CI / pre-commit）
  */
@@ -68,8 +68,8 @@ async function once() {
 }
 
 async function watch() {
-  console.log('[ofm-ui-watch] 启动 Vite watch，保存源码即自动重新构建……')
-  console.log('[ofm-ui-watch] 开发模式配合：export OFM_DEV_ASSETS=1（宿主进程每次请求重读磁盘）')
+  console.log('[tks-ui-watch] 启动 Vite watch，保存源码即自动重新构建……')
+  console.log('[tks-ui-watch] 开发模式配合：export TOKEN_STATION_DEV_ASSETS=1（宿主进程每次请求重读磁盘）')
   const watcher = await build({
     configFile: `${project}/vite.config.mjs`,
     logLevel: 'info',
@@ -80,19 +80,19 @@ async function watch() {
     },
   })
   if (!watcher || typeof watcher !== 'object' || !watcher.on) {
-    console.error('[ofm-ui-watch] watch 模式返回值异常，退化为一次性构建')
+    console.error('[tks-ui-watch] watch 模式返回值异常，退化为一次性构建')
     return once()
   }
   watcher.on('end', () => {
     // Vite watch 的 chunk 会通过 write 钩子落盘，这里只需要维护 assets.json 与清理
     try {
       const manifest = JSON.parse(fs.readFileSync(new URL('assets.json', directory), 'utf8'))
-      console.log(`[ofm-ui-watch] 已有 ${manifest.length} 个资源在磁盘，等下一次源码变更自动写入`)
+      console.log(`[tks-ui-watch] 已有 ${manifest.length} 个资源在磁盘，等下一次源码变更自动写入`)
     } catch {
-      console.log('[ofm-ui-watch] 首次构建正在写入……')
+      console.log('[tks-ui-watch] 首次构建正在写入……')
     }
   })
-  watcher.on('error', err => { console.error('[ofm-ui-watch] 构建失败：', err.message ?? err) })
+  watcher.on('error', err => { console.error('[tks-ui-watch] 构建失败：', err.message ?? err) })
   process.on('SIGINT', () => { watcher.close().finally(() => process.exit(0)) })
 }
 

@@ -65,7 +65,7 @@ var READ_NUMBERED_MIN_HIT_RATIO = 0.7;
  */
 var FILE_BOUNDARY = "diff --git";
 var HUNK_BOUNDARY = "@@";
-var TRUNCATION_NOTE = "[diff truncated by OFM; disable tool-output compression and request the diff again]";
+var TRUNCATION_NOTE = "[diff truncated by Token Station; disable tool-output compression and request the diff again]";
 var PATH_MARKER = " b/";
 function gitDiff(input, maxLines = 500) {
   const output = [];
@@ -955,8 +955,8 @@ function activePrompts({ caveman, ponytail } = {}) {
 }
 
 // src/token-saver/inject.js
-var INJECT_MARKER = "<!-- ofm-token-saver -->";
-var MARKER_END = "<!-- /ofm-token-saver -->";
+var INJECT_MARKER = "<!-- tks-token-saver -->";
+var MARKER_END = "<!-- /tks-token-saver -->";
 var SEP = "\n\n";
 var result = (payload, injected, reason) => ({ payload, injected, reason });
 function injectSystem(payload, wire, text) {

@@ -109,7 +109,7 @@ export function buildStandalonePackage({ nodeExecutable = process.execPath, node
   const appVersion = JSON.parse(sources.find(item => item.file === 'version.json').bytes).version
   const sourceDigest = hash(Buffer.concat(sources.flatMap(({ file, bytes }) => [Buffer.from(`${file}\0${bytes.length}\0`), bytes])))
   const nodeDigest = hash(binary)
-  const name = outputName ?? `ofm-standalone-${appVersion}-${node.platform}-${node.arch}-dev-${sourceDigest.slice(0, 10)}`
+  const name = outputName ?? `tks-standalone-${appVersion}-${node.platform}-${node.arch}-dev-${sourceDigest.slice(0, 10)}`
   if (!/^[a-z0-9][a-z0-9.-]{0,150}$/.test(name)) throw new Error('Output name must be a single lowercase filename')
   const dist = path.join(repositoryRoot, 'dist')
   ensureDirectory(dist)
@@ -134,8 +134,8 @@ export function buildStandalonePackage({ nodeExecutable = process.execPath, node
     write('package.json', json({ name: product.name, version: appVersion, private: true, type: 'module' }))
     write('start.command', `#!/bin/sh
 set -eu
-ofm_package_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
-exec "$ofm_package_dir/runtime/node" "$ofm_package_dir/packages/standalone/cli.mjs" "$@"
+tks_package_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+exec "$tks_package_dir/runtime/node" "$tks_package_dir/packages/standalone/cli.mjs" "$@"
 `, 0o755)
     write('README.txt', `词元驿站 独立服务：本地开发验证包
 
@@ -149,7 +149,7 @@ exec "$ofm_package_dir/runtime/node" "$ofm_package_dir/packages/standalone/cli.m
 
 无需安装 Node、npm、DSH 或项目依赖。终端会打印一次性管理登录链接。
 默认只监听本机回环地址，端口 18063；冲突时自动选用可用端口。
-默认数据目录 ~/.our-free-model；OFM_HOME 或 --data-dir 可以覆盖。
+默认数据目录 ~/.token-station；TOKEN_STATION_HOME 或 --data-dir 可以覆盖。
 停止服务请在运行终端按 Ctrl+C。替换程序包时保留数据目录即可。
 本包不包含用户账号、API Key、历史记录或本机配置。不要共用正在运行的数据目录。
 
@@ -160,7 +160,7 @@ exec "$ofm_package_dir/runtime/node" "$ofm_package_dir/packages/standalone/cli.m
 许可证见 LICENSE、vendor/channel-pack/、THIRD_PARTY_NOTICES.txt 和 runtime/LICENSE。
 `)
     const manifest = {
-      format: 'ofm-local-package/v1', purpose: 'development-validation-only',
+      format: 'tks-local-package/v1', purpose: 'development-validation-only',
       product: { name: product.name, version: appVersion },
       source: {
         commit: execFileSync('git', ['rev-parse', 'HEAD'], { cwd: repositoryRoot, encoding: 'utf8' }).trim(),

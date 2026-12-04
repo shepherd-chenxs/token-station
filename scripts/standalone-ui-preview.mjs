@@ -4,15 +4,15 @@ import path from 'node:path'
 import http from 'node:http'
 import { createCredentials } from '../packages/standalone/channels/credentials.mjs'
 
-const modelCount = Number(process.env.OFM_PREVIEW_MODELS ?? 0)
-const usageFixture = process.env.OFM_PREVIEW_USAGE === '1'
-const settingsFixture = process.env.OFM_PREVIEW_SETTINGS === '1'
-const creditsFixture = process.env.OFM_PREVIEW_CREDITS === '1'
+const modelCount = Number(process.env.TOKEN_STATION_PREVIEW_MODELS ?? 0)
+const usageFixture = process.env.TOKEN_STATION_PREVIEW_USAGE === '1'
+const settingsFixture = process.env.TOKEN_STATION_PREVIEW_SETTINGS === '1'
+const creditsFixture = process.env.TOKEN_STATION_PREVIEW_CREDITS === '1'
 const creditFailureFlag = path.resolve('.verify/ui-credits-data/fail-balance')
-const usageDaysAgo = Number(process.env.OFM_PREVIEW_USAGE_DAYS_AGO ?? 0)
+const usageDaysAgo = Number(process.env.TOKEN_STATION_PREVIEW_USAGE_DAYS_AGO ?? 0)
 if (!Number.isInteger(usageDaysAgo) || usageDaysAgo < 0 || usageDaysAgo > 90) throw new Error('用量替身日期偏移必须为 0–90 天')
 if (!Number.isInteger(modelCount) || modelCount < 0 || modelCount > 1000) throw new Error('替身模型数量必须为 0–1000')
-const testDelay = Number(process.env.OFM_PREVIEW_TEST_DELAY_MS ?? 0)
+const testDelay = Number(process.env.TOKEN_STATION_PREVIEW_TEST_DELAY_MS ?? 0)
 if (!Number.isInteger(testDelay) || testDelay < 0 || testDelay > 60000) throw new Error('替身测试延迟必须为 0–60000 毫秒')
 const testRequests = { started: 0, completed: 0, cancelled: 0 }
 const recordRequests = () => {
@@ -27,7 +27,7 @@ const upstream = http.createServer(async (req, res) => {
   for await (const chunk of req) chunks.push(chunk)
   const pathname = new URL(req.url, 'http://localhost').pathname
   if (pathname.endsWith('/auth/status')) {
-    json(res, { configured: true, required: true, authorized: false, repo: 'Ebony-Vinyl/dsh-our-free-model' })
+    json(res, { configured: true, required: true, authorized: false, repo: 'shepherd-chenxs/token-station' })
   } else if (pathname.endsWith('/pool')) {
     json(res, { ok: true, inflight: 3, pool: 100, active24h: 5, poolSource: 'configured' })
   } else if (pathname.endsWith('/models')) {
@@ -88,8 +88,8 @@ const upstream = http.createServer(async (req, res) => {
 })
 await new Promise(resolve => upstream.listen(0, '127.0.0.1', resolve))
 const base = `http://127.0.0.1:${upstream.address().port}`
-process.env.OFM_TEST_UPSTREAM = base
-process.env.OUR_FREE_MODEL_BASE = base
+process.env.TOKEN_STATION_TEST_UPSTREAM = base
+process.env.TOKEN_STATION_BASE = base
 const fixture = new URL('./lib/standalone-channel-fixture.mjs', import.meta.url).href
 process.execArgv.push('--import', fixture)
 await import(fixture)
@@ -164,7 +164,7 @@ if (usageFixture && !fs.existsSync(usageFile)) {
 const { startStandalone } = await import('../packages/standalone/service.mjs')
 const service = await startStandalone({
   dataDir, port: creditsFixture ? 18906 : settingsFixture ? 18905 : usageFixture ? usageDaysAgo ? 18904 : 18903 : modelCount ? 18902 : 18901,
-  refresh: process.env.OFM_PREVIEW_NO_REFRESH !== '1',
+  refresh: process.env.TOKEN_STATION_PREVIEW_NO_REFRESH !== '1',
 })
 await service.ready
 fs.writeFileSync(`.verify/${prefix}-url.txt`, service.managementUrl)

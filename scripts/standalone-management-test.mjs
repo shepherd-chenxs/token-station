@@ -6,7 +6,7 @@ import path from 'node:path'
 import { once } from 'node:events'
 import { verifyLoginLaunchers, verifyLoginTerminal } from './standalone-login-terminal-test.mjs'
 
-const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'ofm-management-'))
+const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'tks-management-'))
 const dataDir = path.join(scratch, 'data')
 const model = 'deepseek/deepseek-chat'
 let calls = 0
@@ -47,7 +47,7 @@ const upstream = http.createServer((req, res) => {
 upstream.listen(0, '127.0.0.1')
 await once(upstream, 'listening')
 const base = `http://127.0.0.1:${upstream.address().port}`
-process.env.OUR_FREE_MODEL_BASE = base
+process.env.TOKEN_STATION_BASE = base
 const { startStandalone } = await import('../packages/standalone/service.mjs')
 let service
 let cookie

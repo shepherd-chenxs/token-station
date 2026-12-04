@@ -8,7 +8,7 @@ import { performance } from 'node:perf_hooks'
 import { shapeToolSurface } from '../src/o2a/toolshape.js'
 
 const baseline = '4530975'
-const snapshot = mkdtempSync(join(tmpdir(), 'ofm-toolshape-baseline-'))
+const snapshot = mkdtempSync(join(tmpdir(), 'tks-toolshape-baseline-'))
 try {
   execFileSync('tar', ['-xf', '-', '-C', snapshot], {
     input: execFileSync('git', ['archive', baseline, 'src/o2a']),

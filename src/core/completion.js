@@ -20,11 +20,11 @@ export function publicModelRows(snapshot) {
       const efforts = effortsFor(entry, undefined, snapshot.settings.defaultMaxTokens)
       return {
         id: entry.id, object: 'model',
-        created: Math.floor(Date.now() / 1000), owned_by: 'our-free-model',
+        created: Math.floor(Date.now() / 1000), owned_by: 'token-station',
         ...entry.contextWindow === undefined ? {} : { context_window: entry.contextWindow },
         ...efforts === undefined ? {} : {
-          x_ofm_efforts: efforts.map(effort => effort.id),
-          x_ofm_effort_default: defaultEffortFor(entry),
+          x_tks_efforts: efforts.map(effort => effort.id),
+          x_tks_effort_default: defaultEffortFor(entry),
         },
       }
     })

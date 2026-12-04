@@ -12,7 +12,7 @@ import { buildStandalonePackage, repositoryRoot, standaloneSourceFiles } from '.
 
 const args = process.argv.slice(2)
 if (args.length === 1 && args[0] === '--sources-only') {
-  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'ofm package sources with spaces '))
+  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'token-station package sources with spaces '))
   try {
     const files = standaloneSourceFiles()
     assert.equal(new Set(files).size, files.length)
@@ -139,8 +139,8 @@ const env = {
   ...process.env,
   PATH: '/usr/bin:/bin',
   NODE_OPTIONS: `--import "${pathToFileURL(preload).href}"`,
-  OFM_TEST_UPSTREAM: upstream,
-  OUR_FREE_MODEL_BASE: upstream,
+  TOKEN_STATION_TEST_UPSTREAM: upstream,
+  TOKEN_STATION_BASE: upstream,
   DSH_HOME: dshDir,
 }
 delete env.NODE_PATH
@@ -269,12 +269,12 @@ try {
     assert.equal(generations, 1)
   })
   let browserVerified = false
-  if (process.env.OFM_PLAYWRIGHT_MODULE) {
+  if (process.env.TOKEN_STATION_PLAYWRIGHT_MODULE) {
     await check('browser opens the extracted package and renders the account-channel page', async () => {
       const require = createRequire(import.meta.url)
-      const { chromium } = require(process.env.OFM_PLAYWRIGHT_MODULE)
+      const { chromium } = require(process.env.TOKEN_STATION_PLAYWRIGHT_MODULE)
       browser = await chromium.launch({
-        headless: true, ...(process.env.OFM_BROWSER_EXECUTABLE ? { executablePath: process.env.OFM_BROWSER_EXECUTABLE } : {}),
+        headless: true, ...(process.env.TOKEN_STATION_BROWSER_EXECUTABLE ? { executablePath: process.env.TOKEN_STATION_BROWSER_EXECUTABLE } : {}),
       })
       const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
       const errors = []

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Check, Info, Route, Search } from 'lucide-react'
-import { providers } from 'ofm-provider-list'
+import { providers } from 'tks-provider-list'
 import { Input } from './ui'
 import { ProviderIcon } from './provider-icon'
 import { WorkbenchDialog } from './workbench-dialog'

@@ -45,7 +45,7 @@ export function stageDesktopService(destination) {
   fs.writeFileSync(path.join(destination, 'package.json'), JSON.stringify({ private: true, type: 'module' }) + '\n')
 }
 
-export async function prepareDesktop({ nodeExecutable = process.execPath, nodeLicense = process.env.OFM_DESKTOP_NODE_LICENSE } = {}) {
+export async function prepareDesktop({ nodeExecutable = process.execPath, nodeLicense = process.env.TOKEN_STATION_DESKTOP_NODE_LICENSE } = {}) {
   if (process.platform !== 'win32' && process.platform !== 'darwin') throw new Error('当前桌面安装包只支持 Windows 与 macOS')
   const cleanEnv = { ...process.env }
   delete cleanEnv.NODE_OPTIONS
@@ -61,7 +61,7 @@ export async function prepareDesktop({ nodeExecutable = process.execPath, nodeLi
   else if (fs.existsSync(cache)) license = fs.readFileSync(cache)
   else {
     const response = await fetch(`https://raw.githubusercontent.com/nodejs/node/${runtime.version}/LICENSE`, { signal: AbortSignal.timeout(30000) })
-    if (!response.ok) throw new Error('无法取得 Node 完整许可证，请设置 OFM_DESKTOP_NODE_LICENSE')
+    if (!response.ok) throw new Error('无法取得 Node 完整许可证，请设置 TOKEN_STATION_DESKTOP_NODE_LICENSE')
     license = Buffer.from(await response.arrayBuffer())
   }
   if (!license.toString().startsWith('Node.js is licensed for use as follows:') || license.length < 20000) {

@@ -34,7 +34,7 @@ function checkMihomoLocator() {
   const savedHomedir = os.homedir
   const envKeys = ['PATH', 'HOME', 'PREFIX', 'LOCALAPPDATA', 'ProgramFiles', 'ProgramFiles(x86)']
   const savedEnv = Object.fromEntries(envKeys.map(key => [key, process.env[key]]))
-  const root = path.resolve(os.tmpdir(), 'ofm-locator-fixture')
+  const root = path.resolve(os.tmpdir(), 'tks-locator-fixture')
   try {
     for (const platform of ['win32', 'linux']) {
       Object.defineProperty(process, 'platform', { ...savedPlatform, value: platform })
@@ -304,7 +304,7 @@ async function startFakeConnect({ requireAuth = null } = {}) {
   server.on('connect', (req, socket, head) => {
     server.lastAuth = req.headers['proxy-authorization'] ?? ''
     if (requireAuth !== null && server.lastAuth !== `Basic ${Buffer.from(requireAuth).toString('base64')}`) {
-      socket.end('HTTP/1.1 407 Proxy Authentication Required\r\nproxy-authenticate: Basic realm="ofm"\r\n\r\n')
+      socket.end('HTTP/1.1 407 Proxy Authentication Required\r\nproxy-authenticate: Basic realm="token-station"\r\n\r\n')
       return
     }
     const [host, port] = req.url.split(':')
@@ -338,7 +338,7 @@ async function main() {
   const yaml = renderMihomoConfig({ subscription: 'https://example.com/s/tok', mixedPort: 33001, apiPort: 33002, secret: 'shh', logFile: 'C:/x/m.log' })
   check(yaml.includes('type: http') && yaml.includes('https://example.com/s/tok'), 'provider carries the subscription url')
   check(yaml.includes('expected-status: 204') && yaml.includes('generate_204'), 'health-check prunes non-204 (429) nodes')
-  check(yaml.includes('type: url-test') && yaml.includes('- MATCH,ofm-outlet'), 'group is url-test and rules route through it')
+  check(yaml.includes('type: url-test') && yaml.includes('- MATCH,tks-outlet'), 'group is url-test and rules route through it')
   check(yaml.includes('mixed-port: 33001') && yaml.includes('external-controller: 127.0.0.1:33002'), 'ports land in the config')
   // Confinement: this outlet serves the plugin's own egress traffic only. It
   // must never listen off-loopback, never register a system proxy, never take
@@ -350,8 +350,8 @@ async function main() {
   // credential — but only when the caller supplied one: the renderer never
   // invents a password the module could not then use to dial.
   check(!yaml.includes('authentication:'), 'no authentication block unless the caller supplies a credential')
-  const keyed = renderMihomoConfig({ subscription: 'https://example.com/s/tok', mixedPort: 33001, apiPort: 33002, secret: 'shh', auth: 'ofm:s3cret', logFile: 'C:/x/m.log' })
-  check(keyed.includes('authentication:\n  - "ofm:s3cret"'), 'a supplied credential reaches the config')
+  const keyed = renderMihomoConfig({ subscription: 'https://example.com/s/tok', mixedPort: 33001, apiPort: 33002, secret: 'shh', auth: 'tks:s3cret', logFile: 'C:/x/m.log' })
+  check(keyed.includes('authentication:\n  - "tks:s3cret"'), 'a supplied credential reaches the config')
   check(keyed.indexOf('authentication:') < keyed.indexOf('proxy-providers:'), 'the credential is a top-level key, not nested under a provider')
 
   stage = 'validation'
@@ -370,7 +370,7 @@ async function main() {
   }
   stage = 'locator fixtures'
   checkMihomoLocator()
-  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ofm-egress-'))
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tks-egress-'))
   try {
     await startEgressRelay({ config: () => ({ mode: 'client', url: '' }), dataDir })
     check(false, 'empty url throws')
@@ -407,8 +407,8 @@ async function main() {
   check(echoJson.method === 'POST' && echoJson.url === '/v1/chat/completions?stream=1', 'path and method cross the relay')
   check(echoJson.body === '{"model":"free"}' && echoJson.headers?.['content-type'] === 'application/json', 'body and headers cross the relay')
   check(echoJson.headers?.authorization === 'Bearer sk-test', 'authorization header is forwarded verbatim')
-  check(echoJson.headers?.['x-ofm-egress-target'] === undefined, 'the target header stops at the relay')
-  check(echoJson.headers?.['x-ofm-egress-key'] === undefined, 'the relay key stops at the relay too')
+  check(echoJson.headers?.['x-tks-egress-target'] === undefined, 'the target header stops at the relay')
+  check(echoJson.headers?.['x-tks-egress-key'] === undefined, 'the relay key stops at the relay too')
   check(socks5a.server.lastTarget.host === '127.0.0.1' && socks5a.server.lastTarget.port === targetPort, 'socks5 dialed the real target')
 
   // 原生 Request 与 URL 调用一样保留请求体、路径和认证头。
@@ -448,15 +448,15 @@ async function main() {
   const bare = await fetch(`http://127.0.0.1:${relay.port}/anything`)
   check(bare.status === 403, 'relay refuses a caller without this start’s key')
   const shortKey = await fetch(`http://127.0.0.1:${relay.port}/anything`, {
-    headers: { 'x-ofm-egress-key': 'f', 'x-ofm-egress-target': `${base}/stolen` },
+    headers: { 'x-tks-egress-key': 'f', 'x-tks-egress-target': `${base}/stolen` },
   })
   check(shortKey.status === 403, 'a short key is refused, not compared')
   const wrongKey = await fetch(`http://127.0.0.1:${relay.port}/anything`, {
-    headers: { 'x-ofm-egress-key': 'f'.repeat(32), 'x-ofm-egress-target': `${base}/stolen` },
+    headers: { 'x-tks-egress-key': 'f'.repeat(32), 'x-tks-egress-target': `${base}/stolen` },
   })
   check(wrongKey.status === 403, 'a wrong key is refused even with a target')
   const targetless = await fetch(`http://127.0.0.1:${relay.port}/anything`, {
-    headers: { 'x-ofm-egress-key': relay.key },
+    headers: { 'x-tks-egress-key': relay.key },
   })
   check(targetless.status === 400, 'a keyed request without a target is still refused')
   stage = 'socks5-auth close'
@@ -478,13 +478,13 @@ async function main() {
   // to reach the proxy as Basic auth, and the same proxy has to refuse an
   // outlet that has none (which is why the managed port is passworded at all).
   stage = 'connect start'
-  const connectProxy = await startFakeConnect({ requireAuth: 'ofm:s3cret' })
-  relay = await startEgressRelay({ config: () => ({ mode: 'client', url: `http://ofm:s3cret@127.0.0.1:${connectProxy.port}` }), dataDir, log: message => console.log('[relay9]', message) })
+  const connectProxy = await startFakeConnect({ requireAuth: 'tks:s3cret' })
+  relay = await startEgressRelay({ config: () => ({ mode: 'client', url: `http://tks:s3cret@127.0.0.1:${connectProxy.port}` }), dataDir, log: message => console.log('[relay9]', message) })
   stage = 'connect fetch'
   const viaConnect = await egressFetch(`${base}/connect-ok`, { method: 'PUT', body: 'payload' })
   const connectJson = await viaConnect.json()
   check(viaConnect.status === 200 && connectJson.method === 'PUT' && connectJson.body === 'payload', 'HTTP CONNECT outlet carries the request')
-  check(connectProxy.server.lastAuth === `Basic ${Buffer.from('ofm:s3cret').toString('base64')}`, 'outlet userinfo is dialed as Basic auth')
+  check(connectProxy.server.lastAuth === `Basic ${Buffer.from('tks:s3cret').toString('base64')}`, 'outlet userinfo is dialed as Basic auth')
   const credentialless = await startEgressRelay({ config: () => ({ mode: 'client', url: `http://127.0.0.1:${connectProxy.port}` }), dataDir, log: () => {} })
   const refused = await egressFetch(`${base}/connect-no-auth`).catch(error => error)
   const refusedStatus = refused instanceof Response ? refused.status : 0
@@ -514,7 +514,7 @@ async function main() {
   // Provider nodes are not addressable as /proxies/<name>, so the ranked delay has
   // to come out of the provider table — this is the shape a live mihomo serves.
   const controller = await startFakeController({
-    '/proxies/ofm-outlet': { now: 'JP 5', type: 'URLTest', history: [] },
+    '/proxies/tks-outlet': { now: 'JP 5', type: 'URLTest', history: [] },
     '/providers/proxies/egress': { proxies: [{ name: 'JP 5', history: [{ time: 'now', delay: 294 }] }, { name: 'JP 4', history: [{ delay: 380 }] }] },
   })
   const relayStub = { managed: { mixedPort: 1, apiPort: controller.port, secret: 'shh', dir: dataDir } }
@@ -529,14 +529,14 @@ async function main() {
   // A node url-test just picked has no row yet, or no test logged: the name is
   // still worth showing, the delay simply is not known.
   const fresh = await startFakeController({
-    '/proxies/ofm-outlet': { now: 'SG 1', history: [] },
+    '/proxies/tks-outlet': { now: 'SG 1', history: [] },
     '/providers/proxies/egress': { proxies: [{ name: 'SG 2', history: [{ delay: 120 }] }] },
   })
   const unranked = await readOutletSelection({ managed: { mixedPort: 1, apiPort: fresh.port, secret: 'shh', dir: dataDir } })
   check(unranked?.node === 'SG 1' && unranked?.delayMs === 0, 'a node without a delay yet is still reported by name')
   await fresh.close()
   // Builds that keep the reading on the group instead: the group history is the fallback.
-  const grouped = await startFakeController({ '/proxies/ofm-outlet': { now: 'HK 1', history: [{ delay: 210 }] } })
+  const grouped = await startFakeController({ '/proxies/tks-outlet': { now: 'HK 1', history: [{ delay: 210 }] } })
   const fallback = await readOutletSelection({ managed: { mixedPort: 1, apiPort: grouped.port, secret: 'shh', dir: dataDir } })
   check(fallback?.node === 'HK 1' && fallback?.delayMs === 210, 'the group history is used when the provider table has no row')
   await grouped.close()

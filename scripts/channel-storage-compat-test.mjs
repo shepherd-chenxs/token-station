@@ -7,7 +7,7 @@ import { registerHooks } from 'node:module'
 import { fileURLToPath } from 'node:url'
 
 export async function verifyChannelStorageCompatibility() {
-  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'ofm-storage-compat-'))
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'tks-storage-compat-'))
   const directory = path.join(home, 'channel-pack')
   fs.mkdirSync(directory)
   const savedOverride = process.env.DSH_CHANNEL_PACK_STATE_DIR
