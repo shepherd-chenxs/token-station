@@ -329,9 +329,11 @@ export function Connection({ summary, host, active }: { summary: Summary; host: 
       <Button variant="ghost" onClick={() => { setNewName(''); setCreating(true) }}><Plus size={15} />添加网关密钥</Button>
     </div>
     <Card className="connection-card">
-      <p className="connection-card-note">为每个客户端创建一把独立密钥：客户端拿到的是网关签发的密钥而不是上游凭据，用量按密钥分组统计，泄漏时停用或删除一把即可。</p>
-      {keys.length > 0 ? <div className="gw-key-list">
-        {keys.map(row => <div className={`gw-key-row${row.enabled ? '' : ' gw-key-disabled'}`} key={row.id} data-testid="gateway-key-row">
+      {/* 无密钥时卡片只有这一行说明：去掉列表间距（note 默认 margin-bottom），
+          文字在 padding 内垂直居中，观感与局域网共享卡一致。 */}
+      <p className={`connection-card-note${keys.length > 0 ? '' : ' gw-note-only'}`}>为每个客户端创建一把独立密钥：客户端拿到的是网关签发的密钥而不是上游凭据，用量按密钥分组统计，泄漏时停用或删除一把即可。</p>
+      {keys.length > 0 && <div className="gw-key-list">
+      {keys.map(row => <div className={`gw-key-row${row.enabled ? '' : ' gw-key-disabled'}`} key={row.id} data-testid="gateway-key-row">
           <div className="gw-key-main">
             <div className="gw-key-name"><strong>{row.name}</strong>
               <Badge tone={row.enabled ? 'success' : 'neutral'} dot={row.enabled}>{row.enabled ? '启用中' : '已停用'}</Badge></div>
@@ -349,7 +351,7 @@ export function Connection({ summary, host, active }: { summary: Summary; host: 
               onClick={() => setRemoving(row)} aria-label={`删除 ${row.name}`}><Trash2 size={14} />删除</Button>
           </div>
         </div>)}
-      </div> : <div className="gw-key-empty">还没有网关密钥。给每个客户端发一把独立密钥，用量就能分开统计。</div>}
+      </div>}
     </Card>
 
     <div className="connection-card-heading"><span className="cx-icon"><Terminal size={13} /></span><h2>接入示例</h2>

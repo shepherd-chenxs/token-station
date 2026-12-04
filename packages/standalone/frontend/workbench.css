@@ -21,9 +21,8 @@
 .page:has(> .page-stage > .wb-page) { padding-top: 4px; }
 
 /* 高度链打通（与路由页同一套做法）：.page(block) > .page-stage(block) > .wb-page。
-   客户端只有固定几行，短列表下面会空出一大块 —— 让 .wb-page 撑满剩余高度，
-   列表 flex:1 吃掉剩余空间，行均分拉伸（内容垂直居中），与其他满版页面节奏一致。
-   客户端数量多时行仍按 min-height 收缩，文档正常滚动，不受影响。 */
+   .wb-page 撑满剩余高度，列表 flex:1 吃掉剩余空间；行高由内容决定、从顶部排列。
+   客户端数量多时文档正常滚动，不受影响。 */
 .page:has(> .page-stage > .wb-page),
 .page:has(> .page-stage > .wb-page) > .page-stage { display: flex; flex-direction: column; }
 .page:has(> .page-stage > .wb-page) > .page-stage { flex: 1; min-height: 0; }
@@ -144,23 +143,21 @@
 .wb-client-list {
   display: flex;
   flex-direction: column;
-  flex: 1;
-  min-height: 0;
+  /* 行紧凑后列表框贴内容：容器再撑满整页会留下“框内下半空一块”的观感 */
 }
-/* 行均分剩余高度：内容少时卡片被拉长铺满整页，内容多时退回 min-height */
+/* 行高由内容决定（紧凑）：不再均分拉伸 —— 拉伸后 4 行卡片每行约 110px，
+   内容只有两行文字，显得空旷；行数多时本来就按 min-height 排，行为统一。 */
 .wb-client {
-  flex: 1 1 auto;
   display: flex;
   flex-direction: column;
-  justify-content: center;
 }
 .wb-client-row {
   display: grid;
   grid-template-columns: 34px minmax(120px, 1fr) auto;
   align-items: center;
   gap: 14px;
-  min-height: 76px;
-  padding: 15px 18px;
+  min-height: 64px;
+  padding: 11px 16px;
 }
 .wb-client-name { min-width: 0; }
 .wb-client-name strong { display: block; font-size: 13px; font-weight: 560; overflow-wrap: anywhere; }

@@ -1,4 +1,4 @@
-import { Activity, Boxes, Cable, ChevronDown, ChevronRight, LayoutDashboard, LogOut, Moon, Monitor, Network, PanelsTopLeft, Route, RotateCw, Settings2, Sun } from 'lucide-react'
+import { Activity, BarChart3, Boxes, Cable, ChevronDown, ChevronRight, KeyRound, LayoutDashboard, LogOut, Moon, Monitor, Network, PanelsTopLeft, Route, RotateCw, ScrollText, Settings2, Sun } from 'lucide-react'
 import { Fragment, useEffect, useState, useRef } from 'react'
 import type { ComponentType } from 'react'
 import { createPortal, flushSync } from 'react-dom'
@@ -19,17 +19,19 @@ const CORE_NAVIGATION: NavGroup[] = [
     { id: 'overview', name: '概览', icon: LayoutDashboard },
     { id: 'agents', name: '客户端', icon: Monitor },
     { id: 'models', name: '模型清单', icon: Boxes },
-    { id: 'usage', name: '用量统计', icon: Activity },
   ] },
   { label: '渠道与连接', items: [
     { id: 'providers', name: '供应商', icon: PanelsTopLeft },
-    { id: 'channels', name: '免费账号渠道', icon: Network, children: [
-      { id: 'channels-accounts', name: '登录账号池' },
-      { id: 'channels-ledger', name: '渠道用量' },
-      { id: 'channels-logs', name: '请求日志' },
-    ] },
+    { id: 'channels-accounts', name: '登录账号池', icon: KeyRound },
     { id: 'routing', name: '路由组', icon: Route },
     { id: 'connection', name: '网关', icon: Cable },
+  ] },
+  // 请求观测三页同属一个数据域（全局汇总 → 按渠道拆分 → 逐条明细），
+  // 按粒度从粗到细排在同一组，入口路径一致；账号池页保留「查看用量」跳转补偿。
+  { label: '用量与追踪', items: [
+    { id: 'usage', name: '用量统计', icon: Activity },
+    { id: 'channels-ledger', name: '渠道用量', icon: BarChart3 },
+    { id: 'channels-logs', name: '请求日志', icon: ScrollText },
   ] },
   { label: '管理', items: [
 
@@ -108,6 +110,11 @@ export function pageTrail(page: Page): string[] {
     if (child) return [item.name, child.name]
   }
   return []
+}
+
+/** 页面所属的导航分组名（面包屑前缀用）；未知页面返回空串。 */
+export function pageGroupLabel(page: Page): string {
+  return CORE_NAVIGATION.find(group => group.items.some(item => item.id === page || item.children?.some(child => child.id === page)))?.label ?? ''
 }
 
 /**
@@ -225,7 +232,8 @@ export function Sidebar({ page, summary, host }: { page: Page; summary?: Summary
 }
 export function Topbar({ page, host }: { page: Page; host: Host }) {
   const trail = pageTrail(page)
-  const content = <><div className="console-breadcrumb"><span>工作空间</span>{trail.map((label, index) => <Fragment key={label}>
+  const groupLabel = pageGroupLabel(page)
+  const content = <><div className="console-breadcrumb">{groupLabel && <span>{groupLabel}</span>}{trail.map((label, index) => <Fragment key={label}>
     <ChevronRight size={13} />
     {index === trail.length - 1
       ? <strong key={page} className="console-breadcrumb-current">{label}</strong>

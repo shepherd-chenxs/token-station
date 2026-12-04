@@ -32,8 +32,8 @@ async function rpc(method, payload = {}) {
   return result.value
 }
 /**
- * 渠道的二级页由 components/shell.tsx 的 channels 子项驱动；原「供应商与备份」
- * 已并入登录账号池，tools 仅作为旧链接兜底，仍打开账号池。
+ * 观测二页（渠道用量/请求日志）已独立成「用量与追踪」导航组；本入口现在
+ * 只承载登录账号池。tools 仅作为旧链接兜底，仍打开账号池。
  */
 function ChannelConsole({ section, summary }) {
   return section === 'ledger' ? h(LedgerPage, { t, ctx, summary })

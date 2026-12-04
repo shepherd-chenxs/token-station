@@ -77,7 +77,7 @@ export function Overview({ summary, stats, host }: Snapshot & { host: Host }) {
   ]
 
   const sources = [
-    { name: '模型渠道', sub: `${providers.length} 个供应商，独立账号池`, icon: Network, count: summary.catalog.length, page: 'channels' as const },
+    { name: '模型渠道', sub: `${providers.length} 个供应商，独立账号池`, icon: Network, count: summary.catalog.length, page: 'channels-accounts' as const },
   ]
 
   const reveal = useReveal<HTMLDivElement>(sources.length)

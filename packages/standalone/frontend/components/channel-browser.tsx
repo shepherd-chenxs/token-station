@@ -207,6 +207,9 @@ export function ChannelBrowser({ rpc, summary }: { rpc: Rpc; summary: Summary & 
             </p>
           </div>
           <div className="sd-detail-head-side">
+            {/* 观测三页已独立成「用量与追踪」组，这里保留一个跳转入口，覆盖
+                “在账号池里顺手看该渠道用量”的场景（无需去侧边栏找）。 */}
+            <button type="button" className="text-button" onClick={() => window.dispatchEvent(new CustomEvent('tks:navigate', { detail: 'channels-ledger' }))}>查看用量</button>
             {headActions}
           </div>
         </header>
