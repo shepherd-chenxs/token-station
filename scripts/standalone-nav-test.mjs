@@ -50,8 +50,10 @@ check('the core navigation has no duplicate ids and every entry names one', () =
   assert.equal(new Set(ids).size, ids.length, `duplicated: ${ids.filter((id, index) => ids.indexOf(id) !== index).join(', ')}`)
 })
 
-check('the three former built-ins keep their own pages', () => {
-  for (const id of ['agents', 'providers', 'channels']) {
+/* 原先的「渠道」一页在 3d887e3 拆成账号池 / 用量 / 日志三页（登录账号池、渠道用量、请求日志），
+   这里跟着改成三页都必须在侧边栏里 —— 断言的是"可达"，不是"还叫 channels"。 */
+check('the former built-ins keep their own pages', () => {
+  for (const id of ['agents', 'providers', 'channels-accounts', 'channels-ledger', 'channels-logs']) {
     assert.ok(shell.includes(`id: '${id}'`), `${id} must stay reachable from the core sidebar`)
   }
 })
