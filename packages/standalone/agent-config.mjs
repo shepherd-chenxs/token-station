@@ -1,6 +1,11 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { readFileSync } from 'node:fs'
+/* Codex 的 base_instructions 是常量模块，不再运行时读 md：读文件的版本把「这个资产必须
+   跟着发出去」变成了一条没人保证的约定 —— 班底绿包按规则收文件、把 .md 当文档排掉了，
+   装在用户机器上就是接入 Codex 时 ENOENT（2026-12-04）。现在缺了它在 import 阶段就
+   ERR_MODULE_NOT_FOUND，服务启动即暴露。 */
+import CODEX_BASE_INSTRUCTIONS from './codex-base-prompt.mjs'
 
 const fail = (message, statusCode = 400) => Object.assign(new Error(message), { statusCode })
 const object = value => value !== null && typeof value === 'object' && !Array.isArray(value)
@@ -234,14 +239,6 @@ const CODEX_CATALOG_MODEL_BASE = {
   truncation_policy: { mode: 'tokens', limit: 272000 },
   experimental_supported_tools: [],
 }
-let codexBaseInstructionsCache = null
-
-function codexBaseInstructions() {
-  if (codexBaseInstructionsCache === null) {
-    codexBaseInstructionsCache = readFileSync(new URL('./codex-base-prompt.md', import.meta.url), 'utf8')
-  }
-  return codexBaseInstructionsCache
-}
 
 function codexCatalogEntries(rows, combos) {
   const entries = []
@@ -253,7 +250,7 @@ function codexCatalogEntries(rows, combos) {
   const base = () => ({
     ...CODEX_CATALOG_MODEL_BASE,
     ...reasoning(),
-    base_instructions: codexBaseInstructions(),
+    base_instructions: CODEX_BASE_INSTRUCTIONS,
   })
   for (const route of Array.isArray(combos) ? combos : []) {
     if (!object(route) || typeof route.id !== 'string' || route.id === '' || route.enabled === false) continue

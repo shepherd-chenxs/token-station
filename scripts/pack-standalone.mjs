@@ -30,6 +30,8 @@ const sourceFiles = [
 
   'packages/standalone/workbench.mjs',
   'packages/standalone/agent-config.mjs',
+  // Codex 的 base_instructions 常量模块，agent-config 直接 import
+  'packages/standalone/codex-base-prompt.mjs',
   'packages/standalone/providers.mjs',
   'packages/standalone/routing.mjs',
   ...['business', 'contracts', 'credentials', 'images', 'runtime', 'worker']

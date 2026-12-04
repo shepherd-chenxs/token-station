@@ -480,6 +480,10 @@ export function createManagement({ stores, runtime, channels, subscriptions, gat
         }
       } else {
         try { await route(req, res, pathname) } catch (error) {
+          // 没有 statusCode = 代码里没预料到的异常。页面上只能回一句「请查看服务日志」，
+          // 所以日志里必须真有东西 —— 否则那句提示就是把用户往空日志里指
+          // （2026-12-04 打包漏 codex-base-prompt.md 那次，日志里一行都没有）。
+          if (!error?.statusCode) console.error(`[management] ${req.method} ${pathname} 处理失败：`, error)
           if (!res.destroyed && !res.headersSent) json(res, error.statusCode ?? 500, {
             error: error.statusCode ? error.message : '管理操作失败，请查看服务日志',
           })

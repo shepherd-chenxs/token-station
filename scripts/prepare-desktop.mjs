@@ -24,7 +24,7 @@ export function stageDesktopService(destination) {
     }
   }
   tree('src', file => /\.(js|json)$/.test(file))
-  for (const name of ['cli', 'service', 'management', 'desktop-update', 'gateway-keys', 'login-terminal', 'open-external', 'workbench', 'agent-config', 'providers', 'routing']) copy(`packages/standalone/${name}.mjs`)
+  for (const name of ['cli', 'service', 'management', 'desktop-update', 'gateway-keys', 'login-terminal', 'open-external', 'workbench', 'agent-config', 'codex-base-prompt', 'providers', 'routing']) copy(`packages/standalone/${name}.mjs`)
   tree('packages/standalone/channels', file => file.endsWith('.mjs'))
   const web = 'packages/standalone/web'
   const assets = JSON.parse(fs.readFileSync(path.join(repositoryRoot, web, 'assets.json'), 'utf8'))

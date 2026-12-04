@@ -137,8 +137,9 @@ function main() {
 
   const entries = files.map((rel) => ({ name: rel, data: fs.readFileSync(path.join(repo, rel)) }))
 
-  /* 装完班底会自己校验这两样 —— 这里先拦一次，别让一个缺件的包发出去 */
-  const required = ['packages/standalone/cli.mjs', 'src/core/runtime.js', 'packages/standalone/service.mjs', 'version.json']
+  /* 装完班底会自己校验这几样 —— 这里先拦一次，别让一个缺件的包发出去 */
+  const required = ['packages/standalone/cli.mjs', 'src/core/runtime.js', 'packages/standalone/service.mjs',
+    'packages/standalone/codex-base-prompt.mjs', 'version.json']
   const missing = required.filter((rel) => !entries.some((e) => e.name === rel))
   if (missing.length) {
     console.error(`包里会缺 ${missing.join('、')} —— 清单不对劲，先别发。`)
