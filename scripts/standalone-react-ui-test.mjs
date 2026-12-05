@@ -56,7 +56,10 @@ try {
     if (endpoint === '/channels/rpc') {
       const value = body.method === 'provider.status' ? { statuses: Object.fromEntries(body.payload.providers.map(id => [id, { accounts: { total: 0, enabled: 0 } }])) }
         : body.method === 'usage.autoCheckin' ? { autoCheckin: { enabled: false } }
-          : body.method === 'usage.tokenLedger' ? { entries: [] } : {}
+          : body.method === 'usage.tokenLedger' ? {
+            snapshot: { channels: [], totals: {}, entries: [{ ts: Date.now(), channel: 'gateway', provider: 'workbuddy', model: 'fixture/model', accountId: 'workbuddy-fixture', usageReported: true, inputTokens: 12, outputTokens: 8, durationMs: 1200 }] },
+            accounts: [{ id: 'workbuddy-fixture', nickname: '测试账号昵称' }],
+          } : {}
       return answer({ ok: true, value })
     }
     return answer({ ok: true })
@@ -141,12 +144,17 @@ try {
   await page.locator('.pd-picker-item').filter({ hasText: 'DeepSeek' }).first().click()
   await page.getByText('API Key', { exact: true }).waitFor()
   await page.keyboard.press('Escape')
-  await nav('免费账号渠道'); await page.getByTestId('provider-detail').waitFor()
+  await nav('登录账号池'); await page.getByTestId('provider-detail').waitFor()
   // 渠道的四个分节是侧边栏二级页：点击子项切节，面包屑跟随，轮询不得重置当前子页。
   assert.equal(await page.locator('.console-breadcrumb-current').textContent(), '登录账号池', '进入渠道父级默认落在登录账号池')
+  await nav('渠道用量')
+  const ledgerNickname = page.getByText('测试账号昵称', { exact: true })
+  await ledgerNickname.waitFor()
+  assert.equal(await ledgerNickname.getAttribute('title'), 'workbuddy-fixture', '昵称保留账号 ID 悬浮提示')
   await nav('请求日志'); await page.getByText('运行日志', { exact: true }).first().waitFor()
+  await page.getByText('测试账号昵称', { exact: true }).waitFor()
   assert.equal(await page.locator('.console-breadcrumb-current').textContent(), '请求日志', '面包屑应显示当前子页')
-  const logsItem = page.locator('.console-nav-sub').filter({ hasText: '请求日志' })
+  const logsItem = page.locator('.console-nav-item').filter({ hasText: '请求日志' })
   assert.equal(await logsItem.getAttribute('aria-current'), 'page', '子项应标记为当前页')
   // 等待轮询真实执行；刷新不应重置渠道子页。
   const previousReads = summaryReads

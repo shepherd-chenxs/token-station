@@ -1401,9 +1401,10 @@ export interface RpcUsageTokenLedgerRequest {
   limit?: number
 }
 
-/** Token 账本快照响应（形状直透 `TokenLedgerSnapshot`，不另造一份平行类型）。 */
+/** Token 账本快照响应，附带当前账号池昵称供明细与聚合行展示。 */
 export interface RpcUsageTokenLedgerResponse {
   snapshot: TokenLedgerSnapshot
+  accounts: Array<Pick<ProviderAccountEntry, 'id' | 'nickname'>>
 }
 
 /**

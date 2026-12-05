@@ -5438,11 +5438,16 @@ const sharedFactory = require => {
             rpc('usage.tokenLedger', { limit: 400 }, 60_000),
             rpc('usage.tokenLedgerHistory', { sinceDays: 90 }, 60_000),
           ])
-          setState({ status: 'ready', snapshot: ledger?.snapshot ?? null, history: history?.history ?? [], totals: history?.totals ?? null, error: '' })
+          setState({ status: 'ready', snapshot: ledger?.snapshot ?? null, accounts: ledger?.accounts ?? [], history: history?.history ?? [], totals: history?.totals ?? null, error: '' })
         } catch (error) { setState(current => ({ ...current, status: 'error', error: String(error?.message ?? error) })) }
       }, [available, rpc])
       useEffect(() => { void load() }, [load])
       return { ...state, reload: load }
+    }
+
+    function ledgerAccountName(ledger, accountId, empty = '—') {
+      const nickname = (ledger.accounts ?? []).find(account => account.id === accountId)?.nickname
+      return nickname || accountId || empty
     }
 
     /** KPI cards: one reading per card, exactly like the gateway consoles. */
@@ -5522,7 +5527,7 @@ const sharedFactory = require => {
                 h('td', null, new Date(entry.ts).toLocaleString()),
                 h('td', null, entry.provider),
                 h('td', null, entry.model),
-                h('td', null, entry.accountId || '—'),
+                h('td', { title: entry.accountId || undefined }, ledgerAccountName(ledger, entry.accountId)),
                 h('td', null, entry.channel === 'gateway' ? t('log.viaGateway') : t('log.viaDirect')),
                 h('td', null, entry.error ? h('span', { className: 'tks_badge unavailable', title: entry.error }, t('log.failed')) : h('span', { className: 'tks_badge available' }, t('log.ok'))),
                 h('td', { className: 'tks_num' }, fmtMs(entry.durationMs)),
@@ -5547,7 +5552,7 @@ const sharedFactory = require => {
                 h('th', { key: 'cache' }, t('log.cache')),
                 h('th', { key: 'mix' }, t('log.modelMix')))),
               h('tbody', null, accounts.sort((a, b) => b.requests - a.requests).map((row, index) => h('tr', { key: index },
-                h('td', null, h('b', null, row.accountId || t('log.unattributed'))),
+                h('td', null, h('b', { title: row.accountId || undefined }, ledgerAccountName(ledger, row.accountId, t('log.unattributed')))),
                 h('td', null, row.provider),
                 h('td', { className: 'tks_num' }, fmtInt(row.requests)),
                 h('td', { className: 'tks_num' }, fmtInt(row.inputTokens + row.outputTokens)),
@@ -5636,7 +5641,7 @@ const sharedFactory = require => {
                 h('td', null, new Date(entry.ts).toLocaleString()),
                 h('td', null, entry.provider),
                 h('td', null, entry.model),
-                h('td', null, entry.accountId || '—'),
+                h('td', { title: entry.accountId || undefined }, ledgerAccountName(ledger, entry.accountId)),
                 h('td', null, entry.channel === 'gateway' ? t('log.viaGateway') : t('log.viaDirect')),
                 h('td', null, entry.error ? h('span', { className: 'tks_badge unavailable', title: entry.error }, t('log.failed')) : h('span', { className: 'tks_badge available' }, t('log.ok'))),
                 h('td', { className: 'tks_num' }, fmtMs(entry.durationMs)),

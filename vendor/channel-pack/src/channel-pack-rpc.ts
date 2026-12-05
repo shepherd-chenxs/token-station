@@ -3954,7 +3954,10 @@ function registerChannelPackEndpoints(
             ? { limit: Math.trunc(req.limit) }
             : {},
         )
-        const value: RpcUsageTokenLedgerResponse = { snapshot }
+        const value: RpcUsageTokenLedgerResponse = {
+          snapshot,
+          accounts: (await pool.listAllAccounts()).map(({ id, nickname }) => ({ id, nickname })),
+        }
         return { ok: true, value }
       }
 

@@ -154,6 +154,8 @@ try {
   // A supported channel proves that the automatic run really executed, rather
   // than asserting an empty state after a skipped/failed run.
   await ctx.accountPool.addAccount({ id: 'automatic-loomy', provider: 'loomy', nickname: 'Auto fixture', enabled: true, refreshable: false, credentialRef: 'AUTO_LOOMY_FIXTURE', createdAt: 1 })
+  const ledgerAccounts = (await call('usage.tokenLedger', {})).value.accounts
+  assert.deepEqual(ledgerAccounts.find(entry => entry.id === 'automatic-loomy'), { id: 'automatic-loomy', nickname: 'Auto fixture' })
   creds.set('AUTO_LOOMY_FIXTURE', { value: '{"token":"fixture"}' })
   const savedClaim = ctx.loomyAuth.claimDailyQuota
   let automaticClaims = 0

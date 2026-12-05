@@ -64269,7 +64269,10 @@ function registerChannelPackEndpoints(ctx, pool, codearts, buddy, workbuddy, lob
         const snapshot = readTokenLedger(
           typeof req?.limit === "number" && Number.isFinite(req.limit) && req.limit > 0 ? { limit: Math.trunc(req.limit) } : {}
         );
-        const value = { snapshot };
+        const value = {
+          snapshot,
+          accounts: (await pool.listAllAccounts()).map(({ id, nickname }) => ({ id, nickname }))
+        };
         return { ok: true, value };
       }
       /**
