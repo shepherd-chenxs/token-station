@@ -193,6 +193,17 @@ export const SETTINGS_INITIAL = {
   defaultMaxTokens: 32768,
   /** 所有模型默认允许一次纯推理检查点续写，false 可关闭。 */
   streamRecovery: true,
+  /** 隐私脱敏：发往上游的密钥、个人信息与自定义词替换为占位符，响应再还原，
+   *  供应商因此看不到真实值。关闭时不改动任何请求（默认关闭）。 */
+  privacy: {
+    enabled: false,
+    secrets: true,
+    personal: true,
+    kinds: { email: true, phone: true, idcard: true, bankcard: true, ipv4: true },
+    words: [],
+    wordsAnyCase: true,
+    wordsWhole: false,
+  },
   /** Token savers. Tool-output compaction is on by default — it is invisible to
    *  the model's reasoning (the compacted text is what the model reads) and the
    *  result is auditable in the transcript. Prompt-level shaping changes the

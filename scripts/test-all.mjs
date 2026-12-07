@@ -72,9 +72,11 @@ const suites = [
   ['registry', 'registry-test.mjs', []],
   ['route', 'route-test.mjs', []],
   ['combo-advance', 'combo-advance-test.mjs', []],
+  ['combo-template', 'combo-template-test.mjs', []],
   ['prompt-saver', 'prompt-saver-test.mjs', []],
   ['anthropic', 'anthropic-test.mjs', []],
   ['aggregate', 'aggregate-test.mjs', []],
+  ['redact', 'redact-test.mjs', []],
   ['model-test-finish-integration', 'model-test-finish-integration-test.mjs', []],
 
   ['standalone-nav', 'standalone-nav-test.mjs', []],
@@ -83,6 +85,7 @@ const suites = [
   ['private-file-permissions', 'private-file-permissions-test.mjs', []],
   ['channel-queue-policy', 'channel-queue-policy-test.mjs', []],
   ['channel-storage-compat', 'channel-storage-compat-test.mjs', []],
+  ['credit-ledger', 'credit-ledger-test.mjs', []],
   ['qoder-effort-order', 'qoder-effort-order-test.mjs', []],
 ].filter(([name]) => only === null || name.startsWith(only))
 

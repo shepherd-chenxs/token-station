@@ -93,7 +93,15 @@ import type { TraeCredential } from './trae.js'
 import { fetchClineCreditBalance } from './cline-credits.js'
 import { fetchClineUsageLimits } from './cline-quota.js'
 import { clineUpstreamOf, readClineRequestHistory } from './cline-request-log.js'
-import { readTokenLedger, readTokenLedgerDayMap, readTokenLedgerHistory, TOKEN_LEDGER_HISTORY_MAX_DAYS } from './token-ledger.js'
+import { readTokenLedger, readTokenLedgerDayMap, readTokenLedgerHistory, TOKEN_LEDGER_HISTORY_MAX_DAYS, utc8DayKey } from './token-ledger.js'
+import {
+  CREDIT_SAMPLE_INTERVAL_MS,
+  CREDIT_SNAPSHOT_DAYS,
+  creditSpendView,
+  readCreditSnapshots,
+  recordCreditSnapshot,
+  type CreditSnapshotAccount,
+} from './credit-ledger.js'
 import {
   clineCredentialExpiresAtMs,
   isClineRefreshable,
@@ -212,6 +220,8 @@ import type {
   RpcUsageTokenLedgerResponse,
   RpcUsageTokenLedgerHistoryRequest,
   RpcUsageTokenLedgerHistoryResponse,
+  RpcUsageCreditLedgerRequest,
+  RpcUsageCreditLedgerResponse,
   RpcUsageAutoCheckinRequest,
   RpcUsageAutoCheckinResponse,
   ProviderStatus,
@@ -1030,6 +1040,35 @@ function registerChannelPackEndpoints(
   ctx.effect?.(() => () => autoCheckin.stop(), 'channel-pack: auto checkin')
 
   /**
+   * 每天 UTC+8 0 点采一次余额，作为「当日消耗」的起点。
+   *
+   * 服务没在运行时无从补采：当天第一次打开页面的采样会成为基线，页面会显示
+   * 这个时刻（`baselineAt`），绝不假装是 0 点。定时器 `unref`，不阻止进程退出。
+   */
+  let creditBaselineTimer: ReturnType<typeof setTimeout> | undefined
+  const scheduleCreditBaseline = (): void => {
+    const now = Date.now()
+    const shifted = now + 8 * 60 * 60 * 1000
+    const nextMidnight = Math.floor(shifted / 86_400_000) * 86_400_000 + 86_400_000 - 8 * 60 * 60 * 1000
+    creditBaselineTimer = setTimeout(() => {
+      void (async () => {
+        try {
+          const sampled = await collectCreditSnapshots()
+          if (Object.keys(sampled).length > 0) recordCreditSnapshot(ctx, utc8DayKey(Date.now()), sampled)
+        } catch {
+          // 定时采样失败：页面刷新时还会再试。
+        }
+        scheduleCreditBaseline()
+      })()
+    }, Math.max(1000, nextMidnight - now))
+    creditBaselineTimer.unref?.()
+  }
+  scheduleCreditBaseline()
+  ctx.effect?.(() => () => {
+    if (creditBaselineTimer !== undefined) clearTimeout(creditBaselineTimer)
+  }, 'channel-pack: credit baseline')
+
+  /**
    * 用量徽标读数服务（宿主侧 TTL 缓存 + 只保留启用账号 + 附加订阅读数）。
    *
    * ⚠️ 订阅窗口**只对 Cline** 存在（能力矩阵里的 `subscriptionQuota`）—— 这个
@@ -1302,6 +1341,39 @@ function registerChannelPackEndpoints(
    * 退役 provider 或历史账号 id），再穷举 `switch`；`default` 回
    * `unknown method` 且不让路 —— Channel Pack 只有这一条通道。
    */
+  /**
+   * 查一遍所有有账号的渠道的余额，作为当天的积分快照。
+   *
+   * 每个渠道的 `credits.balances` 内部逐账号顺序查询；这里只并行渠道，
+   * 单个渠道失败只跳过它自己 —— 余额不是页面渲染的硬依赖，某个渠道的凭据
+   * 失效不该让整页没有数字。
+   */
+  async function collectCreditSnapshots(): Promise<Record<string, CreditSnapshotAccount>> {
+    const accounts = await pool.listAllAccounts()
+    const providers = [...new Set(accounts.map(entry => entry.provider))].filter(id => isSupportedProvider(id))
+    const collected = await Promise.all(providers.map(async provider => {
+      try {
+        const result = await handleMethod('credits.balances', { provider }) as
+          { ok: true, value: RpcCreditsBalancesResponse } | { ok: false }
+        if (result.ok !== true) return [] as Array<[string, CreditSnapshotAccount]>
+        const rows: Array<[string, CreditSnapshotAccount]> = []
+        for (const account of result.value.accounts) {
+          const total = account.balance?.total
+          if (typeof total !== 'number' || !Number.isFinite(total)) continue
+          rows.push([account.accountId, {
+            provider,
+            total: Math.round(total * 1e4) / 1e4,
+            unit: account.balance?.packages?.[0]?.unit ?? 'credits',
+          }])
+        }
+        return rows
+      } catch {
+        return [] as Array<[string, CreditSnapshotAccount]>
+      }
+    }))
+    return Object.fromEntries(collected.flat())
+  }
+
   async function handleMethod(method: string, payload: unknown, signal?: AbortSignal): Promise<unknown> {
     // 旧客户端仍可能携带退役 provider 或历史账号 id。拒绝调用但不删除数据。
     const request = payload !== null && typeof payload === 'object'
@@ -3978,7 +4050,46 @@ function registerChannelPackEndpoints(
           ? Math.min(Math.max(Math.trunc(raw), 1), TOKEN_LEDGER_HISTORY_MAX_DAYS)
           : undefined
         const result = readTokenLedgerHistory(readTokenLedgerDayMap(), { sinceDays })
-        const value: RpcUsageTokenLedgerHistoryResponse = { history: result.days, totals: result.totals }
+        const accounts = await pool.listAllAccounts()
+        const value: RpcUsageTokenLedgerHistoryResponse = {
+          history: result.days,
+          totals: result.totals,
+          accounts: accounts.map(({ id, nickname, provider }) => ({ id, nickname, provider })),
+        }
+        return { ok: true, value }
+      }
+
+      /**
+       * **账号积分余额日差**（「渠道用量」页的积分列）。
+       *
+       * 数据源是落盘的 `credit-snapshots.json`：每个 UTC+8 日保存一次各账号
+       * 余额，当日消耗 = 上一次快照余额 − 当日余额。余额查询会打上游，故按
+       * `CREDIT_SAMPLE_INTERVAL_MS` 节流；采样失败（或一个账号都没采到）时
+       * **保留旧快照**，绝不写空表 —— 空表会让页面把「查不到」显示成「余额归零」。
+       *
+       * ⚠️ 与 `usage.tokenLedgerHistory` 一样受 90 天窗口限制（同一份日粒度）；
+       * 两者相互独立，积分不会从 token 推算。
+       */
+      case 'usage.creditLedger': {
+        const req = payload as RpcUsageCreditLedgerRequest
+        const raw = req?.sinceDays
+        const sinceDays = typeof raw === 'number' && Number.isFinite(raw)
+          ? Math.min(Math.max(Math.trunc(raw), 1), CREDIT_SNAPSHOT_DAYS)
+          : CREDIT_SNAPSHOT_DAYS
+        const today = utc8DayKey(Date.now())
+        if (req?.sample !== false) {
+          const latest = readCreditSnapshots(ctx).get(today)
+          if (latest === undefined || Date.now() - latest.at >= CREDIT_SAMPLE_INTERVAL_MS) {
+            const sampled = await collectCreditSnapshots()
+            if (Object.keys(sampled).length > 0) recordCreditSnapshot(ctx, today, sampled)
+          }
+        }
+        const view = creditSpendView(readCreditSnapshots(ctx), { sinceDays })
+        const accounts = await pool.listAllAccounts()
+        const value: RpcUsageCreditLedgerResponse = {
+          ...view,
+          accounts: accounts.map(({ id, nickname, provider }) => ({ id, nickname, provider })),
+        }
         return { ok: true, value }
       }
 

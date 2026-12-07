@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { FreeModelAdapter, ROUTE_MAIN, ROUTE_REGION } from '../adapter.js'
 import { buildAggregateCatalog } from '../aggregate.js'
-import { buildComboCatalog, normalizeCombos, pruneRotation } from '../combos.js'
+import { buildComboCatalog, normalizeCombos, pruneRotation, resolveTemplateCombos, speedIndex } from '../combos.js'
 import { JsonStore, SETTINGS_INITIAL, STATS_INITIAL, STATS_VERSION, buildModelVisibility, migrateStats, pruneDays, recordTurn, recordUsage, isModelHidden } from '../store.js'
 import { STATE } from '../probe.js'
 import { CODE, UpstreamError } from '../http.js'
@@ -98,7 +98,11 @@ export function createModelRuntime({
       if (!accountSet.has(entry)) seen.add(entry.id)
       merged.push(entry)
     }
-    const combos = normalizeCombos(settings.get().combos)
+    // A template-following chain is rebuilt from the models served now, so
+    // its picks track the catalog without a settings write.
+    const combos = resolveTemplateCombos(normalizeCombos(settings.get().combos), merged, {
+      speed: speedIndex(stats.get()),
+    })
     comboCatalog = buildComboCatalog(combos, merged)
     pruneRotation(combos)
     for (const entry of comboCatalog) {

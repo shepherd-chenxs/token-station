@@ -62,6 +62,47 @@
   margin-left: auto;
 }
 
+/* ── 模板菜单：无边框下拉，菜单项靠悬停底色区分 ─────────────────────────── */
+.rt-tpl { position: relative; }
+.rt-tpl-menu {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 6px);
+  right: 0;
+  width: min(330px, 82vw);
+  padding: 4px;
+  border: 1px solid var(--line-1);
+  border-radius: var(--r-md);
+  background: var(--bg-1);
+  box-shadow: 0 10px 28px rgb(0 0 0 / 12%);
+}
+.rt-tpl-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  padding: 7px 9px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  font: inherit;
+  text-align: left;
+  color: var(--fg-1);
+  cursor: pointer;
+}
+.rt-tpl-item:hover:not(:disabled) { background: var(--bg-3); color: var(--fg-0); }
+.rt-tpl-item:focus-visible { outline: 2px solid var(--fg-0); outline-offset: -2px; }
+.rt-tpl-item:disabled { color: var(--fg-3); cursor: default; }
+.rt-tpl-item-name {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 560;
+}
+.rt-tpl-item-name > small { font-size: 9.5px; font-weight: 400; color: var(--fg-3); }
+.rt-tpl-item-detail { font-size: 10.5px; line-height: 1.45; color: var(--fg-3); }
+
 /* ── 路由列表：一张面板 + 行间发丝线 ─────────────────────────────────────────
    面板本身（描边 / 圆角 / 白底 / 阴影）由 workbench.css 的 `.rt-list` 一族提供，
    行内不再叠第二层卡片：行是网格排版，行与行之间 1px 线分隔，
@@ -118,6 +159,56 @@
   color: var(--warn);
   font-weight: 520;
 }
+/* 空态：从模板开始。卡片无描边，靠间距与悬停底色区分。 */
+.rt-tpl-start {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px 16px 20px;
+}
+.rt-tpl-head {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+.rt-tpl-head > strong { font-size: 13px; font-weight: 600; }
+.rt-tpl-head > span { font-size: 11px; color: var(--fg-3); }
+.rt-tpl-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 4px;
+}
+.rt-tpl-card {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 10px 11px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  font: inherit;
+  text-align: left;
+  color: var(--fg-1);
+  cursor: pointer;
+  transition: background-color var(--dur-fast) ease;
+}
+.rt-tpl-card:hover:not(:disabled) { background: var(--bg-3); }
+.rt-tpl-card:focus-visible { outline: 2px solid var(--fg-0); outline-offset: -2px; }
+.rt-tpl-card:disabled { opacity: .58; cursor: default; }
+.rt-tpl-card-name { font-size: 12.5px; font-weight: 560; }
+.rt-tpl-card-detail { font-size: 10.5px; line-height: 1.5; color: var(--fg-3); }
+.rt-tpl-card-members {
+  overflow: hidden;
+  font-family: var(--mono-font);
+  font-size: 9.5px;
+  color: var(--fg-3);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rt-tpl-foot { margin: 0; font-size: 11px; color: var(--fg-3); }
+.rt-tpl-foot .ui-button { height: auto; padding-inline: 4px; font-size: 11px; }
+
 /* 空态住在面板里：不再自带虚线描边，避免又出现一层框 */
 .rt-list-empty {
   margin: 0;
@@ -354,6 +445,16 @@
   font-size: 10.5px;
   line-height: 1.5;
   color: var(--fg-3);
+}
+/* 模板组提示：一条底色说明，不加边框 */
+.rt-rail-note {
+  margin: 0 0 12px;
+  padding: 8px 10px;
+  border-radius: var(--r-sm);
+  background: var(--bg-2);
+  font-size: 10.5px;
+  line-height: 1.55;
+  color: var(--fg-2);
 }
 
 /* 空态：图标 + 一句说明 + 就地可点的添加按钮（不再指向"右上角"） */

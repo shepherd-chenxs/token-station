@@ -1,6 +1,7 @@
 
 import type { BadgePreference } from './badge-preferences.js'
 import type { TokenLedgerSnapshot, TokenLedgerHistoryDay, TokenLedgerModelRow } from './token-ledger.js'
+import type { CreditSpendView } from './credit-ledger.js'
 import type { DpopPrivateJwk } from './oauth.js'
 
 /** snap-manager ticket 端点响应的传输格式。 */
@@ -1426,6 +1427,33 @@ export interface RpcUsageTokenLedgerHistoryResponse {
   history: TokenLedgerHistoryDay[]
   /** 所选窗口的合计（按日累加，均值按全部样本 Σ/份数计算）。 */
   totals: Omit<TokenLedgerModelRow, 'model'>
+  /**
+   * 当前账号池的昵称与所属渠道。
+   *
+   * 历史日聚合只带 `accountId`；页面要用昵称展示账号行，而再发一次
+   * `usage.tokenLedger` 只为拿昵称不值得。账号池是同步内存副本，顺路带回。
+   */
+  accounts?: Array<Pick<ProviderAccountEntry, 'id' | 'nickname' | 'provider'>>
+}
+
+/**
+ * RPC: 读取 **账号积分余额的日差**（「渠道用量」页的积分列）。
+ *
+ * 数据源是落盘的 `credit-snapshots.json`：每个 UTC+8 日保存一次各账号余额，
+ * 读取时用「上一次快照余额 − 当日余额」得到当日消耗。余额查询会打上游，
+ * 故服务端按 {@link import('./credit-ledger.js').CREDIT_SAMPLE_INTERVAL_MS}
+ * 节流；失败不覆盖旧快照。
+ */
+export interface RpcUsageCreditLedgerRequest {
+  /** 只看最近 N 天（含今天，UTC+8）；省略 = 全部保留期（90 天）。 */
+  sinceDays?: number
+  /** `false` = 只读已落盘快照，不触发余额采样（测试/诊断用）。 */
+  sample?: boolean
+}
+
+/** 积分日差响应：直接透出 {@link CreditSpendView}，并附账号昵称。 */
+export interface RpcUsageCreditLedgerResponse extends CreditSpendView {
+  accounts: Array<Pick<ProviderAccountEntry, 'id' | 'nickname' | 'provider'>>
 }
 
 /**

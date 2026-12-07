@@ -13,11 +13,8 @@
  * it is deliberately not a valid provider id — `parseProviderModelId` refuses
  * it, so an aggregate row can never be mistaken for a combo.
  *
- * Two strategies:
- *
- * - `fallback` — always start at the head of the list. Predictable, and the
- *   right choice when the list is a quality ladder.
- * - `round-robin` — start at the next candidate each turn (sticky for
+ * Five strategies: `fallback` always starts at the head of the list;
+ * `round-robin` starts at the next candidate each turn (sticky for
  *   `stickyLimit` consecutive turns), so a chain of equivalent models spreads
  *   its load. The rotation cursor lives in memory: a restart losing it costs
  *   nothing but a different starting point.
@@ -36,6 +33,28 @@ export const COMBO_CHANNEL = 'combo'
 export const COMBO_PREFIX = 'combo:'
 export const COMBO_STRATEGIES = ['fallback', 'round-robin', 'smart', 'usage', 'pace']
 export const MODEL_GROUP = 'model'
+
+/**
+ * Preset routing groups made of the models this machine already serves.
+ *
+ * A template is not a fixed list of names: what is "strong" and what is
+ * "cheap" is read from the catalog each time a template is built, so the
+ * picks follow models as channels come and go. A saved combo that carries
+ * `template` is rebuilt from the catalog on every merge, until the user
+ * changes its members, strategy or sticky turns — then it becomes their own.
+ *
+ * The kinds mirror magpie's routing templates, mapped onto what this catalog
+ * actually knows: names, capabilities, channels, context windows and the
+ * first-token samples the stats store already records. There is no
+ * intent classifier here, so `smart` is an ordered ladder rather than a
+ * hard/easy split.
+ */
+export const COMBO_TEMPLATES = ['smart', 'thrifty', 'steady', 'plan', 'fast', 'even']
+
+const nonChat = /embed|rerank|image|imagen|dall-e|tts|whisper|audio|realtime|transcribe|moderation|ocr|veo|sora|speech|research|guard|computer-use/
+const strongWords = new Set(['pro', 'max', 'opus', 'sonnet', 'ultra', 'premier', 'large', 'reasoner', 'thinking'])
+const weakWords = new Set(['mini', 'nano', 'flash', 'haiku', 'lite', 'small', 'air', 'turbo', 'fast', 'instant', 'tiny', 'highspeed'])
+const sizeWord = /^(\d+(?:\.\d+)?)b$/
 
 /** `zcode/GLM-5.3-Flash` -> `glm-5.3-flash`, and `deepseek-v4.1-flash-free` -> `deepseek-v4.1-flash`. */
 export function modelGroupKey(id) {
@@ -100,15 +119,19 @@ export function normalizeCombos(raw) {
     const models = [...new Set((Array.isArray(row.models) ? row.models : [])
       .map(value => String(value ?? '').trim())
       .filter(value => value !== '' && value !== id && !value.startsWith(COMBO_PREFIX)))]
+    const strategy = COMBO_STRATEGIES.includes(row.strategy) ? row.strategy : 'fallback'
+    const stickyLimit = Number.isFinite(Number(row.stickyLimit)) && Number(row.stickyLimit) > 0 ? Math.trunc(Number(row.stickyLimit)) : 1
+    const template = COMBO_TEMPLATES.includes(row.template) ? row.template : ''
     seen.add(id)
     out.push({
       id,
       name: String(row.name ?? '').trim() || id.slice(COMBO_PREFIX.length),
       models,
-      strategy: COMBO_STRATEGIES.includes(row.strategy) ? row.strategy : 'fallback',
-      stickyLimit: Number.isFinite(Number(row.stickyLimit)) && Number(row.stickyLimit) > 0 ? Math.trunc(Number(row.stickyLimit)) : 1,
+      strategy,
+      stickyLimit,
       enabled: row.enabled !== false,
       ...(grouped ? { groupBy: MODEL_GROUP, groupKey } : {}),
+      ...(template ? { template, templatePicks: cleanPicks(row.templatePicks, models, strategy, stickyLimit) } : {}),
     })
   }
   return out
@@ -252,4 +275,211 @@ export function pruneRotation(combos) {
 /** Test seam: the rotation map is process state. */
 export function resetRotation() {
   rotation.clear()
+}
+/** Average first-token latency per model id, from the store's raw stats. */
+export function speedIndex(stats) {
+  const out = {}
+  const models = stats?.models
+  if (!models || typeof models !== 'object') return out
+  for (const [id, row] of Object.entries(models)) {
+    const samples = Number(row?.ttftSamples)
+    const total = Number(row?.ttftMs)
+    if (Number.isFinite(samples) && samples > 0 && Number.isFinite(total) && total > 0) out[id] = total / samples
+  }
+  return out
+}
+
+const compareIds = (left, right) => String(left.id ?? '') < String(right.id ?? '') ? -1 : String(left.id ?? '') > String(right.id ?? '') ? 1 : 0
+const displayName = entry => typeof entry?.name === 'string' && entry.name !== '' ? entry.name : String(entry?.id ?? '')
+/** Channels billed by the request rather than by an account or a plan. */
+const payAsYouGo = new Set(['aggregate', 'extension', 'combo', 'free', 'unknown'])
+/** A subscription account, or one of the app's own account channels (trae, codearts…). */
+const isPlanRow = entry => typeof entry?.subscriptionId === 'string' || entry?.channel === 'subscription'
+  || (typeof entry?.channel === 'string' && !payAsYouGo.has(entry.channel))
+
+/** The account, provider or channel a row belongs to. */
+export function entryChannel(entry) {
+  const value = entry?.subscriptionId ?? entry?.providerId ?? entry?.channel
+  return typeof value === 'string' && value !== '' ? value : 'unknown'
+}
+
+/** A model's own name without a router's provider prefix or a `-free` tail. */
+function bareModelOf(entry) {
+  const id = String(entry?.id ?? '').toLowerCase()
+  return id.slice(id.lastIndexOf('/') + 1).replace(/(:free|-free)$/, '')
+}
+
+function isRealChat(entry) {
+  if (!entry || typeof entry.id !== 'string' || entry.id === '' || isComboEntry(entry)) return false
+  return !nonChat.test(entry.id.toLowerCase())
+}
+
+/**
+ * Rank a model by what its own name says about its tier, then by what the
+ * catalog knows: reasoning and a large window. This is a heuristic on
+ * purpose — the catalog carries no prices or release dates.
+ */
+function tierOf(entry) {
+  const tokens = `${entry.id ?? ''} ${entry.name ?? ''}`.toLowerCase().split(/[^a-z0-9.]+/).filter(Boolean)
+  let strong = false
+  let weak = false
+  for (const token of tokens) {
+    if (strongWords.has(token)) strong = true
+    if (weakWords.has(token)) weak = true
+    const size = sizeWord.exec(token)
+    if (size) {
+      const billions = Number(size[1])
+      if (billions >= 100) strong = true
+      if (billions <= 15) weak = true
+    }
+  }
+  const contextWindow = typeof entry.contextWindow === 'number' && entry.contextWindow > 0 ? entry.contextWindow : 0
+  let score = (strong ? 3 : 0) - (weak ? 4 : 0)
+  if (entry.reasoning === true) score += 1
+  if (contextWindow >= 500_000) score += 2
+  else if (contextWindow >= 200_000) score += 1
+  return { score, weak, contextWindow }
+}
+
+function rankedModels(catalog) {
+  return catalog.filter(isRealChat).map(entry => ({ entry, ...tierOf(entry) }))
+    .sort((left, right) => right.score - left.score
+      || right.contextWindow - left.contextWindow
+      || compareIds(left.entry, right.entry))
+}
+
+function cheapOrder(rows, strong) {
+  return rows
+    .filter(row => row.entry.id !== strong.entry.id && (row.weak || row.score < strong.score))
+    .sort((left, right) => left.score - right.score
+      || left.contextWindow - right.contextWindow
+      || compareIds(left.entry, right.entry))
+}
+
+function cleanPicks(raw, models, strategy, stickyLimit) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { models: [...models], strategy, stickyLimit }
+  const picks = [...new Set((Array.isArray(raw.models) ? raw.models : [])
+    .map(value => String(value ?? '').trim())
+    .filter(value => value !== '' && !value.startsWith(COMBO_PREFIX)))].slice(0, 100)
+  return {
+    models: picks,
+    strategy: COMBO_STRATEGIES.includes(raw.strategy) ? raw.strategy : strategy,
+    stickyLimit: Number.isFinite(Number(raw.stickyLimit)) && Number(raw.stickyLimit) > 0 ? Math.trunc(Number(raw.stickyLimit)) : stickyLimit,
+  }
+}
+
+/** The picks a built template makes, as saved on the combo following it. */
+export function picksOfTemplate(template) {
+  return { models: [...template.models], strategy: template.strategy, stickyLimit: template.stickyLimit }
+}
+
+/** Whether two picks choose the same members, in the same order, the same way. */
+export function samePicks(left, right) {
+  if (!left || !right) return false
+  if (left.strategy !== right.strategy || left.stickyLimit !== right.stickyLimit) return false
+  if (!Array.isArray(left.models) || !Array.isArray(right.models) || left.models.length !== right.models.length) return false
+  return left.models.every((id, index) => id === right.models[index])
+}
+
+/**
+ * Build one template from the models served now.
+ *
+ * `ready: false` with a `need` code says why it can't be made (the console
+ * turns that into the user's language). `models` is empty then, so a group
+ * is never saved half-made.
+ */
+export function buildTemplate(kind, catalog, options = {}) {
+  const miss = (need, of = '') => ({ kind, models: [], strategy: 'fallback', stickyLimit: 1, ready: false, need, of })
+  if (!COMBO_TEMPLATES.includes(kind)) return miss('kind')
+  const rows = rankedModels(Array.isArray(catalog) ? catalog : [])
+  if (rows.length === 0) return miss('provider')
+  const best = rows[0]
+  const made = (models, strategy = 'fallback', stickyLimit = 1) => ({
+    kind, models: [...new Set(models)], strategy, stickyLimit, ready: true, need: '', of: '',
+  })
+  if (kind === 'smart') {
+    const cheap = cheapOrder(rows, best)[0]
+    if (!cheap) return miss('cheap', displayName(best.entry))
+    return made([best.entry.id, cheap.entry.id])
+  }
+  if (kind === 'thrifty') {
+    const cheap = cheapOrder(rows, best)
+    if (cheap.length === 0) return miss('cheap', displayName(best.entry))
+    const models = [cheap[0].entry.id]
+    const other = cheap.find(row => entryChannel(row.entry) !== entryChannel(cheap[0].entry))
+    if (other) models.push(other.entry.id)
+    models.push(best.entry.id)
+    return made(models)
+  }
+  if (kind === 'steady' || kind === 'plan') {
+    if (kind === 'plan' && !rows.some(row => isPlanRow(row.entry))) return miss('subscription')
+    const pool = kind === 'plan'
+      ? [...rows.filter(row => isPlanRow(row.entry)), ...rows.filter(row => !isPlanRow(row.entry))]
+      : rows
+    const models = []
+    const seen = new Set()
+    for (const row of pool) {
+      const channel = entryChannel(row.entry)
+      if (seen.has(channel)) continue
+      seen.add(channel)
+      models.push(row.entry.id)
+      if (models.length === 3) break
+    }
+    if (models.length < 2) return miss('channels')
+    return made(models)
+  }
+  if (kind === 'fast') {
+    const speed = options.speed && typeof options.speed === 'object' ? options.speed : {}
+    const measured = rows.filter(row => Number.isFinite(speed[row.entry.id]) && speed[row.entry.id] > 0)
+      .sort((left, right) => speed[left.entry.id] - speed[right.entry.id] || compareIds(left.entry, right.entry))
+    if (measured.length === 0) return miss('speed')
+    const models = []
+    const seen = new Set()
+    // Measured models first, fastest first; any remaining channel is a
+    // fallback behind them, so the chain still has somewhere to go.
+    for (const row of [...measured, ...rows]) {
+      if (models.length === 3) break
+      const channel = entryChannel(row.entry)
+      if (seen.has(channel)) continue
+      seen.add(channel)
+      models.push(row.entry.id)
+    }
+    return made(models)
+  }
+  if (kind === 'even') {
+    const key = bareModelOf(best.entry)
+    const peers = rows.filter(row => bareModelOf(row.entry) === key)
+    const models = []
+    const seen = new Set()
+    for (const row of peers) {
+      const channel = entryChannel(row.entry)
+      if (seen.has(channel)) continue
+      seen.add(channel)
+      models.push(row.entry.id)
+      if (models.length === 4) break
+    }
+    if (models.length < 2) return miss('peer', displayName(best.entry))
+    return made(models, 'round-robin', 1)
+  }
+  return miss('kind')
+}
+
+/**
+ * Rebuild every template-following combo from the catalog served now.
+ *
+ * A template that can't be made at this moment leaves the combo's picks as
+ * they are, so a signed-out subscription never empties a working group. The
+ * returned combos are a view; only a save writes them back.
+ */
+export function resolveTemplateCombos(combos, catalog, options = {}) {
+  const rows = []
+  for (const combo of combos) {
+    if (!combo.template) { rows.push(combo); continue }
+    const built = buildTemplate(combo.template, catalog, options)
+    if (!built.ready || built.models.length === 0) { rows.push(combo); continue }
+    const picks = picksOfTemplate(built)
+    if (samePicks(picks, combo.templatePicks)) { rows.push(combo); continue }
+    rows.push({ ...combo, models: picks.models, strategy: picks.strategy, stickyLimit: picks.stickyLimit, templatePicks: picks })
+  }
+  return rows
 }

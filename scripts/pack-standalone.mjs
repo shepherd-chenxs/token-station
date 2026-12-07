@@ -40,7 +40,7 @@ const sourceFiles = [
   'packages/standalone/web/assets.json',
   ...['adapter', 'aggregate', 'anthropic', 'catalog', 'channel', 'combos', 'effort',
     'egress', 'forward', 'gemini', 'http', 'local-optimize',
-    'magpie-policy', 'messages', 'model-test', 'open-external', 'probe', 'recovery',
+    'magpie-policy', 'messages', 'model-test', 'open-external', 'probe', 'recovery', 'redact',
     'store', 'stream', 'subscriptions', 'subscription-completion', 'subscription-adapter', 'token-saver', 'trust']
     .map(name => `src/${name}.js`),
   ...['completion', 'runtime', 'stats'].map(name => `src/core/${name}.js`),

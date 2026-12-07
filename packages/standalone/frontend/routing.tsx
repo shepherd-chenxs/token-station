@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowDown, ArrowLeft, ArrowUp, Check, CircleAlert, GripVertical, Image as ImageIcon, Layers3, Plus, RefreshCw, Save, Search, Settings2, Trash2, X } from 'lucide-react'
+import { ArrowDown, ArrowLeft, ArrowUp, Check, ChevronDown, CircleAlert, GripVertical, Image as ImageIcon, Layers3, LayoutTemplate, Plus, RefreshCw, Save, Search, Settings2, Trash2, X } from 'lucide-react'
 import { providers as providerList } from 'tks-provider-list'
 import { Button, Card, Input, Switch } from './components/ui'
 import { WorkbenchDialog } from './components/workbench-dialog'
@@ -11,10 +11,12 @@ import './routing.css'
 
 type Strategy = 'fallback' | 'round-robin' | 'smart' | 'usage' | 'pace'
 type MemberSource = 'manual' | 'model'
-interface Combo { id: string; name: string; models: string[]; strategy: Strategy; stickyLimit: number; enabled: boolean; groupBy?: 'model'; groupKey?: string; members?: string[] }
+interface TemplatePicks { models: string[]; strategy: Strategy; stickyLimit: number }
+interface Combo { id: string; name: string; models: string[]; strategy: Strategy; stickyLimit: number; enabled: boolean; groupBy?: 'model'; groupKey?: string; members?: string[]; template?: string; templatePicks?: TemplatePicks }
 interface RoutingModel { id: string; name: string; channel: string; provider?: string; vision?: boolean; reasoning?: boolean; contextWindow?: number | null; maxOutput?: number | null }
 interface RoutingGroup { key: string; label: string; channels: string[]; models: string[] }
-interface RoutingData { combos: Combo[]; models: RoutingModel[]; groups?: RoutingGroup[]; strategies: string[] }
+interface Template { kind: string; name: string; detail: string; models: string[]; strategy: Strategy; stickyLimit: number; ready: boolean; why: string }
+interface RoutingData { combos: Combo[]; models: RoutingModel[]; groups?: RoutingGroup[]; strategies: string[]; templates?: Template[] }
 const strategies: Record<Strategy, { name: string; detail: string }> = {
   fallback: { name: '顺序回退', detail: '按成员顺序依次尝试' },
   'round-robin': { name: '轮询', detail: '轮换起点，按粘性回合数保持当前成员' },
@@ -34,6 +36,42 @@ const contextLabel = (value?: number | null) => typeof value === 'number' && Num
   : ''
 
 const channelName = (id: string) => providerList.find(provider => provider.id === id)?.name ?? id
+
+/** 从模板建组：一个无边框下拉，列出当前模型目录能组成的预设。 */
+function TemplateMenu({ templates, disabled, busy, onPick }: {
+  templates: Template[]; disabled: boolean; busy: boolean
+  onPick(template: Template): void
+}) {
+  const [open, setOpen] = useState(false)
+  const box = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const close = (event: MouseEvent | KeyboardEvent) => {
+      if (event instanceof KeyboardEvent) { if (event.key === 'Escape') setOpen(false); return }
+      if (!box.current?.contains(event.target as Node)) setOpen(false)
+    }
+    document.addEventListener('mousedown', close)
+    document.addEventListener('keydown', close)
+    return () => {
+      document.removeEventListener('mousedown', close)
+      document.removeEventListener('keydown', close)
+    }
+  }, [open])
+  return <div className="rt-tpl" ref={box}>
+    <Button variant="outline" disabled={disabled} busy={busy} aria-haspopup="menu" aria-expanded={open}
+      onClick={() => setOpen(value => !value)}>
+      <LayoutTemplate size={15} />从模板创建<ChevronDown size={13} aria-hidden="true" />
+    </Button>
+    {open && <div className="rt-tpl-menu" role="menu">
+      {templates.map(template => <button type="button" key={template.kind} role="menuitem"
+        className="rt-tpl-item" disabled={!template.ready} title={template.ready ? template.detail : template.why}
+        onClick={() => { setOpen(false); onPick(template) }}>
+        <span className="rt-tpl-item-name">{template.name}{!template.ready && <small>不可用</small>}</span>
+        <small className="rt-tpl-item-detail">{template.ready ? template.detail : template.why}</small>
+      </button>)}
+    </div>}
+  </div>
+}
 
 /** 添加模型弹窗：左侧渠道（供应商），右侧模型列表，可多选。 */
 function ModelPicker({ source, data, current, groupKey, onClose, onConfirm }: {
@@ -205,6 +243,7 @@ function RoutingEditorPage({ combo, data, onBack, onSaved }: {
   const allowedStrategies = [...new Set(data.strategies)]
   const invalidModels = models.filter(id => !byId.has(id))
   const groups = data.groups ?? []
+  const templateName = combo?.template ? data.templates?.find(row => row.kind === combo.template)?.name ?? combo.template : ''
   const selectedGroup = source === 'model' && groupKey.trim() !== ''
     ? groups.find(group => group.key === modelKeyOf(groupKey))
     : undefined
@@ -368,6 +407,9 @@ function RoutingEditorPage({ combo, data, onBack, onSaved }: {
 
           <Card className="rt-edit-card rt-edit-rail">
             <p className="rt-rail-head">属性</p>
+            {templateName && <p className="rt-rail-note">
+              由模板「{templateName}」生成，成员随模型目录自动更新；改动成员或策略后转为普通路由组。
+            </p>}
             <div className="rt-rail-fields">
               <label>成员来源
                 <select aria-label="成员来源" value={source} disabled={saving} onChange={event => requestSource(event.target.value)}>
@@ -410,6 +452,7 @@ export function Routing({ active, host }: { active: boolean; host: Host }) {
   const [view, setView] = useState<{ mode: 'new' } | { mode: 'edit'; id: string } | null>(null)
   const [removing, setRemoving] = useState<Combo | null>(null)
   const [busy, setBusy] = useState('')
+  const [templateBusy, setTemplateBusy] = useState('')
   const live = useRef(true)
   const lock = useRef(false)
   useEffect(() => {
@@ -421,10 +464,13 @@ export function Routing({ active, host }: { active: boolean; host: Host }) {
     showError('无法读取路由配置', loadError, { label: '重试', onClick: () => void reload() })
   }, [loadError])
   const combos = data?.combos ?? []
+  const templates = data?.templates ?? []
+  const byId = useMemo(() => new Map((data?.models ?? []).map(model => [model.id, model])), [data])
+  const modelNameOf = (id: string) => byId.get(id)?.name || id
   const membersOf = (combo: Combo) => combo.members ?? combo.models
   const rows = combos.filter(combo => `${combo.name} ${combo.id} ${membersOf(combo).join(' ')}`.toLowerCase().includes(search.trim().toLowerCase())
     && (filter === 'all' || (filter === 'enabled' ? combo.enabled : !combo.enabled)))
-  const blocked = !!busy || loading
+  const blocked = !!busy || !!templateBusy || loading
   const editingCombo = view?.mode === 'edit' ? combos.find(combo => combo.id === view.id) : undefined
   const afterWrite = async (message: string) => {
     if (!live.current) return
@@ -432,6 +478,18 @@ export function Routing({ active, host }: { active: boolean; host: Host }) {
     if (!live.current) return
     showSuccess(message)
     if (results[1].status === 'rejected') showError('路由配置已保存，但工作台刷新失败', failureMessage(results[1].reason))
+  }
+  /** 从模板一键建组：成员由服务端按当前模型目录生成，建好直接进配置页。 */
+  const createFromTemplate = async (template: Template) => {
+    if (lock.current || !template.ready) return
+    lock.current = true; setTemplateBusy(template.kind)
+    try {
+      const result = await management<{ combo?: Combo }>('/routing/template', { kind: template.kind })
+      if (!live.current) return
+      await afterWrite(`已从模板创建「${result.combo?.name ?? template.name}」。`)
+      if (live.current && result.combo) setView({ mode: 'edit', id: result.combo.id })
+    } catch (reason) { if (live.current) showError('创建模板路由组失败', failureMessage(reason)) }
+    finally { lock.current = false; if (live.current) setTemplateBusy('') }
   }
   /** 启用 / 停用：行内开关，直接落库 */
   const toggle = async (combo: Combo) => {
@@ -473,6 +531,8 @@ export function Routing({ active, host }: { active: boolean; host: Host }) {
             className={`rt-seg-item${filter === value ? ' is-active' : ''}`} onClick={() => setFilter(value)}>{label}</button>)}
       </div>
       <div className="rt-toolbar-actions">
+        {combos.length > 0 && <TemplateMenu templates={templates} disabled={blocked || !data} busy={!!templateBusy}
+          onPick={template => void createFromTemplate(template)} />}
         <Button variant="outline" disabled={loading || !data} onClick={() => setView({ mode: 'new' })}><Plus size={15} />新建路由组</Button>
       </div>
     </div>
@@ -484,6 +544,7 @@ export function Routing({ active, host }: { active: boolean; host: Host }) {
           <span className="rt-group-name"><strong>{combo.name}</strong><small>{combo.id}</small></span>
           <span className="rt-item-meta">
             <span>{strategyName(combo.strategy)}</span>
+            {combo.template && <span className="rt-item-tag" title="成员随模型目录自动更新">模板</span>}
             {combo.groupBy === 'model' && <span className="rt-item-tag">聚合</span>}
             {members.length
               ? <span className="rt-item-count">{members.length} 成员</span>
@@ -495,7 +556,27 @@ export function Routing({ active, host }: { active: boolean; host: Host }) {
         </div>
       })}
       {data && combos.length > 0 && !rows.length && <div className="rt-side-empty">没有匹配的路由组<Button variant="ghost" onClick={() => { setSearch(''); setFilter('all') }}>清除筛选</Button></div>}
-      {data && !combos.length && <div className="wb-empty rt-list-empty"><Layers3 size={24} /><strong>尚无路由组</strong><span>新建一个路由组，把多个模型串成回退链。</span></div>}
+      {data && !combos.length && <div className="rt-tpl-start">
+        <div className="rt-tpl-head">
+          <strong>从模板开始</strong>
+          <span>用已有模型一键建组，成员随模型目录自动更新</span>
+        </div>
+        <div className="rt-tpl-grid">
+          {templates.map(template => <button type="button" key={template.kind} className="rt-tpl-card"
+            disabled={!template.ready || blocked} title={template.ready ? template.detail : template.why}
+            onClick={() => void createFromTemplate(template)}>
+            <span className="rt-tpl-card-name">{template.name}</span>
+            <span className="rt-tpl-card-detail">{template.ready ? template.detail : template.why}</span>
+            {template.ready && <span className="rt-tpl-card-members">
+              {template.models.slice(0, 2).map(modelNameOf).join(' → ')}{template.models.length > 2 ? ' → …' : ''}
+            </span>}
+          </button>)}
+        </div>
+        <p className="rt-tpl-foot">也可以
+          <Button variant="ghost" disabled={blocked} onClick={() => setView({ mode: 'new' })}>手工新建</Button>
+          ，自行挑选成员与顺序。
+        </p>
+      </div>}
       {!data && loading && <div className="rt-side-empty"><RefreshCw size={18} />正在读取路由配置…</div>}
     </div>
     {removing && <ConfirmDialog title="删除路由组" message={`删除路由组“${removing.name}”？`}

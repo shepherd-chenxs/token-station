@@ -31,6 +31,16 @@ export interface ServiceSettings {
   /** 局域网共享开关与端口（0 = 自动分配），对应 settings.json 的 standaloneLan* 字段。 */
   standaloneLanEnabled: boolean
   standaloneLanPort: number
+  /** 隐私脱敏配置：发往上游前把敏感信息换成占位符，响应再还原。 */
+  privacy: {
+    enabled: boolean
+    secrets: boolean
+    personal: boolean
+    kinds: { email: boolean; phone: boolean; idcard: boolean; bankcard: boolean; ipv4: boolean }
+    words: string[]
+    wordsAnyCase?: boolean
+    wordsWhole: boolean
+  }
 }
 
 

@@ -16,6 +16,7 @@ import { createChannelRuntime } from './channels/runtime.mjs'
 import { createGatewayKeys } from './gateway-keys.mjs'
 import { createSubscriptions } from '../../src/subscriptions.js'
 import { createSubscriptionRuntime } from '../../src/subscription-completion.js'
+import { configureRedactKey, privacyOptions } from '../../src/redact.js'
 
 
 const PRODUCT = 'token-station-standalone'
@@ -136,6 +137,19 @@ export async function startStandalone({
   if (typeof desktopPlatform !== 'string' || desktopPlatform === '') throw new TypeError('desktopPlatform must be a non-empty string')
   if (typeof desktopArch !== 'string' || desktopArch === '') throw new TypeError('desktopArch must be a non-empty string')
   fs.mkdirSync(dataDir, { recursive: true, mode: 0o700 })
+  // 隐私脱敏的占位符密钥：持久化到数据目录，使同一敏感值跨重启仍是同一占位符。
+  try {
+    const redactKeyFile = path.join(dataDir, 'redact.key')
+    let redactKey = fs.existsSync(redactKeyFile) ? fs.readFileSync(redactKeyFile) : null
+    if (!redactKey || redactKey.length < 16) {
+      redactKey = crypto.randomBytes(32)
+      fs.writeFileSync(redactKeyFile, redactKey, { mode: 0o600 })
+      try { fs.chmodSync(redactKeyFile, 0o600) } catch { /* Windows 上尽力而为 */ }
+    }
+    configureRedactKey(redactKey)
+  } catch (error) {
+    logger.warn?.(`token-station standalone: could not set up the redaction key (${error?.message ?? error}); placeholders stay in-process only`)
+  }
   const releaseLock = await acquireServiceLock(dataDir)
   // 插件中心已下线，第三方插件不再被任何代码加载；按产品决定一并清除其
   // 插件包、密钥与审计日志，避免旧代码留在数据目录里。
@@ -214,6 +228,7 @@ export async function startStandalone({
             complete: runtime.complete, modelRows: runtime.publicModelRows,
             gatewayKeys: () => gatewayKeys.plainKeys(),
             onKeyUsage: event => gatewayKeys.record(event),
+            privacy: () => privacyOptions(stores.settings.get()),
           })
         }
         const targetPort = relayTarget?.port ?? listener.port
@@ -358,6 +373,7 @@ export async function startStandalone({
       modelRows: runtime.publicModelRows,
       gatewayKeys: () => gatewayKeys.plainKeys(),
       onKeyUsage: event => gatewayKeys.record(event),
+      privacy: () => privacyOptions(stores.settings.get()),
       health: () => ({
         ok: true, service: PRODUCT, product: 'standalone', version: VERSION,
         capabilities: { accountChannels: true, webUi: true },

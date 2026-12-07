@@ -40,12 +40,19 @@ import { anthropicFrames, anthropicMessage, countTokens, foldAnthropicOutcome, f
 import { toMessagesResponse, tryOptimizations } from './local-optimize.js'
 import { carryFailure, forwardFailure } from './http.js'
 import { geminiEndpoint, geminiError, geminiRoute } from './gemini.js'
+import { createResponseRestorer, maskJSON, restoreString } from './redact.js'
 
 const MAX_BODY_BYTES = 8 * 1024 * 1024
 const REQUEST_ID_HEADER = 'x-tks-request-id'
 /** LAN relay 在重签本地密钥时携带的网关密钥归因头（仅用于用量统计）。 */
 const ON_BEHALF_HEADER = 'x-tks-on-behalf-of'
 const COMPLETION_PATHS = new Set(['/v1/chat/completions', '/chat/completions', '/v1/responses', '/responses'])
+/** POST paths whose body carries prompt text the privacy masker should see. */
+const MASKED_PATHS = new Set([
+  ...COMPLETION_PATHS,
+  '/v1/messages', '/messages',
+  '/v1/messages/count_tokens', '/messages/count_tokens',
+])
 const NO_TRACE = { step() {}, setOutcome() {} }
 
 /** Fixed-size diagnostics: never serialize caller headers, bodies or errors. */
@@ -186,7 +193,90 @@ function attributeUsage(complete, gatewayKeyId, onKeyUsage) {
   }
 }
 
+/**
+ * Wrap `complete` so a masked request's answer has its placeholders put back,
+ * streamed text included, before any endpoint sees it.
+ *
+ * The request itself was already masked on the way in (`readMaskedBody`); the
+ * one placeholder table is shared, so this only has to restore the outbound
+ * text. A placeholder a stream splits across two deltas is held back until the
+ * delta that finishes it arrives, so nothing leaks a half-placeholder.
+ */
+function withPrivacy(complete, optionsGet) {
+  return (request, onChunk) => {
+    const options = typeof optionsGet === 'function' ? optionsGet() : null
+    if (!options || options.enabled !== true) return complete(request, onChunk)
+    const restorer = createResponseRestorer()
+    const deliver = typeof onChunk === 'function' ? onChunk : null
+    const wrapped = deliver === null ? undefined : chunk => {
+      if (chunk === null || typeof chunk !== 'object') { deliver(chunk); return }
+      switch (chunk.type) {
+        case 'text-delta': {
+          const out = restorer.push(`t:${chunk.index ?? 0}`, chunk.text)
+          if (out !== '') deliver(out === chunk.text ? chunk : { ...chunk, text: out })
+          return
+        }
+        case 'reasoning-delta': {
+          const out = restorer.push(`r:${chunk.index ?? 0}`, chunk.text)
+          if (out !== '') deliver(out === chunk.text ? chunk : { ...chunk, text: out })
+          return
+        }
+        case 'tool-call-delta': {
+          const args = chunk.argumentsDelta ?? ''
+          const out = restorer.push(`a:${chunk.index ?? 0}`, args)
+          if (out !== '') deliver(out === args ? chunk : { ...chunk, argumentsDelta: out })
+          return
+        }
+        case 'block-end': {
+          const block = chunk.block
+          if (block && block.type === 'tool-call') {
+            const tail = restorer.flush(`a:${chunk.index ?? 0}`)
+            if (tail !== '') deliver({ type: 'tool-call-delta', index: chunk.index, argumentsDelta: tail, id: block.id, name: block.name })
+            const next = typeof block.arguments === 'string' ? { ...block, arguments: restoreString(block.arguments) } : block
+            deliver({ ...chunk, block: next })
+          } else {
+            const reasoning = block?.type === 'reasoning'
+            const tail = restorer.flush(`${reasoning ? 'r' : 't'}:${chunk.index ?? 0}`)
+            if (tail !== '') deliver({ type: reasoning ? 'reasoning-delta' : 'text-delta', index: chunk.index, text: tail })
+            const next = block && typeof block.text === 'string' ? { ...block, text: restoreString(block.text) } : block
+            deliver({ ...chunk, block: next })
+          }
+          return
+        }
+        default:
+          deliver(chunk)
+      }
+    }
+    return Promise.resolve(complete(request, wrapped)).then(result => {
+      if (deliver !== null) {
+        for (const { key, text } of restorer.flushAll()) {
+          const type = key.startsWith('r:') ? 'reasoning-delta' : key.startsWith('a:') ? 'tool-call-delta' : 'text-delta'
+          const index = Number(key.slice(2))
+          deliver(type === 'tool-call-delta' ? { type, index, argumentsDelta: text } : { type, index, text })
+        }
+      }
+      return restoreResult(result)
+    })
+  }
+}
+
+/** Put placeholders back in the folded outcome an endpoint may read. */
+function restoreResult(result) {
+  if (result === null || typeof result !== 'object') return result
+  const next = { ...result }
+  if (typeof next.text === 'string') next.text = restoreString(next.text)
+  if (typeof next.reasoning === 'string') next.reasoning = restoreString(next.reasoning)
+  if (Array.isArray(next.toolCalls)) {
+    next.toolCalls = next.toolCalls.map(call => (call && typeof call.arguments === 'string')
+      ? { ...call, arguments: restoreString(call.arguments) } : call)
+  }
+  return next
+}
+
+const BODY_CACHE = Symbol('tksParsedBody')
+
 async function readBody(req) {
+  if (req[BODY_CACHE] !== undefined) return req[BODY_CACHE]
   const chunks = []
   let size = 0
   for await (const chunk of req) {
@@ -194,12 +284,13 @@ async function readBody(req) {
     if (size > MAX_BODY_BYTES) throw httpError(413, 'request body too large')
     chunks.push(chunk)
   }
-  if (size === 0) return {}
-  let value
-  try {
-    value = JSON.parse(Buffer.concat(chunks).toString('utf8'))
-  } catch {
-    throw httpError(400, 'request body is not valid JSON')
+  let value = {}
+  if (size !== 0) {
+    try {
+      value = JSON.parse(Buffer.concat(chunks).toString('utf8'))
+    } catch {
+      throw httpError(400, 'request body is not valid JSON')
+    }
   }
   // Every endpoint below reads fields off the body (`model`, `messages`, ...).
   // A parsed `null`, array or scalar would turn that read into a TypeError and
@@ -207,7 +298,21 @@ async function readBody(req) {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) {
     throw httpError(400, 'request body must be a JSON object')
   }
+  req[BODY_CACHE] = value
   return value
+}
+
+/**
+ * Read the request body once and, when privacy masking is on, replace its
+ * content strings with placeholders so nothing sensitive reaches the vendor.
+ * The masked body is what every endpoint's later `readBody` returns.
+ */
+async function readMaskedBody(req, options) {
+  const raw = await readBody(req)
+  if (!options || options.enabled !== true) return raw
+  const masked = maskJSON(raw, options).value
+  req[BODY_CACHE] = masked
+  return masked
 }
 
 function json(res, status, payload) {
@@ -389,7 +494,7 @@ export async function bindForwardPort(server, { address, port, attempts = BIND_A
  * @param {(event: {keyId: string, model: string, ok: boolean, usage: object|null}) => void} [options.onKeyUsage] - 网关密钥用量归因回调。
  * @returns {Promise<{server: http.Server, port: number, close: () => Promise<void>}>}
  */
-export async function startForwardServer({ config, complete, modelRows, log = () => {}, onTrace = () => {}, heartbeatMs = SSE_HEARTBEAT_MS, optimize = null, health = () => ({ ok: true, service: 'token-station' }), handleRequest, gatewayKeys = () => [], onKeyUsage = () => {} }) {
+export async function startForwardServer({ config, complete, modelRows, log = () => {}, onTrace = () => {}, heartbeatMs = SSE_HEARTBEAT_MS, optimize = null, health = () => ({ ok: true, service: 'token-station' }), handleRequest, gatewayKeys = () => [], onKeyUsage = () => {}, privacy = () => null }) {
   const server = http.createServer((req, res) => {
     const trace = traceRequest(req, res, 'forward', onTrace)
     void handle(req, res, trace).catch(error => {
@@ -440,7 +545,12 @@ export async function startForwardServer({ config, complete, modelRows, log = ()
       openAiError(res, 401, 'invalid_request_error', 'missing or invalid API key')
       return
     }
-    const dispatch = attributeUsage(complete, credential.gatewayKeyId, onKeyUsage)
+    const privacyGet = () => (typeof privacy === 'function' ? privacy() : null)
+    const dispatch = withPrivacy(attributeUsage(complete, credential.gatewayKeyId, onKeyUsage), privacyGet)
+    if (req.method === 'POST' && (gemini || MASKED_PATHS.has(path))) {
+      const options = privacyGet()
+      if (options && options.enabled === true) await readMaskedBody(req, options)
+    }
     if (gemini) {
       await serveCompletion(req, res, dispatch, geminiEndpoint({ readBody, json, modelRows, route: gemini, url }), heartbeatMs, trace)
       return

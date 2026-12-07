@@ -145,6 +145,32 @@ label.settings-field { cursor: pointer; }
 }
 .settings-field-error > svg { flex: none; margin-top: 2px; }
 
+/* 隐私脱敏：子开关缩进 + 自定义词多行输入 */
+.settings-subgroup {
+  margin: 4px 0;
+  padding-left: 12px;
+  border-left: 2px solid var(--line-1);
+}
+.settings-subgroup .settings-field { padding: 11px 0; }
+.settings-subgroup .settings-field:last-child { padding-bottom: 0; }
+.settings-words-field { align-items: stretch; flex-direction: column; gap: 8px; }
+.settings-words-field > label { flex: none; }
+.settings-textarea {
+  width: 100%;
+  min-height: 84px;
+  resize: vertical;
+  padding: 10px 12px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-sm);
+  background: var(--bg-2);
+  color: var(--fg-0);
+  font-family: var(--mono-font);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.settings-textarea:focus-visible { outline: none; border-color: var(--accent); }
+.settings-textarea:disabled { opacity: .5; cursor: not-allowed; }
+
 /* 提示条：这里用中性底而不是琥珀 —— 它多数时候是"说明"而不是"警告" */
 .settings-note {
   display: flex;

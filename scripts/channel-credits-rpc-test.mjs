@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import path from 'node:path'
 
 /** 使用实际已打包 RPC，只提供账号池 ref，禁止真实网络与旧单凭据回退。 */
 export async function verifyChannelCreditsRpc({ ctx, call, creds, adapters, outletState }) {
@@ -71,6 +73,42 @@ export async function verifyChannelCreditsRpc({ ctx, call, creds, adapters, outl
     await verifyCodeArtsStatus({ ctx, call, creds })
     await verifyGeminiQuotaUsesChannelFetcher({ call, outletState })
     await verifyRefreshDispatch({ ctx, call })
+    // ── 积分余额日差 RPC：先采样今天的基线，再补一份昨天快照验证差值 ──
+    const utc8Day = ts => {
+      const shifted = new Date(ts + 8 * 60 * 60 * 1000)
+      return `${shifted.getUTCFullYear()}-${String(shifted.getUTCMonth() + 1).padStart(2, '0')}-${String(shifted.getUTCDate()).padStart(2, '0')}`
+    }
+    const today = utc8Day(Date.now())
+    const yesterday = utc8Day(Date.now() - 24 * 60 * 60 * 1000)
+    // 前面的 refresh 用例把 qoder 凭据换成了最小形态；采样前恢复完整 fixture。
+    creds.set('FIXTURE_CREDITS_QODER', { value: JSON.stringify({
+      access_token: 'fixture-credits-token', token_type: 'Bearer', user_id: 'fixture-user',
+    }) })
+    const sampled = await call('usage.creditLedger', { sinceDays: 7 })
+    assert.equal(sampled.ok, true, 'usage.creditLedger 必须可用')
+    const todayRow = sampled.value.days.find(row => row.day === today)
+    assert.ok(todayRow, '首次调用应写入今天的余额快照')
+    const qoderToday = todayRow.accounts.find(row => row.accountId === 'fixture-credits-qoder')
+
+    assert.equal(qoderToday.balance, 123)
+    assert.equal(qoderToday.spend, 0, '今天基线就是首次采样余额，消耗应为 0')
+    const snapshotFile = path.join(process.env.DSH_CHANNEL_PACK_STATE_DIR, 'channel-pack', 'credit-snapshots.json')
+    const document = JSON.parse(fs.readFileSync(snapshotFile, 'utf8'))
+    const yesterdayAt = Date.now() - 24 * 60 * 60 * 1000
+    document.days[yesterday] = {
+      at: yesterdayAt,
+      accounts: { 'fixture-credits-qoder': { provider: 'qoder', total: 200, unit: 'credits' } },
+      baselineAt: yesterdayAt,
+      baseline: { 'fixture-credits-qoder': { provider: 'qoder', total: 200, unit: 'credits' } },
+    }
+    fs.writeFileSync(snapshotFile, JSON.stringify(document))
+    const diffed = await call('usage.creditLedger', { sinceDays: 7, sample: false })
+    const yesterdayRow = diffed.value.days.find(row => row.day === yesterday)
+    const qoderYesterday = yesterdayRow.accounts.find(row => row.accountId === 'fixture-credits-qoder')
+    assert.equal(qoderYesterday.spend, 77, '昨天 0 点 200 → 今天 0 点 123，消耗 77')
+    assert.equal(diffed.value.todayTotal, 0, '今日基线 123 → 当前 123，消耗 0')
+    assert.equal(diffed.value.scopeTotal, 77, '窗口合计 = 昨天 77 + 今天 0')
+    assert.equal(diffed.value.baselineAt, todayRow.baselineAt, '视图带今日基线时刻')
     for (const provider of ['qoder', 'qodercn']) {
       const service = ctx[`${provider}Auth`], saved = service.refreshAccountCredential, calls = []
       const ref = `FIXTURE_CREDITS_${provider.toUpperCase()}`

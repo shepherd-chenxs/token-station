@@ -20033,7 +20033,7 @@ var require_snapshot_recorder = __commonJS({
   "node_modules/undici/lib/mock/snapshot-recorder.js"(exports, module) {
     "use strict";
     var { writeFile, readFile, mkdir } = __require("node:fs/promises");
-    var { dirname: dirname3, resolve: resolve2 } = __require("node:path");
+    var { dirname: dirname4, resolve: resolve2 } = __require("node:path");
     var { setTimeout: setTimeout2, clearTimeout: clearTimeout2 } = __require("node:timers");
     var { InvalidArgumentError, UndiciError } = require_errors();
     var { setHeader } = require_util();
@@ -20280,7 +20280,7 @@ var require_snapshot_recorder = __commonJS({
           throw new InvalidArgumentError("Snapshot path is required");
         }
         const resolvedPath = resolve2(path2);
-        await mkdir(dirname3(resolvedPath), { recursive: true });
+        await mkdir(dirname4(resolvedPath), { recursive: true });
         const data = Array.from(this.#snapshots.entries()).map(([hash, snapshot]) => ({
           hash,
           snapshot
@@ -20447,16 +20447,16 @@ var require_snapshot_agent = __commonJS({
         }
         const {
           mode = "record",
-          snapshotPath = null,
+          snapshotPath: snapshotPath2 = null,
           ...mockAgentOpts
         } = opts;
         super(mockAgentOpts);
         validateSnapshotMode(mode);
-        if ((mode === "playback" || mode === "update") && !snapshotPath) {
+        if ((mode === "playback" || mode === "update") && !snapshotPath2) {
           throw new InvalidArgumentError(`snapshotPath is required when mode is '${mode}'`);
         }
         this[kSnapshotMode] = mode;
-        this[kSnapshotPath] = snapshotPath;
+        this[kSnapshotPath] = snapshotPath2;
         this[kSnapshotRecorder] = new SnapshotRecorder({
           snapshotPath: this[kSnapshotPath],
           mode: this[kSnapshotMode],
@@ -53500,9 +53500,9 @@ function buildEnvironmentSection(options) {
 }
 function isGitRepo(cwd) {
   try {
-    const { existsSync: existsSync12 } = __require("node:fs");
-    const { join: join12 } = __require("node:path");
-    return existsSync12(join12(cwd, ".git"));
+    const { existsSync: existsSync13 } = __require("node:fs");
+    const { join: join13 } = __require("node:path");
+    return existsSync13(join13(cwd, ".git"));
   } catch {
     return false;
   }
@@ -59566,6 +59566,156 @@ async function fetchClineUsageLimits(credential, product, fetcher = fetch, optio
   return { ok: true, windows: result.windows, ...result.error === void 0 ? {} : { error: result.error } };
 }
 
+// vendor/channel-pack/src/credit-ledger.ts
+import { existsSync as existsSync7, mkdirSync as mkdirSync5, readFileSync as readFileSync7, renameSync as renameSync5, writeFileSync as writeFileSync6 } from "node:fs";
+import { dirname as dirname2, join as join6 } from "node:path";
+var CREDIT_SNAPSHOT_FILE = "credit-snapshots.json";
+var CREDIT_SNAPSHOT_DAYS = 90;
+var CREDIT_SAMPLE_INTERVAL_MS = 30 * 60 * 1e3;
+var SCHEMA3 = "channel-pack/credit-snapshots/v2";
+var DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+function snapshotPath(ctx) {
+  const home = resolveChannelPackHome(ctx);
+  if (home === void 0 || home.length === 0) return void 0;
+  return join6(home, "channel-pack", CREDIT_SNAPSHOT_FILE);
+}
+function readAccounts(raw) {
+  const accounts = {};
+  if (typeof raw !== "object" || raw === null) return accounts;
+  for (const [accountId, item] of Object.entries(raw)) {
+    if (typeof item !== "object" || item === null) continue;
+    const row = item;
+    if (typeof row.total !== "number" || !Number.isFinite(row.total)) continue;
+    accounts[accountId] = {
+      provider: typeof row.provider === "string" ? row.provider : "",
+      total: row.total,
+      unit: typeof row.unit === "string" && row.unit.length > 0 ? row.unit : "credits"
+    };
+  }
+  return accounts;
+}
+function readCreditSnapshots(ctx) {
+  const path2 = snapshotPath(ctx);
+  if (path2 === void 0 || !existsSync7(path2)) return /* @__PURE__ */ new Map();
+  let parsed;
+  try {
+    parsed = JSON.parse(readFileSync7(path2, "utf8"));
+  } catch {
+    return /* @__PURE__ */ new Map();
+  }
+  const days = parsed?.days;
+  if (typeof days !== "object" || days === null) return /* @__PURE__ */ new Map();
+  const out = /* @__PURE__ */ new Map();
+  for (const [day2, value] of Object.entries(days)) {
+    if (!DAY_RE.test(day2)) continue;
+    if (typeof value !== "object" || value === null) continue;
+    const record = value;
+    const at = typeof record.at === "number" && Number.isFinite(record.at) ? record.at : 0;
+    const accounts = readAccounts(record.accounts);
+    const baseline = record.baseline === void 0 ? accounts : readAccounts(record.baseline);
+    const baselineAt = typeof record.baselineAt === "number" && Number.isFinite(record.baselineAt) ? record.baselineAt : at;
+    out.set(day2, { at, accounts, baselineAt, baseline });
+  }
+  return out;
+}
+function recordCreditSnapshot(ctx, day2, accounts, at = Date.now()) {
+  const path2 = snapshotPath(ctx);
+  if (path2 === void 0 || !DAY_RE.test(day2)) return;
+  try {
+    const snapshots = readCreditSnapshots(ctx);
+    const existing = snapshots.get(day2);
+    snapshots.set(day2, {
+      at,
+      accounts,
+      baselineAt: existing?.baselineAt ?? at,
+      baseline: existing?.baseline ?? accounts
+    });
+    const cutoff = utc8DayKey(Date.now() - (CREDIT_SNAPSHOT_DAYS - 1) * 24 * 60 * 60 * 1e3);
+    const days = {};
+    for (const [key, value] of snapshots) {
+      if (key < cutoff) continue;
+      days[key] = value;
+    }
+    mkdirSync5(dirname2(path2), { recursive: true });
+    const temporary = `${path2}.tmp-${process.pid}`;
+    writeFileSync6(temporary, JSON.stringify({ version: 2, schema: SCHEMA3, days }), "utf8");
+    renameSync5(temporary, path2);
+  } catch {
+  }
+}
+function nextCalendarDay(day2) {
+  const [year2, month, date] = day2.split("-").map(Number);
+  return new Date(Date.UTC(year2, month - 1, date) + 24 * 60 * 60 * 1e3).toISOString().slice(0, 10);
+}
+function creditSpendView(snapshots, options = {}) {
+  const raw = options.sinceDays;
+  const sinceDays = typeof raw === "number" && Number.isFinite(raw) && raw > 0 ? Math.min(Math.max(Math.floor(raw), 1), CREDIT_SNAPSHOT_DAYS) : CREDIT_SNAPSHOT_DAYS;
+  const today = utc8DayKey(Date.now());
+  const cutoff = utc8DayKey(Date.now() - (sinceDays - 1) * 24 * 60 * 60 * 1e3);
+  const keys = [...snapshots.keys()].filter((day2) => DAY_RE.test(day2)).sort();
+  const days = [];
+  let todayTotal = null;
+  let todayBaselineAt = null;
+  let scopeTotal = 0;
+  let scopeHas = false;
+  let sampledAt = null;
+  for (let index = 0; index < keys.length; index += 1) {
+    const day2 = keys[index];
+    const snapshot = snapshots.get(day2);
+    if (snapshot === void 0) continue;
+    if (sampledAt === null || snapshot.at > sampledAt) sampledAt = snapshot.at;
+    if (day2 > today || day2 < cutoff) continue;
+    const isToday = day2 === today;
+    const nextDay = keys[index + 1];
+    const nextIsCalendarDay = nextDay !== void 0 && nextCalendarDay(day2) === nextDay;
+    const target = isToday ? snapshot.accounts : nextIsCalendarDay ? snapshots.get(nextDay)?.baseline : void 0;
+    const baseline = snapshot.baseline ?? {};
+    const accountIds = /* @__PURE__ */ new Set([
+      ...Object.keys(baseline),
+      ...Object.keys(target ?? {})
+    ]);
+    const accounts = [];
+    let total = 0;
+    let has = false;
+    for (const accountId of accountIds) {
+      const from = baseline[accountId];
+      const to = target?.[accountId];
+      const spend = from === void 0 || to === void 0 ? null : from.total - to.total;
+      accounts.push({
+        accountId,
+        provider: from?.provider ?? to?.provider ?? "",
+        spend,
+        balance: to?.total ?? null,
+        baseline: from?.total ?? null,
+        baselineAt: from === void 0 ? null : snapshot.baselineAt,
+        unit: from?.unit ?? to?.unit ?? "credits"
+      });
+      if (spend !== null) {
+        total += spend;
+        has = true;
+      }
+    }
+    accounts.sort((a, b) => (b.spend ?? -Number.MAX_VALUE) - (a.spend ?? -Number.MAX_VALUE));
+    days.push({ day: day2, sampledAt: snapshot.at, baselineAt: snapshot.baselineAt, accounts, total: has ? total : null });
+    if (isToday) {
+      todayTotal = has ? total : null;
+      todayBaselineAt = snapshot.baselineAt;
+    }
+    if (has) {
+      scopeTotal += total;
+      scopeHas = true;
+    }
+  }
+  days.sort((a, b) => b.day.localeCompare(a.day));
+  return {
+    days,
+    todayTotal,
+    scopeTotal: scopeHas ? scopeTotal : null,
+    sampledAt,
+    baselineAt: todayBaselineAt
+  };
+}
+
 // vendor/channel-pack/src/lobsterai-credits.ts
 import { randomUUID as randomUUID8 } from "node:crypto";
 var LOBSTERAI_ACTIVITY_SLOT_PATH = "/api/client-activities/slot";
@@ -61192,8 +61342,8 @@ async function importBackup(credentials, pool, raw) {
 }
 
 // vendor/channel-pack/src/badge-preferences.ts
-import { existsSync as existsSync7, mkdirSync as mkdirSync5, readFileSync as readFileSync7, renameSync as renameSync5, writeFileSync as writeFileSync6 } from "node:fs";
-import { join as join6 } from "node:path";
+import { existsSync as existsSync8, mkdirSync as mkdirSync6, readFileSync as readFileSync8, renameSync as renameSync6, writeFileSync as writeFileSync7 } from "node:fs";
+import { join as join7 } from "node:path";
 var BADGE_PREFERENCES_FILE = "ui-preferences.json";
 var BADGE_PREFERENCES = ["auto", "subscription", "credits"];
 var DEFAULT_BADGE_PREFERENCE = "auto";
@@ -61218,8 +61368,8 @@ var FilePreferenceStore = class {
   kind = "file";
   load() {
     try {
-      if (!existsSync7(this.path)) return DEFAULT_BADGE_PREFERENCE;
-      const parsed = JSON.parse(readFileSync7(this.path, "utf-8"));
+      if (!existsSync8(this.path)) return DEFAULT_BADGE_PREFERENCE;
+      const parsed = JSON.parse(readFileSync8(this.path, "utf-8"));
       return sanitizeBadgePreference(preferenceFieldOf(parsed));
     } catch (error) {
       this.logger?.warn(`[channel-pack] \u8BFB\u53D6 ${this.path} \u5931\u8D25\uFF0C\u7528\u91CF\u5FBD\u6807\u504F\u597D\u6309\u9ED8\u8BA4\u503C\u5904\u7406: ${String(error)}`);
@@ -61227,13 +61377,13 @@ var FilePreferenceStore = class {
     }
   }
   async save(preference) {
-    mkdirSync5(join6(this.path, ".."), { recursive: true });
+    mkdirSync6(join7(this.path, ".."), { recursive: true });
     const tmp = `${this.path}.tmp`;
-    writeFileSync6(tmp, JSON.stringify({ schema: SCHEMA3, badgePreference: preference }, null, 2), "utf-8");
-    renameSync5(tmp, this.path);
+    writeFileSync7(tmp, JSON.stringify({ schema: SCHEMA4, badgePreference: preference }, null, 2), "utf-8");
+    renameSync6(tmp, this.path);
   }
 };
-var SCHEMA3 = "channel-pack/ui-preferences/v1";
+var SCHEMA4 = "channel-pack/ui-preferences/v1";
 function preferenceFieldOf(parsed) {
   if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return parsed;
   const record = parsed;
@@ -61245,7 +61395,7 @@ function createBadgePreferenceStore(ctx) {
     ctx.logger?.warn?.("[channel-pack] \u65E0\u6CD5\u5B9A\u4F4D DSH home\uFF0C\u7528\u91CF\u5FBD\u6807\u504F\u597D\u4EC5\u5B58\u5728\u4E8E\u5185\u5B58\u4E2D");
     return new MemoryPreferenceStore();
   }
-  return new FilePreferenceStore(join6(home, "channel-pack", BADGE_PREFERENCES_FILE), ctx.logger);
+  return new FilePreferenceStore(join7(home, "channel-pack", BADGE_PREFERENCES_FILE), ctx.logger);
 }
 
 // vendor/channel-pack/src/badge-subscription.ts
@@ -61419,10 +61569,10 @@ function isAllFailed(snapshot) {
 }
 
 // vendor/channel-pack/src/auto-checkin.ts
-import { existsSync as existsSync8, mkdirSync as mkdirSync6, readFileSync as readFileSync8, renameSync as renameSync6, writeFileSync as writeFileSync7 } from "node:fs";
-import { join as join7 } from "node:path";
+import { existsSync as existsSync9, mkdirSync as mkdirSync7, readFileSync as readFileSync9, renameSync as renameSync7, writeFileSync as writeFileSync8 } from "node:fs";
+import { join as join8 } from "node:path";
 var AUTO_CHECKIN_FILE = "auto-checkin.json";
-var SCHEMA4 = "channel-pack/auto-checkin/v1";
+var SCHEMA5 = "channel-pack/auto-checkin/v1";
 var DEFAULT_AUTO_CHECKIN = {
   enabled: true,
   lastDate: "",
@@ -61494,18 +61644,18 @@ var FileAutoCheckinStore = class {
   kind = "file";
   load() {
     try {
-      if (!existsSync8(this.path)) return { ...DEFAULT_AUTO_CHECKIN };
-      return sanitizeAutoCheckin(JSON.parse(readFileSync8(this.path, "utf-8")));
+      if (!existsSync9(this.path)) return { ...DEFAULT_AUTO_CHECKIN };
+      return sanitizeAutoCheckin(JSON.parse(readFileSync9(this.path, "utf-8")));
     } catch (error) {
       this.logger?.warn(`[channel-pack] \u8BFB\u53D6 ${this.path} \u5931\u8D25\uFF0C\u81EA\u52A8\u7B7E\u5230\u6309\u9ED8\u8BA4\u8BBE\u7F6E\uFF08\u5F00\u542F\uFF09\u5904\u7406: ${String(error)}`);
       return { ...DEFAULT_AUTO_CHECKIN };
     }
   }
   async save(doc) {
-    mkdirSync6(join7(this.path, ".."), { recursive: true });
+    mkdirSync7(join8(this.path, ".."), { recursive: true });
     const tmp = `${this.path}.tmp`;
-    writeFileSync7(tmp, JSON.stringify({
-      schema: SCHEMA4,
+    writeFileSync8(tmp, JSON.stringify({
+      schema: SCHEMA5,
       enabled: doc.enabled,
       lastDate: doc.lastDate,
       lastResult: doc.lastResult,
@@ -61513,7 +61663,7 @@ var FileAutoCheckinStore = class {
       channels: doc.channels,
       dismissedRunAt: doc.dismissedRunAt
     }, null, 2), "utf-8");
-    renameSync6(tmp, this.path);
+    renameSync7(tmp, this.path);
   }
 };
 function createAutoCheckinStore(ctx) {
@@ -61522,7 +61672,7 @@ function createAutoCheckinStore(ctx) {
     ctx.logger?.warn?.("[channel-pack] \u65E0\u6CD5\u5B9A\u4F4D DSH home\uFF0C\u81EA\u52A8\u7B7E\u5230\u5F00\u5173\u4EC5\u5B58\u5728\u4E8E\u5185\u5B58\u4E2D");
     return new MemoryAutoCheckinStore();
   }
-  return new FileAutoCheckinStore(join7(home, "channel-pack", AUTO_CHECKIN_FILE), ctx.logger);
+  return new FileAutoCheckinStore(join8(home, "channel-pack", AUTO_CHECKIN_FILE), ctx.logger);
 }
 function emptyTotals2() {
   return { providers: 0, claimed: 0, totalCredit: 0, totalByUnit: { token: 0, credit: 0 }, alreadyClaimed: 0, inactive: 0, failed: 0, coversToday: 0, skipped: 0, errors: 0 };
@@ -62084,6 +62234,27 @@ function registerChannelPackEndpoints(ctx, pool, codearts, buddy, workbuddy, lob
   });
   autoCheckin.start();
   ctx.effect?.(() => () => autoCheckin.stop(), "channel-pack: auto checkin");
+  let creditBaselineTimer;
+  const scheduleCreditBaseline = () => {
+    const now = Date.now();
+    const shifted = now + 8 * 60 * 60 * 1e3;
+    const nextMidnight = Math.floor(shifted / 864e5) * 864e5 + 864e5 - 8 * 60 * 60 * 1e3;
+    creditBaselineTimer = setTimeout(() => {
+      void (async () => {
+        try {
+          const sampled = await collectCreditSnapshots();
+          if (Object.keys(sampled).length > 0) recordCreditSnapshot(ctx, utc8DayKey(Date.now()), sampled);
+        } catch {
+        }
+        scheduleCreditBaseline();
+      })();
+    }, Math.max(1e3, nextMidnight - now));
+    creditBaselineTimer.unref?.();
+  };
+  scheduleCreditBaseline();
+  ctx.effect?.(() => () => {
+    if (creditBaselineTimer !== void 0) clearTimeout(creditBaselineTimer);
+  }, "channel-pack: credit baseline");
   const usageBadge = createUsageBadge({
     collectBalances: (provider) => handleMethod("credits.balances", { provider }),
     collectQuota: (provider) => provider === CLINE.id ? handleMethod("cline.quota", { provider }) : void 0,
@@ -62220,6 +62391,30 @@ function registerChannelPackEndpoints(ctx, pool, codearts, buddy, workbuddy, lob
       expiredTotal: 0,
       packages
     };
+  }
+  async function collectCreditSnapshots() {
+    const accounts = await pool.listAllAccounts();
+    const providers = [...new Set(accounts.map((entry) => entry.provider))].filter((id) => isSupportedProvider(id));
+    const collected = await Promise.all(providers.map(async (provider) => {
+      try {
+        const result = await handleMethod("credits.balances", { provider });
+        if (result.ok !== true) return [];
+        const rows = [];
+        for (const account of result.value.accounts) {
+          const total = account.balance?.total;
+          if (typeof total !== "number" || !Number.isFinite(total)) continue;
+          rows.push([account.accountId, {
+            provider,
+            total: Math.round(total * 1e4) / 1e4,
+            unit: account.balance?.packages?.[0]?.unit ?? "credits"
+          }]);
+        }
+        return rows;
+      } catch {
+        return [];
+      }
+    }));
+    return Object.fromEntries(collected.flat());
   }
   async function handleMethod(method, payload, signal) {
     const request2 = payload !== null && typeof payload === "object" ? payload : void 0;
@@ -64290,7 +64485,43 @@ function registerChannelPackEndpoints(ctx, pool, codearts, buddy, workbuddy, lob
         const raw = req?.sinceDays;
         const sinceDays = typeof raw === "number" && Number.isFinite(raw) ? Math.min(Math.max(Math.trunc(raw), 1), TOKEN_LEDGER_HISTORY_MAX_DAYS) : void 0;
         const result = readTokenLedgerHistory(readTokenLedgerDayMap(), { sinceDays });
-        const value = { history: result.days, totals: result.totals };
+        const accounts = await pool.listAllAccounts();
+        const value = {
+          history: result.days,
+          totals: result.totals,
+          accounts: accounts.map(({ id, nickname, provider }) => ({ id, nickname, provider }))
+        };
+        return { ok: true, value };
+      }
+      /**
+       * **账号积分余额日差**（「渠道用量」页的积分列）。
+       *
+       * 数据源是落盘的 `credit-snapshots.json`：每个 UTC+8 日保存一次各账号
+       * 余额，当日消耗 = 上一次快照余额 − 当日余额。余额查询会打上游，故按
+       * `CREDIT_SAMPLE_INTERVAL_MS` 节流；采样失败（或一个账号都没采到）时
+       * **保留旧快照**，绝不写空表 —— 空表会让页面把「查不到」显示成「余额归零」。
+       *
+       * ⚠️ 与 `usage.tokenLedgerHistory` 一样受 90 天窗口限制（同一份日粒度）；
+       * 两者相互独立，积分不会从 token 推算。
+       */
+      case "usage.creditLedger": {
+        const req = payload;
+        const raw = req?.sinceDays;
+        const sinceDays = typeof raw === "number" && Number.isFinite(raw) ? Math.min(Math.max(Math.trunc(raw), 1), CREDIT_SNAPSHOT_DAYS) : CREDIT_SNAPSHOT_DAYS;
+        const today = utc8DayKey(Date.now());
+        if (req?.sample !== false) {
+          const latest = readCreditSnapshots(ctx).get(today);
+          if (latest === void 0 || Date.now() - latest.at >= CREDIT_SAMPLE_INTERVAL_MS) {
+            const sampled = await collectCreditSnapshots();
+            if (Object.keys(sampled).length > 0) recordCreditSnapshot(ctx, today, sampled);
+          }
+        }
+        const view = creditSpendView(readCreditSnapshots(ctx), { sinceDays });
+        const accounts = await pool.listAllAccounts();
+        const value = {
+          ...view,
+          accounts: accounts.map(({ id, nickname, provider }) => ({ id, nickname, provider }))
+        };
         return { ok: true, value };
       }
       /**
@@ -64380,22 +64611,22 @@ function reply(rpcId, result) {
 import { createServer as createServer7 } from "node:http";
 import { randomUUID as randomUUID12 } from "node:crypto";
 import { homedir as homedir4 } from "node:os";
-import { join as join9 } from "node:path";
+import { join as join10 } from "node:path";
 
 // vendor/channel-pack/src/openai-gateway/auth.ts
-import { mkdirSync as mkdirSync7, readFileSync as readFileSync9, renameSync as renameSync7, writeFileSync as writeFileSync8, existsSync as existsSync9 } from "node:fs";
+import { mkdirSync as mkdirSync8, readFileSync as readFileSync10, renameSync as renameSync8, writeFileSync as writeFileSync9, existsSync as existsSync10 } from "node:fs";
 import { randomBytes as randomBytes8 } from "node:crypto";
-import { join as join8 } from "node:path";
+import { join as join9 } from "node:path";
 var KEY_FILE = "api-key";
 var KEY_PATTERN = /^[A-Za-z0-9_-]{43}$/;
 function loadOrCreateApiKey(home, env = process.env) {
   const configured = env.DSH_OPENAI_GATEWAY_API_KEY?.trim();
   if (configured) return { value: configured, fromEnv: true, path: null };
-  const directory = join8(home, "openai-gateway");
-  const path2 = join8(directory, KEY_FILE);
+  const directory = join9(home, "openai-gateway");
+  const path2 = join9(directory, KEY_FILE);
   let stored;
   try {
-    stored = readFileSync9(path2, "utf8").trim();
+    stored = readFileSync10(path2, "utf8").trim();
   } catch {
   }
   if (stored) {
@@ -64405,14 +64636,14 @@ function loadOrCreateApiKey(home, env = process.env) {
     );
   }
   const key = randomBytes8(32).toString("base64url");
-  mkdirSync7(directory, { recursive: true });
+  mkdirSync8(directory, { recursive: true });
   const temporary = `${path2}.${process.pid}.${Date.now()}.tmp`;
-  writeFileSync8(temporary, key, { encoding: "utf8", mode: 384 });
+  writeFileSync9(temporary, key, { encoding: "utf8", mode: 384 });
   try {
-    renameSync7(temporary, path2);
+    renameSync8(temporary, path2);
   } catch (error) {
-    if (existsSync9(path2)) {
-      const existing = readFileSync9(path2, "utf8").trim();
+    if (existsSync10(path2)) {
+      const existing = readFileSync10(path2, "utf8").trim();
       if (KEY_PATTERN.test(existing)) return { value: existing, fromEnv: false, path: path2 };
     }
     throw error;
@@ -65858,7 +66089,7 @@ function authorized(request2, key) {
   return typeof value === "string" && value === `Bearer ${key}`;
 }
 function getHome(options) {
-  return options.home ?? options.env?.DSH_HOME ?? process.env.DSH_HOME ?? join9(homedir4(), ".dsh");
+  return options.home ?? options.env?.DSH_HOME ?? process.env.DSH_HOME ?? join10(homedir4(), ".dsh");
 }
 function createOpenAiGateway(options) {
   const env = options.env ?? process.env;
@@ -66364,12 +66595,12 @@ function installLoopResume(ctx) {
 }
 
 // vendor/channel-pack/src/token-ledger-store.ts
-import { existsSync as existsSync10, mkdirSync as mkdirSync8, readFileSync as readFileSync10, renameSync as renameSync8, writeFileSync as writeFileSync9 } from "node:fs";
-import { join as join10 } from "node:path";
+import { existsSync as existsSync11, mkdirSync as mkdirSync9, readFileSync as readFileSync11, renameSync as renameSync9, writeFileSync as writeFileSync10 } from "node:fs";
+import { join as join11 } from "node:path";
 var TOKEN_LEDGER_FILE = "token-ledger.json";
 var TOKEN_LEDGER_DAYS = 90;
 var TOKEN_LEDGER_FLUSH_MS = 2e3;
-var SCHEMA5 = "channel-pack/token-ledger/v1";
+var SCHEMA6 = "channel-pack/token-ledger/v1";
 function pruneDays(days) {
   const cutoff = Date.now() + 8 * 60 * 60 * 1e3 - TOKEN_LEDGER_DAYS * 24 * 60 * 60 * 1e3;
   const pruned = /* @__PURE__ */ new Map();
@@ -66414,8 +66645,8 @@ var FileLedgerStore = class {
   readFile() {
     const out = /* @__PURE__ */ new Map();
     try {
-      if (!existsSync10(this.path)) return out;
-      const parsed = JSON.parse(readFileSync10(this.path, "utf-8"));
+      if (!existsSync11(this.path)) return out;
+      const parsed = JSON.parse(readFileSync11(this.path, "utf-8"));
       if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return out;
       const record = parsed;
       if (typeof record.days !== "object" || record.days === null || Array.isArray(record.days)) return out;
@@ -66506,7 +66737,7 @@ var FileLedgerStore = class {
    */
   flush() {
     try {
-      mkdirSync8(join10(this.path, ".."), { recursive: true });
+      mkdirSync9(join11(this.path, ".."), { recursive: true });
       const merged = this.readFile();
       let hasDelta = false;
       for (const [day2, buckets] of this.days) {
@@ -66534,8 +66765,8 @@ var FileLedgerStore = class {
         days[day2] = Object.fromEntries(buckets);
       }
       const tmp = `${this.path}.tmp`;
-      writeFileSync9(tmp, JSON.stringify({ schema: SCHEMA5, days }, null, 2), "utf-8");
-      renameSync8(tmp, this.path);
+      writeFileSync10(tmp, JSON.stringify({ schema: SCHEMA6, days }, null, 2), "utf-8");
+      renameSync9(tmp, this.path);
       this.written = cloneDays(this.days);
     } catch (error) {
       this.logger?.warn(`[channel-pack] \u5199\u5165 ${this.path} \u5931\u8D25\uFF08\u672C\u6B21\u7EDF\u8BA1\u4E0D\u5165\u76D8\uFF09: ${String(error)}`);
@@ -66595,7 +66826,7 @@ function createTokenLedgerStore(ctx) {
     ctx.logger?.warn?.("[channel-pack] \u65E0\u6CD5\u5B9A\u4F4D DSH home\uFF0CToken \u7528\u91CF\u5386\u53F2\u4EC5\u5B58\u5728\u4E8E\u5185\u5B58\u4E2D");
     return new MemoryLedgerStore();
   }
-  return new FileLedgerStore(join10(home, "channel-pack", TOKEN_LEDGER_FILE), ctx.logger);
+  return new FileLedgerStore(join11(home, "channel-pack", TOKEN_LEDGER_FILE), ctx.logger);
 }
 
 // vendor/channel-pack/src/minimax-auth.ts
@@ -68664,8 +68895,8 @@ var GeminiAuth = class extends Service9 {
 
 // vendor/channel-pack/src/gemini-sigstore.ts
 import { createHash as createHash8 } from "node:crypto";
-import { existsSync as existsSync11, mkdirSync as mkdirSync9, readFileSync as readFileSync11, renameSync as renameSync9, writeFileSync as writeFileSync10 } from "node:fs";
-import { dirname as dirname2, join as join11 } from "node:path";
+import { existsSync as existsSync12, mkdirSync as mkdirSync10, readFileSync as readFileSync12, renameSync as renameSync10, writeFileSync as writeFileSync11 } from "node:fs";
+import { dirname as dirname3, join as join12 } from "node:path";
 var GEMINI_SIG_FILE = "gemini-sigs.json";
 var GEMINI_SIG_MAX_ENTRIES = 2e3;
 var SIG_KEY_BODY_LIMIT = 512;
@@ -68774,10 +69005,10 @@ var GeminiSigStore = class {
       2
     );
     try {
-      mkdirSync9(dirname2(this.path), { recursive: true });
+      mkdirSync10(dirname3(this.path), { recursive: true });
       const tmp = `${this.path}.tmp`;
-      writeFileSync10(tmp, payload, "utf-8");
-      renameSync9(tmp, this.path);
+      writeFileSync11(tmp, payload, "utf-8");
+      renameSync10(tmp, this.path);
     } catch (error) {
       this.logger?.warn(`[gemini] \u7B7E\u540D\u7F13\u5B58\u5199\u5165\u5931\u8D25\uFF08\u4E0D\u5F71\u54CD\u63A8\u7406\uFF09: ${String(error)}`);
     }
@@ -68787,8 +69018,8 @@ var GeminiSigStore = class {
     const out = /* @__PURE__ */ new Map();
     if (this.path === void 0) return out;
     try {
-      if (!existsSync11(this.path)) return out;
-      const parsed = JSON.parse(readFileSync11(this.path, "utf-8"));
+      if (!existsSync12(this.path)) return out;
+      const parsed = JSON.parse(readFileSync12(this.path, "utf-8"));
       if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return out;
       for (const [key, value] of Object.entries(parsed)) {
         if (typeof value !== "object" || value === null) continue;
@@ -68812,7 +69043,7 @@ function createGeminiSigStore(ctx) {
     ctx.logger?.warn?.("[gemini] \u65E0\u6CD5\u5B9A\u4F4D DSH home\uFF0C\u7B7E\u540D\u7F13\u5B58\u4EC5\u5B58\u5728\u4E8E\u5185\u5B58\u4E2D\uFF08\u547D\u4E2D\u7387\u4F1A\u5728\u91CD\u542F\u540E\u5F52\u96F6\uFF09");
     return new GeminiSigStore(void 0, ctx.logger);
   }
-  return new GeminiSigStore(join11(home, "channel-pack", GEMINI_SIG_FILE), ctx.logger);
+  return new GeminiSigStore(join12(home, "channel-pack", GEMINI_SIG_FILE), ctx.logger);
 }
 
 // vendor/channel-pack/src/buddy-adapter.ts

@@ -20,6 +20,12 @@ const browser = await chromium.launch({ headless: true }).catch(() =>
   chromium.launch({ headless: true, channel: 'msedge' }))
 const settings = { enabled: true, exposeRegionModels: true, streamRecovery: true, standaloneProbe: false, defaultMaxTokens: 32768, probeIntervalMinutes: 15 }
 let loggedIn = false, key = 'tks-ui-isolated-key', summaryReads = 0
+/** UTC+8 日键：渠道用量页与渠道包的日聚合同一日界。 */
+const todayUtc8 = () => {
+  const shifted = new Date(Date.now() + 8 * 60 * 60 * 1000)
+  return `${shifted.getUTCFullYear()}-${String(shifted.getUTCMonth() + 1).padStart(2, '0')}-${String(shifted.getUTCDate()).padStart(2, '0')}`
+}
+const ledgerTotals = { requests: 1, reportedRequests: 1, inputTokens: 12, outputTokens: 8, cacheReadTokens: 0, cacheWriteTokens: 0, reasoningTokens: 0, errors: 0 }
 const summary = () => ({ version: 'test', baseUrl, dataDir: 'isolated', networkMode: 'fixture', automaticRefresh: false,
   catalogSyncedAt: 0, settings: { ...settings }, channels: { state: 'ready' },
   catalog: [
@@ -54,11 +60,29 @@ try {
       { id: 'kimi', name: 'Kimi', category: 'apikey', format: 'openai-chat', authKind: 'apiKey', baseUrl: 'https://api.moonshot.ai/v1', modelCount: 1, models: [], website: '', notes: '', credentialUrl: '', local: false },
     ], configured: {} })
     if (endpoint === '/channels/rpc') {
+      const today = todayUtc8()
+      const accounts = [{ id: 'workbuddy-fixture', nickname: '测试账号昵称', provider: 'workbuddy' }]
       const value = body.method === 'provider.status' ? { statuses: Object.fromEntries(body.payload.providers.map(id => [id, { accounts: { total: 0, enabled: 0 } }])) }
         : body.method === 'usage.autoCheckin' ? { autoCheckin: { enabled: false } }
           : body.method === 'usage.tokenLedger' ? {
             snapshot: { channels: [], totals: {}, entries: [{ ts: Date.now(), channel: 'gateway', provider: 'workbuddy', model: 'fixture/model', accountId: 'workbuddy-fixture', usageReported: true, inputTokens: 12, outputTokens: 8, durationMs: 1200 }] },
-            accounts: [{ id: 'workbuddy-fixture', nickname: '测试账号昵称' }],
+            accounts,
+          }
+          : body.method === 'usage.tokenLedgerHistory' ? {
+            history: [{
+              day: today,
+              channels: [{ channel: 'direct', providers: [{ provider: 'workbuddy', accounts: [{ accountId: 'workbuddy-fixture', models: [], totals: { ...ledgerTotals } }], totals: { ...ledgerTotals } }], totals: { ...ledgerTotals } }],
+              totals: { ...ledgerTotals },
+            }],
+            totals: { ...ledgerTotals },
+            accounts,
+          }
+          : body.method === 'usage.creditLedger' ? {
+            days: [{ day: today, sampledAt: Date.now(), accounts: [{ accountId: 'workbuddy-fixture', provider: 'workbuddy', spend: 12.5, balance: 100, baseline: 112.5, baselineDay: today, unit: 'credits' }], total: 12.5 }],
+            todayTotal: 12.5,
+            scopeTotal: 12.5,
+            sampledAt: Date.now(),
+            accounts,
           } : {}
       return answer({ ok: true, value })
     }
@@ -148,6 +172,20 @@ try {
   // 渠道的四个分节是侧边栏二级页：点击子项切节，面包屑跟随，轮询不得重置当前子页。
   assert.equal(await page.locator('.console-breadcrumb-current').textContent(), '登录账号池', '进入渠道父级默认落在登录账号池')
   await nav('渠道用量')
+  // 新页面按「日期 × 渠道」列行；账号在展开后出现。
+  const ledgerRow = page.locator('.tks_ledgerrow').filter({ hasText: 'WorkBuddy' }).first()
+  await ledgerRow.waitFor()
+  assert.match(await ledgerRow.textContent(), /1 个账号/, '渠道行必须显示账号数量，而不是 undefined')
+  const headerAlign = await page.locator('.tks_ledger thead th').first().evaluate(el => getComputedStyle(el).textAlign)
+  const cellAlign = await page.locator('.tks_ledgerrow td').first().evaluate(el => {
+    const style = getComputedStyle(el)
+    return `${style.textAlign}/${style.verticalAlign}`
+  })
+  assert.equal(headerAlign, 'center', '表头水平居中')
+  assert.equal(cellAlign, 'center/middle', '单元格水平且竖直居中')
+  const dayAlign = await page.locator('.tks_ledgerday td').first().evaluate(el => getComputedStyle(el).textAlign)
+  assert.equal(dayAlign, 'left', '日期分组行左对齐')
+  await ledgerRow.click()
   const ledgerNickname = page.getByText('测试账号昵称', { exact: true })
   await ledgerNickname.waitFor()
   assert.equal(await ledgerNickname.getAttribute('title'), 'workbuddy-fixture', '昵称保留账号 ID 悬浮提示')

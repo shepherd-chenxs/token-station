@@ -437,8 +437,8 @@ const sharedFactory = require => {
         'nav.tab.gateway': '网关设置',
         'nav.tab.upgrade': '插件升级',
         'chan.titleSingle': '渠道',
-        'dash.title': '数据看板',
-        'dash.sub': '渠道模型的 Token 消耗与推理指标：输入/输出/思考/缓存逐项统计，账号与模型双维度透视。',
+        'dash.title': '渠道用量',
+        'dash.sub': '每个渠道与其下账号每天消耗的积分与 Token。积分取账号余额的日差，负值表示当天净增。',
         'dash.today': '今日数据',
         'dash.all': '全部历史',
         'dash.refresh': '刷新',
@@ -462,6 +462,26 @@ const sharedFactory = require => {
         'dash.accountsHint': '按账号汇总请求数与 Token 细分，附调用量最高的模型。',
         'dash.modelsTitle': '模型性能指标与用量一览',
         'dash.modelsHint': '融合首字延迟、生成速度与 Token 统计 · 用量占比按消耗 Token 计算。',
+        'dash.range': '近 {n} 天',
+        'dash.pointsToday': '今日积分',
+        'dash.pointsTotal': '近 90 天积分',
+        'dash.tokensToday': '今日 Token',
+        'dash.tokensTotal': '近 90 天 Token',
+        'dash.pointsSub': '0 点余额 − 当前余额 · 负值=当天净增',
+        'dash.pointsBaseline': '从 {time} 的余额起算',
+        'dash.baselineAt': '基线 {time}',
+        'dash.creditUnavailable': '积分余额暂时读不到：渠道 RPC 未返回余额快照，下方只显示 Token。',
+        'dash.creditLoading': '正在采样账号积分余额，Token 已先显示。',
+        'dash.noSnapshot': '还没有任何余额快照：今天先记录基线，明天起才会显示积分消耗。',
+        'dash.sampledAt': '今日基线 {baseline} · 最近采样 {time}；0 点未运行时以当天首次采样为基线。',
+        'dash.ledgerTitle': '每天 · 每个渠道',
+        'dash.ledgerHint': '渠道 = 账号池条目的供应商。点击一行展开该渠道下各账号当天的消耗。',
+        'dash.todayShort': '今天',
+        'dash.colChannel': '渠道 / 账号',
+        'dash.colPoints': '积分',
+        'dash.colRequests': '请求',
+        'dash.colTokens': 'Token',
+        'dash.accountsUnit': '个账号',
         'log.time': '时间',
         'log.model': '模型',
         'log.account': '账号',
@@ -1185,8 +1205,8 @@ const sharedFactory = require => {
         'nav.tab.gateway': 'Gateway',
         'nav.tab.upgrade': 'Plugin upgrade',
         'chan.titleSingle': 'Channel',
-        'dash.title': 'Usage dashboard',
-        'dash.sub': 'Token spend and inference metrics for the channel models: input/output/reasoning/cache, pivoted by account and by model.',
+        'dash.title': 'Channel usage',
+        'dash.sub': 'What each channel and its accounts spend per day: points (account balance difference) and tokens. A negative point value means the balance grew that day.',
         'dash.today': 'Today',
         'dash.all': 'All time',
         'dash.refresh': 'Refresh',
@@ -1210,6 +1230,26 @@ const sharedFactory = require => {
         'dash.accountsHint': 'Requests and token breakdown per account, with the most-used models.',
         'dash.modelsTitle': 'Model performance & usage',
         'dash.modelsHint': 'TTFT, speed and token statistics per model · usage share is by tokens spent.',
+        'dash.range': 'Last {n} days',
+        'dash.pointsToday': 'Points today',
+        'dash.pointsTotal': 'Points · 90 days',
+        'dash.tokensToday': 'Tokens today',
+        'dash.tokensTotal': 'Tokens · 90 days',
+        'dash.pointsSub': '0:00 balance − current balance · negative = gained that day',
+        'dash.pointsBaseline': 'From the {time} balance',
+        'dash.baselineAt': 'Baseline {time}',
+        'dash.creditUnavailable': 'Balance snapshots are unavailable — showing tokens only.',
+        'dash.creditLoading': 'Sampling account balances; tokens are already shown.',
+        'dash.noSnapshot': 'No balance snapshot yet: today records the baseline, and points appear from tomorrow on.',
+        'dash.sampledAt': 'Today\'s baseline {baseline} · last sample {time}; if the service was off at midnight, the first sample of the day is the baseline.',
+        'dash.ledgerTitle': 'Each day · each channel',
+        'dash.ledgerHint': 'A channel is the provider of its accounts. Click a row to expand that day\'s usage per account.',
+        'dash.todayShort': 'today',
+        'dash.colChannel': 'Channel / account',
+        'dash.colPoints': 'Points',
+        'dash.colRequests': 'Requests',
+        'dash.colTokens': 'Tokens',
+        'dash.accountsUnit': 'accounts',
         'log.time': 'Time',
         'log.model': 'Model',
         'log.account': 'Account',
@@ -1682,6 +1722,19 @@ const sharedFactory = require => {
 .tks_table tbody tr:hover td{background:color-mix(in srgb,var(--dsw-alias-state-business-primary) 5%,transparent)}
 .tks_table tr:last-child td{border-bottom:0}
 .tks_num{text-align:right}
+/* ══ 渠道用量：日期分组 + 渠道行 + 账号子行 ════════════════════════════ */
+.tks_ledger{border:1px solid var(--dsw-alias-border-l1)}
+.tks_ledger th,.tks_ledger td{border:1px solid color-mix(in srgb,var(--dsw-alias-border-l1) 82%,transparent);vertical-align:middle;text-align:center}
+.tks_ledger th{padding:10px}
+.tks_ledger thead th{background:color-mix(in srgb,var(--dsw-alias-bg-layer-2) 72%,transparent);border-bottom-color:var(--dsw-alias-border-l2)}
+.tks_ledger td{padding:8px 10px}
+.tks_ledgerday td{background:color-mix(in srgb,var(--dsw-alias-bg-layer-2) 62%,transparent);border-bottom-color:var(--dsw-alias-border-l1);padding-top:13px;text-align:left}
+.tks_ledgerday b{font-size:11.5px;letter-spacing:.2px}
+.tks_ledgerrow{cursor:pointer}
+.tks_ledgerrow td:first-child{white-space:nowrap}
+.tks_caret{display:inline-block;width:14px;color:var(--dsw-alias-label-tertiary)}
+.tks_ledgeraccount td{background:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 46%,transparent);color:var(--dsw-alias-label-secondary)}
+.tks_ledgeraccount td:first-child{padding-left:10px}
 /* ══ 按钮（分层状态） ══════════════════════════════════════════════════ */
 .tks_btn{font:inherit;font-size:12px;font-weight:580;padding:6px 14px;border-radius:9px;border:1px solid var(--dsw-alias-border-l2);background:color-mix(in srgb,var(--dsw-alias-bg-layer-3) 84%,transparent);box-shadow:inset 0 1px 0 rgb(255 255 255 / 5%),0 1px 2px rgb(0 0 0 / 6%);color:var(--dsw-alias-label-primary);cursor:pointer;transition:transform .18s var(--ease-instrument),border-color .2s var(--ease-instrument),background .2s var(--ease-instrument),box-shadow .22s var(--ease-instrument),opacity .16s ease}
 .tks_btn:hover:not(:disabled){border-color:color-mix(in srgb,var(--dsw-alias-state-business-primary) 62%,var(--dsw-alias-border-l2));background:color-mix(in srgb,var(--dsw-alias-state-business-primary) 7%,var(--dsw-alias-bg-layer-3));transform:translateY(-1px);box-shadow:inset 0 1px 0 rgb(255 255 255 / 7%),0 3px 8px rgb(0 0 0 / 9%)}
@@ -5351,96 +5404,118 @@ const sharedFactory = require => {
       return out
     }
 
-    /** Flatten the channel→provider→account tree into account rows. */
-    function ledgerAccountRows(channels) {
-      const rows = []
-      for (const ch of channels ?? []) {
-        for (const provider of ch.providers ?? []) {
+    /** UTC+8 日键（与渠道包的日聚合同一日界，不能用本机时区）。 */
+    function utc8DayOf(ts) {
+      const shifted = new Date(ts + 8 * 60 * 60 * 1000)
+      return `${shifted.getUTCFullYear()}-${String(shifted.getUTCMonth() + 1).padStart(2, '0')}-${String(shifted.getUTCDate()).padStart(2, '0')}`
+    }
+
+    /**
+     * 把「某天的 Token 日聚合」与「某天的积分余额日差」并成渠道行。
+     *
+     * 渠道 = 账号池条目的 provider（Cline/TRAE/CodeArts…）。Token 与积分是两份
+     * 独立数据，账号可能只出现在其中一份里（积分快照包含当天没发请求的账号），
+     * 故两边都参与建行，缺失的一边按 null 呈现而不是 0。
+     */
+    function ledgerChannelsOfDay(day, creditDay) {
+      const providers = new Map()
+      const slotOf = provider => {
+        const key = provider === '' ? '-' : provider
+        let row = providers.get(key)
+        if (row === undefined) {
+          row = { provider: key, accounts: new Map(), totals: LEDGER_EMPTY(), points: null, pointsMissing: false }
+          providers.set(key, row)
+        }
+        return row
+      }
+      const accountOf = (row, accountId) => {
+        const key = accountId === '' ? '-' : accountId
+        let account = row.accounts.get(key)
+        if (account === undefined) {
+          account = { accountId: key, totals: LEDGER_EMPTY(), points: null, unit: '' }
+          row.accounts.set(key, account)
+        }
+        return account
+      }
+      const addTotals = (target, totals) => {
+        target.requests += totals.requests ?? 0
+        target.inputTokens += totals.inputTokens ?? 0
+        target.outputTokens += totals.outputTokens ?? 0
+        target.reasoningTokens += totals.reasoningTokens ?? 0
+        target.errors += totals.errors ?? 0
+      }
+      for (const channel of day?.channels ?? []) {
+        for (const provider of channel.providers ?? []) {
+          const row = slotOf(provider.provider)
+          addTotals(row.totals, provider.totals ?? {})
           for (const account of provider.accounts ?? []) {
-            rows.push({ channel: ch.channel, provider: provider.provider, accountId: account.accountId, ...mergeLedgerRows([account.totals ?? {}]), models: account.models ?? [] })
+            addTotals(accountOf(row, account.accountId).totals, account.totals ?? {})
           }
         }
       }
-      return rows
-    }
-
-    /** Aggregate the same tree into per-model rows (across accounts). */
-    function ledgerModelRows(channels) {
-      const map = new Map()
-      for (const ch of channels ?? []) {
-        for (const provider of ch.providers ?? []) {
-          for (const account of provider.accounts ?? []) {
-            for (const model of account.models ?? []) {
-              const key = model.model
-              const row = map.get(key) ?? { model: key, providers: new Set(), rows: [] }
-              row.providers.add(provider.provider)
-              row.rows.push(model)
-              map.set(key, row)
-            }
-          }
-        }
+      for (const account of creditDay?.accounts ?? []) {
+        const row = slotOf(account.provider)
+        const target = accountOf(row, account.accountId)
+        target.points = account.spend
+        target.unit = account.unit
+        if (account.spend === null) row.pointsMissing = true
+        else row.points = (row.points ?? 0) + account.spend
       }
-      return [...map.values()].map(row => ({ model: row.model, providers: [...row.providers], ...mergeLedgerRows(row.rows) }))
-    }
-
-    /** Flatten history days into one merged tree (the 全部历史 view). */
-    function mergedHistoryChannels(days) {
-      const map = new Map()
-      for (const day of days ?? []) {
-        for (const ch of day.channels ?? []) {
-          const slot = map.get(ch.channel) ?? { channel: ch.channel, providers: [] }
-          for (const provider of ch.providers ?? []) {
-            let pslot = slot.providers.find(row => row.provider === provider.provider)
-            if (pslot === undefined) { pslot = { provider: provider.provider, accounts: [] }; slot.providers.push(pslot) }
-            for (const account of provider.accounts ?? []) {
-              let aslot = pslot.accounts.find(row => row.accountId === account.accountId)
-              if (aslot === undefined) { aslot = { accountId: account.accountId, models: [] }; pslot.accounts.push(aslot) }
-              aslot.models.push(...(account.models ?? []))
-            }
-          }
-          map.set(ch.channel, slot)
-        }
-      }
-      // Re-aggregate the piled-up model lists into proper totals per account.
-      for (const ch of map.values()) {
-        for (const provider of ch.providers) {
-          for (const account of provider.accounts) {
-            const byModel = new Map()
-            for (const model of account.models) {
-              const row = byModel.get(model.model) ?? { model: model.model, rows: [] }
-              row.rows.push(model); byModel.set(model.model, row)
-            }
-            account.models = [...byModel.values()].map(row => ({ model: row.model, ...mergeLedgerRows(row.rows) }))
-            account.totals = mergeLedgerRows(account.models)
-          }
-        }
-      }
-      return [...map.values()]
-    }
-
-    function todayKey() {
-      const now = new Date()
-      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+      const byPointsThenTokens = (left, right) => (right.points ?? -Number.MAX_VALUE) - (left.points ?? -Number.MAX_VALUE)
+        || (right.totals.inputTokens + right.totals.outputTokens) - (left.totals.inputTokens + left.totals.outputTokens)
+      return [...providers.values()]
+        .map(row => ({ ...row, accounts: [...row.accounts.values()].sort(byPointsThenTokens) }))
+        .sort(byPointsThenTokens)
     }
 
     const fmtInt = value => Number.isFinite(value) ? value.toLocaleString() : '—'
     const fmtPct = (part, whole) => whole > 0 ? `${Math.round(100 * part / whole)}%` : '—'
     const fmtMs = value => Number.isFinite(value) && value > 0 ? `${value >= 1000 ? `${(value / 1000).toFixed(2)} s` : `${Math.round(value)} ms`}` : '—'
     const fmtTps = value => Number.isFinite(value) && value > 0 ? `${value.toFixed(1)} tok/s` : '—'
+    /** 积分（余额差值）：保留两位小数；null 与「没有快照」区分开。 */
+    const fmtPoints = value => {
+      if (typeof value !== 'number' || !Number.isFinite(value)) return '—'
+      if (Math.abs(value) < 0.005) return '0'
+      return (Math.round(value * 100) / 100).toLocaleString(undefined, { maximumFractionDigits: 2 })
+    }
 
-    function useLedger(props) {
+    /**
+     * Ledger data for the two usage pages.
+     *
+     * `credit: true` additionally reads the account-balance day diff. That call
+     * may sample upstream balances (throttled server-side), so it is opt-in:
+     * the request-log page only needs the in-memory ring.
+     */
+    function useLedger(props, options = {}) {
       const { available, rpc } = useChannelRpc(props.ctx)
-      const [state, setState] = useState({ status: 'loading', history: [], snapshot: null, error: '' })
+      const withCredit = options.credit === true
+      const [state, setState] = useState({ status: 'loading', history: [], totals: null, credit: undefined, accounts: [], snapshot: null, error: '' })
       const load = useCallback(async () => {
         if (!available) { setState(current => ({ ...current, status: 'unavailable', error: 'no-connection' })); return }
         try {
+          // 余额采样会打上游（服务端 30 分钟节流），不能让它拖住首屏的 Token：
+          // 先把历史/明细渲染出来，积分到达后再补一次状态。
+          const creditPromise = withCredit
+            ? rpc('usage.creditLedger', { sinceDays: 90 }, 180_000).catch(() => null)
+            : Promise.resolve(null)
           const [ledger, history] = await Promise.all([
             rpc('usage.tokenLedger', { limit: 400 }, 60_000),
             rpc('usage.tokenLedgerHistory', { sinceDays: 90 }, 60_000),
           ])
-          setState({ status: 'ready', snapshot: ledger?.snapshot ?? null, accounts: ledger?.accounts ?? [], history: history?.history ?? [], totals: history?.totals ?? null, error: '' })
+          setState({
+            status: 'ready',
+            snapshot: ledger?.snapshot ?? null,
+            // history 的账号表带 provider；旧快照只带 id/nickname，作为兜底。
+            accounts: history?.accounts ?? ledger?.accounts ?? [],
+            history: history?.history ?? [],
+            totals: history?.totals ?? null,
+            credit: undefined,
+            error: '',
+          })
+          const creditView = await creditPromise
+          setState(current => current.status === 'ready' ? { ...current, credit: creditView } : current)
         } catch (error) { setState(current => ({ ...current, status: 'error', error: String(error?.message ?? error) })) }
-      }, [available, rpc])
+      }, [available, rpc, withCredit])
       useEffect(() => { void load() }, [load])
       return { ...state, reload: load }
     }
@@ -5460,132 +5535,132 @@ const sharedFactory = require => {
     }
 
     function LedgerPage(props) {
-      const { t, ctx } = props
-      const ledger = useLedger(props)
-      const [scope, setScope] = useState('today')
+      const { t } = props
+      const ledger = useLedger(props, { credit: true })
+      const [range, setRange] = useState(7)
+      const [open, setOpen] = useState(() => new Set())
       const loaded = ledger.status === 'ready'
-      // 今日 = the pack's live snapshot (its in-memory day tree); 全部 = the
-      // persisted day aggregation, merged back into one tree. The grand
-      // cumulative number always reads the history total — even on 今日 —
-      // because "累计" that resets at midnight is a lie.
-      const channels = scope === 'today'
-        ? (ledger.snapshot?.channels ?? [])
-        : mergedHistoryChannels(ledger.history)
-      const totals = scope === 'today'
-        ? mergeLedgerRows([ledger.snapshot?.totals ?? {}])
-        : mergeLedgerRows((ledger.history ?? []).map(day => day.totals ?? {}))
-      const cumulative = ledger.totals ?? ledger.snapshot?.totals ?? {}
-      const accounts = ledgerAccountRows(channels)
-      const models = ledgerModelRows(channels).sort((a, b) => (b.inputTokens + b.outputTokens) - (a.inputTokens + a.outputTokens))
-      // The pack's ring is already newest-first (`token-ledger.ts`: "最近明细
-      // （最新在前）", built with `unshift`), so it is used as served. Reversing it
-      // here put the oldest request at the top of the table — and, behind the log
-      // page's pagination, the request the user just made on the last page.
-      const entries = ledger.snapshot?.entries ?? []
-      const tokenTotal = totals.inputTokens + totals.outputTokens
-      const cacheBase = totals.inputTokens + totals.cacheReadTokens
+      // 日期以 Token 日聚合为主：积分快照里没有请求的日子（只查了余额）也要
+      // 出现在表里，故把两边日期并起来。
+      const creditDays = new Map((ledger.credit?.days ?? []).map(day => [day.day, day]))
+      const historyDays = new Map((ledger.history ?? []).map(day => [day.day, day]))
+      for (const day of creditDays.keys()) if (!historyDays.has(day)) historyDays.set(day, undefined)
+      const visible = [...historyDays.keys()].sort((a, b) => b.localeCompare(a)).slice(0, range)
+      const today = utc8DayOf(Date.now())
+      const channelLabel = id => CHANNEL_PROVIDERS.find(row => row.id === id)?.name
+        ?? (id === '-' ? t('log.unattributed') : id)
+      const toggle = key => setOpen(current => {
+        const next = new Set(current)
+        if (next.has(key)) next.delete(key)
+        else next.add(key)
+        return next
+      })
+      const pointsOf = rows => {
+        let total = 0
+        let any = false
+        for (const row of rows) {
+          if (row.points === null) continue
+          total += row.points
+          any = true
+        }
+        return any ? total : null
+      }
+      const rowsOfDay = day => ledgerChannelsOfDay(historyDays.get(day), creditDays.get(day))
+      const timeText = ts => (ts ? new Date(ts).toLocaleString() : '—')
+      const baselineHint = ledger.credit?.baselineAt
+        ? t('dash.pointsBaseline').replace('{time}', timeText(ledger.credit.baselineAt))
+        : t('dash.pointsSub')
+      const todayRows = rowsOfDay(today)
+      const todayInput = todayRows.reduce((sum, row) => sum + row.totals.inputTokens, 0)
+      const todayOutput = todayRows.reduce((sum, row) => sum + row.totals.outputTokens, 0)
 
       if (ledger.status === 'unavailable') {
         return h('div', { className: 'tks_page' },
-          h(PageHero, { title: t('dash.title'), sub: t('dash.sub') }),
+          h(PageHero, { t, titleKey: 'dash.title', subKey: 'dash.sub' }),
           h('div', { className: 'tks_callout' }, h('div', null, t('chan.rpc.unavailable'))))
       }
       return h('div', { className: 'tks_page' },
         h(PageHero, { t, titleKey: 'dash.title', subKey: 'dash.sub' },
           h('div', { className: 'tks_seg', role: 'tablist' },
-            ['today', 'all'].map(key => h('button', {
-              key, type: 'button', 'aria-pressed': scope === key ? 'true' : 'false',
-              onClick: () => setScope(key),
-            }, key === 'today' ? t('dash.today') : t('dash.all')))),
+            [7, 14, 30, 90].map(days => h('button', {
+              key: days, type: 'button', 'aria-pressed': range === days ? 'true' : 'false',
+              onClick: () => setRange(days),
+            }, t('dash.range').replace('{n}', String(days))))),
           h(Button, { onClick: () => void ledger.reload() }, t('dash.refresh'))),
         !loaded ? h('div', { className: 'tks_chanwrap' }, [0, 1, 2].map(i => h('div', { className: 'tks_skel', key: i, style: { minHeight: 120 } }))) : null,
         loaded ? h('div', { className: 'tks_kpis' },
-          h(KpiCard, { label: scope === 'today' ? t('dash.kpiToday') : t('dash.kpiScopeAll'), value: fmtInt(tokenTotal), sub: `${t('dash.input')} ${fmtInt(totals.inputTokens)} · ${t('dash.output')} ${fmtInt(totals.outputTokens)} · ${t('dash.reasoning')} ${fmtInt(totals.reasoningTokens)}` }),
-          h(KpiCard, { label: t('dash.kpiCumulative'), value: fmtInt((cumulative.inputTokens ?? 0) + (cumulative.outputTokens ?? 0)), sub: `${t('dash.input')} ${fmtInt(cumulative.inputTokens)} · ${t('dash.output')} ${fmtInt(cumulative.outputTokens)} · ${t('dash.reasoning')} ${fmtInt(cumulative.reasoningTokens)}` }),
-          h(KpiCard, { label: t('dash.kpiSpeed'), value: fmtTps(totals.avgTps), sub: `${t('dash.ttft')} ${fmtMs(totals.avgTtftMs)}` }),
-          h(KpiCard, { label: t('dash.kpiCache'), value: fmtPct(totals.cacheReadTokens, cacheBase), sub: `${t('dash.cacheTokens')} ${fmtInt(totals.cacheReadTokens)}` }),
-          h(KpiCard, { label: t('dash.kpiRequests'), value: fmtInt(totals.requests), sub: `${t('dash.successRate')} ${fmtPct(totals.requests - totals.errors, totals.requests)} · ${t('dash.failed')} ${fmtInt(totals.errors)}`, tone: totals.errors > 0 ? 'warn' : '' })) : null,
-        loaded ? h(Section, { title: t('dash.recentTitle'), hint: t('dash.recentHint') },
-          entries.length === 0 ? h('p', { className: 'tks_note' }, t('dash.empty'))
-            : h('div', { className: 'tks_tablewrap' }, h('table', { className: 'tks_table' },
-                h('thead', null, h('tr', null,
-                h('th', { key: 'time' }, t('log.time')),
-                h('th', { key: 'chan' }, t('chan.titleSingle')),
-                h('th', { key: 'model' }, t('log.model')),
-                h('th', { key: 'account' }, t('log.account')),
-                h('th', { key: 'via' }, t('log.via')),
-                h('th', { key: 'result' }, t('log.result')),
-                h('th', { key: 'duration' }, t('log.duration')),
-                h('th', { key: 'ttft' }, t('log.ttft')),
-                h('th', { key: 'speed' }, t('log.speed')),
-                h('th', { key: 'input' }, t('log.input')),
-                h('th', { key: 'output' }, t('log.output')),
-                h('th', { key: 'reasoning' }, t('log.reasoning')),
-                h('th', { key: 'cache' }, t('log.cache')),
-                h('th', { key: 'total' }, t('log.total')))),
-              h('tbody', null, entries.slice(0, 12).map((entry, index) => h('tr', { key: index },
-                h('td', null, new Date(entry.ts).toLocaleString()),
-                h('td', null, entry.provider),
-                h('td', null, entry.model),
-                h('td', { title: entry.accountId || undefined }, ledgerAccountName(ledger, entry.accountId)),
-                h('td', null, entry.channel === 'gateway' ? t('log.viaGateway') : t('log.viaDirect')),
-                h('td', null, entry.error ? h('span', { className: 'tks_badge unavailable', title: entry.error }, t('log.failed')) : h('span', { className: 'tks_badge available' }, t('log.ok'))),
-                h('td', { className: 'tks_num' }, fmtMs(entry.durationMs)),
-                h('td', { className: 'tks_num' }, fmtMs(entry.ttftMs)),
-                h('td', { className: 'tks_num' }, fmtTps(entry.tps)),
-                h('td', { className: 'tks_num' }, fmtInt(entry.inputTokens)),
-                h('td', { className: 'tks_num' }, fmtInt(entry.outputTokens)),
-                h('td', { className: 'tks_num' }, Number.isFinite(entry.reasoningTokens) ? fmtInt(entry.reasoningTokens) : '—'),
-                h('td', { className: 'tks_num' }, Number.isFinite(entry.cacheReadTokens) ? fmtInt(entry.cacheReadTokens) : '—'),
-                h('td', { className: 'tks_num' }, h('b', null, fmtInt(entry.inputTokens + entry.outputTokens))))))))) : null,
-        loaded ? h(Section, { title: t('dash.accountsTitle'), hint: t('dash.accountsHint') },
-          accounts.length === 0 ? h('p', { className: 'tks_note' }, t('dash.empty'))
-            : h('div', { className: 'tks_tablewrap' }, h('table', { className: 'tks_table' },
+          h(KpiCard, { label: t('dash.pointsToday'), value: fmtPoints(ledger.credit?.todayTotal ?? null), sub: baselineHint }),
+          h(KpiCard, { label: t('dash.tokensToday'), value: fmtInt(todayInput + todayOutput), sub: `${t('dash.input')} ${fmtInt(todayInput)} · ${t('dash.output')} ${fmtInt(todayOutput)}` }),
+          h(KpiCard, { label: t('dash.pointsTotal'), value: fmtPoints(ledger.credit?.scopeTotal ?? null), sub: t('dash.range').replace('{n}', '90') }),
+          h(KpiCard, {
+            label: t('dash.tokensTotal'),
+            value: fmtInt((ledger.totals?.inputTokens ?? 0) + (ledger.totals?.outputTokens ?? 0)),
+            sub: `${t('dash.input')} ${fmtInt(ledger.totals?.inputTokens)} · ${t('dash.output')} ${fmtInt(ledger.totals?.outputTokens)}`,
+          })) : null,
+        loaded && ledger.credit === null ? h('p', { className: 'tks_note' }, t('dash.creditUnavailable')) : null,
+        loaded && ledger.credit === undefined ? h('p', { className: 'tks_note' }, t('dash.creditLoading')) : null,
+        loaded && ledger.credit && ledger.credit.sampledAt === null
+          ? h('p', { className: 'tks_note' }, t('dash.noSnapshot'))
+          : null,
+        loaded && ledger.credit?.sampledAt
+          ? h('p', { className: 'tks_note' },
+            t('dash.sampledAt')
+              .replace('{baseline}', timeText(ledger.credit.baselineAt))
+              .replace('{time}', timeText(ledger.credit.sampledAt)))
+          : null,
+        loaded ? h(Section, { title: t('dash.ledgerTitle'), hint: t('dash.ledgerHint') },
+          visible.length === 0 ? h('p', { className: 'tks_note' }, t('dash.empty'))
+            : h('div', { className: 'tks_tablewrap' }, h('table', { className: 'tks_table tks_ledger' },
               h('thead', null, h('tr', null,
-                h('th', { key: 'account' }, t('log.account')),
-                h('th', { key: 'chan' }, t('chan.titleSingle')),
-                h('th', { key: 'requests' }, t('log.requests')),
-                h('th', { key: 'total' }, t('log.total')),
-                h('th', { key: 'input' }, t('log.input')),
-                h('th', { key: 'output' }, t('log.output')),
-                h('th', { key: 'reasoning' }, t('log.reasoning')),
-                h('th', { key: 'cache' }, t('log.cache')),
-                h('th', { key: 'mix' }, t('log.modelMix')))),
-              h('tbody', null, accounts.sort((a, b) => b.requests - a.requests).map((row, index) => h('tr', { key: index },
-                h('td', null, h('b', { title: row.accountId || undefined }, ledgerAccountName(ledger, row.accountId, t('log.unattributed')))),
-                h('td', null, row.provider),
-                h('td', { className: 'tks_num' }, fmtInt(row.requests)),
-                h('td', { className: 'tks_num' }, fmtInt(row.inputTokens + row.outputTokens)),
-                h('td', { className: 'tks_num' }, fmtInt(row.inputTokens)),
-                h('td', { className: 'tks_num' }, fmtInt(row.outputTokens)),
-                h('td', { className: 'tks_num' }, fmtInt(row.reasoningTokens)),
-                h('td', { className: 'tks_num' }, fmtInt(row.cacheReadTokens)),
-                h('td', null, (row.models ?? []).slice().sort((a, b) => ((b.inputTokens ?? 0) + (b.outputTokens ?? 0)) - ((a.inputTokens ?? 0) + (a.outputTokens ?? 0))).slice(0, 2).map(model => `${model.model} · ${fmtInt((model.inputTokens ?? 0) + (model.outputTokens ?? 0))}`).join('，') || '—'))))))) : null,
-        loaded ? h(Section, { title: t('dash.modelsTitle'), hint: t('dash.modelsHint') },
-          models.length === 0 ? h('p', { className: 'tks_note' }, t('dash.empty'))
-            : h('div', { className: 'tks_tablewrap' }, h('table', { className: 'tks_table' },
-              h('thead', null, h('tr', null,
-                h('th', { key: 'model' }, t('log.model')),
-                h('th', { key: 'chan' }, t('chan.titleSingle')),
-                h('th', { key: 'requests' }, t('log.requests')),
-                h('th', { key: 'failed' }, t('log.failed')),
-                h('th', { key: 'total' }, t('log.total')),
-                h('th', { key: 'slash' }, t('log.inputSlash')),
-                h('th', { key: 'ttft' }, t('log.ttft')),
-                h('th', { key: 'speed' }, t('log.speed')),
-                h('th', { key: 'hit' }, t('log.cacheHit')),
-                h('th', { key: 'share' }, t('log.share')))),
-              h('tbody', null, models.map(row => h('tr', { key: row.model },
-                h('td', null, h('b', null, row.model)),
-                h('td', null, row.providers.join('，')),
-                h('td', { className: 'tks_num' }, fmtInt(row.requests)),
-                h('td', { className: 'tks_num' }, row.errors > 0 ? h('span', { className: 'tks_badge unavailable' }, fmtInt(row.errors)) : fmtInt(0)),
-                h('td', { className: 'tks_num' }, fmtInt(row.inputTokens + row.outputTokens)),
-                h('td', { className: 'tks_num' }, `${fmtInt(row.inputTokens)} / ${fmtInt(row.outputTokens)} / ${fmtInt(row.reasoningTokens)}`),
-                h('td', { className: 'tks_num' }, fmtMs(row.avgTtftMs)),
-                h('td', { className: 'tks_num' }, fmtTps(row.avgTps)),
-                h('td', { className: 'tks_num' }, fmtPct(row.cacheReadTokens, row.inputTokens + row.cacheReadTokens)),
-                h('td', { className: 'tks_num' }, `${fmtPct(row.inputTokens + row.outputTokens, tokenTotal)}`))))))) : null)
+                h('th', { key: 'name' }, t('dash.colChannel')),
+                h('th', { key: 'points', className: 'tks_num' }, t('dash.colPoints')),
+                h('th', { key: 'requests', className: 'tks_num' }, t('dash.colRequests')),
+                h('th', { key: 'tokens', className: 'tks_num' }, t('dash.colTokens')),
+                h('th', { key: 'input', className: 'tks_num' }, t('log.input')),
+                h('th', { key: 'output', className: 'tks_num' }, t('log.output')))),
+              h('tbody', null, visible.flatMap(day => {
+                const rows = rowsOfDay(day)
+                const dayPoints = pointsOf(rows)
+                const dayTokens = rows.reduce((sum, row) => sum + row.totals.inputTokens + row.totals.outputTokens, 0)
+                const nodes = [h('tr', { key: `day:${day}`, className: 'tks_ledgerday' },
+                  h('td', { colSpan: 6 },
+                    h('b', null, day === today ? `${day} · ${t('dash.todayShort')}` : day),
+                    h('span', { className: 'tks_note' },
+                      ` · ${t('dash.colPoints')} ${fmtPoints(dayPoints)} · ${t('dash.colTokens')} ${fmtInt(dayTokens)}`)))]
+                for (const row of rows) {
+                  const key = `${day}|${row.provider}`
+                  const expanded = open.has(key)
+                  nodes.push(h('tr', {
+                    key, className: 'tks_ledgerrow', 'aria-expanded': expanded ? 'true' : 'false',
+                    onClick: () => toggle(key),
+                  },
+                  h('td', null,
+                    h('span', { className: 'tks_caret' }, expanded ? '▾' : '▸'),
+                    h('b', null, channelLabel(row.provider)),
+                    h('span', { className: 'tks_note' }, ` · ${row.accounts.length} ${t('dash.accountsUnit')}`)),
+                  h('td', { className: 'tks_num' }, fmtPoints(row.points)),
+                  h('td', { className: 'tks_num' }, fmtInt(row.totals.requests)),
+                  h('td', { className: 'tks_num' }, h('b', null, fmtInt(row.totals.inputTokens + row.totals.outputTokens))),
+                  h('td', { className: 'tks_num' }, fmtInt(row.totals.inputTokens)),
+                  h('td', { className: 'tks_num' }, fmtInt(row.totals.outputTokens))))
+                  if (!expanded) continue
+                  for (const account of row.accounts) {
+                    nodes.push(h('tr', { key: `${key}|${account.accountId}`, className: 'tks_ledgeraccount' },
+                      h('td', { title: account.accountId || undefined }, ledgerAccountName(ledger, account.accountId, t('log.unattributed'))),
+                      h('td', {
+                        className: 'tks_num',
+                        title: [account.unit, account.baselineAt
+                          ? t('dash.baselineAt').replace('{time}', timeText(account.baselineAt))
+                          : null].filter(Boolean).join(' · ') || undefined,
+                      }, fmtPoints(account.points)),
+                      h('td', { className: 'tks_num' }, fmtInt(account.totals.requests)),
+                      h('td', { className: 'tks_num' }, fmtInt(account.totals.inputTokens + account.totals.outputTokens)),
+                      h('td', { className: 'tks_num' }, fmtInt(account.totals.inputTokens)),
+                      h('td', { className: 'tks_num' }, fmtInt(account.totals.outputTokens))))
+                  }
+                }
+                return nodes
+              }))))) : null)
     }
 
     /** The log page: the same request ring, at full width and full detail. */

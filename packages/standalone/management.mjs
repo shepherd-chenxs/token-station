@@ -55,12 +55,70 @@ async function readBody(req, limit = MAX_BODY_BYTES) {
   return value
 }
 
+const PRIVACY_KINDS = ['email', 'phone', 'idcard', 'bankcard', 'ipv4']
+
+/** The privacy block as the settings page edits and displays it. */
+function publicPrivacy(value) {
+  const v = value && typeof value === 'object' ? value : {}
+  const kinds = {}
+  for (const kind of PRIVACY_KINDS) kinds[kind] = v.kinds?.[kind] !== false
+  return {
+    enabled: v.enabled === true,
+    secrets: v.secrets !== false,
+    personal: v.personal !== false,
+    kinds,
+    words: Array.isArray(v.words) ? [...new Set(v.words.filter(w => typeof w === 'string' && w.trim() !== ''))].slice(0, 500) : [],
+    wordsAnyCase: v.wordsAnyCase !== false,
+    wordsWhole: v.wordsWhole === true,
+  }
+}
+
+/** Validate an incoming privacy patch; unknown fields are refused. */
+function validatePrivacy(value) {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) throw fail(400, 'privacy 必须是对象')
+  const allowed = new Set(['enabled', 'secrets', 'personal', 'kinds', 'words', 'wordsAnyCase', 'wordsWhole'])
+  const out = {}
+  for (const key of Object.keys(value)) {
+    if (!allowed.has(key)) throw fail(400, `不支持的隐私字段：${key}`)
+  }
+  for (const key of ['enabled', 'secrets', 'personal', 'wordsAnyCase', 'wordsWhole']) {
+    if (value[key] === undefined) continue
+    if (typeof value[key] !== 'boolean') throw fail(400, `privacy.${key} 必须是布尔值`)
+    out[key] = value[key]
+  }
+  if (value.kinds !== undefined) {
+    if (value.kinds === null || typeof value.kinds !== 'object' || Array.isArray(value.kinds)) throw fail(400, 'privacy.kinds 必须是对象')
+    const kinds = {}
+    for (const kind of PRIVACY_KINDS) {
+      if (value.kinds[kind] === undefined) continue
+      if (typeof value.kinds[kind] !== 'boolean') throw fail(400, `privacy.kinds.${kind} 必须是布尔值`)
+      kinds[kind] = value.kinds[kind]
+    }
+    out.kinds = kinds
+  }
+  if (value.words !== undefined) {
+    if (!Array.isArray(value.words)) throw fail(400, 'privacy.words 必须是数组')
+    const words = []
+    for (const word of value.words) {
+      if (typeof word !== 'string') throw fail(400, 'privacy.words 必须是字符串数组')
+      const trimmed = word.trim()
+      if (trimmed === '') continue
+      if (trimmed.length > 200) throw fail(400, '自定义词单项过长（上限 200 字）')
+      words.push(trimmed)
+    }
+    out.words = [...new Set(words)].slice(0, 500)
+  }
+  return out
+}
+
 function validateSettings(patch) {
   const visibility = validateModelVisibility(patch)
   const booleans = new Set(['enabled', 'exposeRegionModels', 'streamRecovery', 'standaloneLanEnabled', 'developerPlugins', 'autoUpdateExtensions'])
   const numbers = { probeIntervalMinutes: [1, 1440], defaultMaxTokens: [512, 131072], standaloneLanPort: [0, 65535] }
   const result = {}
+  if (Object.hasOwn(patch, 'privacy')) result.privacy = validatePrivacy(patch.privacy)
   for (const [key, value] of Object.entries(patch)) {
+    if (key === 'privacy') continue
     if (Object.hasOwn(visibility, key)) { result[key] = visibility[key]; continue }
     if (booleans.has(key)) {
       if (typeof value !== 'boolean') throw fail(400, `${key} 必须是布尔值`)
@@ -85,6 +143,7 @@ export function managementSettings(value) {
     defaultMaxTokens: value.defaultMaxTokens ?? 32768,
     developerPlugins: value.developerPlugins === true,
     autoUpdateExtensions: value.autoUpdateExtensions === true,
+    privacy: publicPrivacy(value.privacy),
   }
 }
 
@@ -318,7 +377,7 @@ export function createManagement({ stores, runtime, channels, subscriptions, gat
       json(res, 200, routingManagement.list())
     } else if (pathname.startsWith(`${PREFIX}/routing/`) && method === 'POST' && routingManagement) {
       const action = pathname.slice(`${PREFIX}/routing/`.length)
-      if (!['save', 'remove', 'preview'].includes(action)) throw fail(404, '路由组操作不存在')
+      if (!['save', 'remove', 'preview', 'template'].includes(action)) throw fail(404, '路由组操作不存在')
       json(res, 200, routingManagement[action](await readBody(req, 128 * 1024)))
     } else if (pathname === `${PREFIX}/providers` && method === 'GET' && providerManagement) {
       json(res, 200, providerManagement.list())
@@ -399,6 +458,10 @@ export function createManagement({ stores, runtime, channels, subscriptions, gat
       } else throw fail(404, '网关密钥操作不存在')
     } else if (method === 'POST' && pathname === `${PREFIX}/settings`) {
       const patch = validateSettings(await readBody(req))
+      if (patch.privacy !== undefined) {
+        const current = publicPrivacy(stores.settings.get().privacy)
+        patch.privacy = { ...current, ...patch.privacy, kinds: { ...current.kinds, ...(patch.privacy.kinds ?? {}) } }
+      }
       persist(patch)
       await onSettingsChanged()
       json(res, 200, { settings: managementSettings(stores.settings.get()), lan: info().lan })
