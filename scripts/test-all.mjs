@@ -59,6 +59,7 @@ const suites = [
   ['standalone-model-operation', 'standalone-model-operation-test.mjs', []],
   ['standalone-settings-host', 'standalone-settings-host-test.mjs', []],
   ['standalone-login-terminal', 'standalone-login-terminal-test.mjs', []],
+  ['standalone-hub-login', 'standalone-hub-login-test.mjs', []],
   ['standalone-package', 'standalone-package-test.mjs', ['--sources-only']],
   ['egress', 'egress-test.mjs', []],
   ['effort', 'effort-test.mjs', []],

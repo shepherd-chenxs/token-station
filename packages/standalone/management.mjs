@@ -6,6 +6,7 @@ import { routableModelIds } from '../../src/core/completion.js'
 import { generateKey } from '../../src/forward.js'
 import { structuralRejection } from '../../src/trust.js'
 import { openLoginTerminal } from './login-terminal.mjs'
+import { loginWithHub } from './hub-login.mjs'
 import { publicModelVisibility, validateModelVisibility, isModelHidden, hiddenIdsFor } from '../../src/store.js'
 import { createWorkbench } from './workbench.mjs'
 import { createProviderManagement } from './providers.mjs'
@@ -309,6 +310,29 @@ export function createManagement({ stores, runtime, channels, subscriptions, gat
         terminalOpenedAt = Date.now()
         json(res, 200, { ok: true })
       } finally { terminalOpening = false }
+      return
+    }
+    if (method === 'POST' && pathname === `${PREFIX}/login/hub`) {
+      // 登录前入口：必须来自本机登录页的同源提交（与 /login/terminal 同一条口径）
+      if (req.headers.origin !== new URL(`http://${req.headers.host}`).origin ||
+          req.headers['sec-fetch-site'] !== 'same-origin') {
+        throw fail(403, '请从本机登录页面使用将军令登录')
+      }
+      const body = await readBody(req)
+      const username = String(body.username ?? '').trim()
+      const password = String(body.password ?? '')
+      if (!username || !password) throw fail(400, '请填写手机号和密码')
+      // 认证在将军令做；本机只落一枚管理会话，不存密码
+      const { account } = await loginWithHub({ username, password })
+      pruneSessions()
+      if (sessions.size >= 64) throw fail(429, '管理会话过多，请稍后重试')
+      const id = crypto.randomBytes(32).toString('base64url')
+      sessions.set(id, Date.now() + SESSION_MS)
+      // 将军令账号 = 人证：与输入 managementKey 一样进入特权会话（可改渠道 / 路由等）
+      privilegedSessions.add(id)
+      json(res, 200, { ok: true, account }, {
+        'set-cookie': `${cookieName}=${id}; Path=${PREFIX}; HttpOnly; SameSite=Strict; Max-Age=${SESSION_MS / 1000}`,
+      })
       return
     }
     if (method === 'POST' && pathname === `${PREFIX}/session`) {

@@ -687,6 +687,13 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--f
   letter-spacing: -0.02em;
 }
 .login-card > p { color: var(--fg-2); font-size: 12.5px; }
+/* 将军令登录与本机令牌之间的分隔（2026-12-09）：两句都保留，但先给产品账号登录 */
+.login-card > .login-divider {
+  margin: 16px 0 -4px;
+  text-align: center;
+  font-size: 11.5px;
+  letter-spacing: 0.02em;
+}
 /* 页面上已去掉标题与副标题：小字标识直接过渡到表单 */
 .login-card form { display: flex; flex-direction: column; gap: 9px; margin: 20px 0 0; }
 .login-card label { font-size: 11px; font-weight: 560; letter-spacing: 0.03em; color: var(--fg-1); }
