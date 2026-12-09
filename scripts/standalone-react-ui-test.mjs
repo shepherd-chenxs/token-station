@@ -90,12 +90,11 @@ try {
   })
   const nav = async name => { await page.locator('.console-nav-item').filter({ hasText: name }).click() }
   await page.goto(baseUrl)
-  // 登录页只剩将军令账号登录；测试用同源 /session 直接建立会话（与本机令牌登录等价）。
-  const status = await page.evaluate(async value => (await fetch('/api/management/session', {
-    method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ key: value }),
-  })).status, key)
-  assert.equal(status, 200)
-  await page.reload()
+  await page.locator('#login-key').fill('bad-key')
+  await page.getByRole('button', { name: '进入控制台' }).click()
+  await page.getByText('登录令牌无效', { exact: true }).waitFor()
+  await page.locator('#login-key').fill(key)
+  await page.getByRole('button', { name: '进入控制台' }).click()
   await page.getByTestId('overview-ready').waitFor()
   await nav('模型清单'); await page.getByTestId('models-ready').waitFor()
   await nav('用量统计'); await page.getByTestId('usage-ready').waitFor()
