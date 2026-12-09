@@ -5,6 +5,7 @@ import path from 'node:path'
 import http from 'node:http'
 import { once } from 'node:events'
 import { startStandalone } from '../packages/standalone/service.mjs'
+import { createWorkbench } from '../packages/standalone/workbench.mjs'
 
 const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'tks-workbench-http-'))
 const upstream = http.createServer(async (req, res) => {
@@ -20,6 +21,17 @@ let service
 let checks = 0
 const check = async (name, action) => { await action(); checks++; console.log(`ok ${name}`) }
 try {
+  await check('插件态：宿主私有 npm prefix 中的 Codex 也能被识别', async () => {
+    const pluginData = path.join(scratch, 'plugin-host', 'externals', 'tokenstation-data')
+    const prefix = path.join(scratch, 'plugin-host', 'npm-global')
+    fs.mkdirSync(pluginData, { recursive: true })
+    fs.mkdirSync(prefix, { recursive: true })
+    fs.writeFileSync(path.join(prefix, 'codex.cmd'), '')
+    const row = createWorkbench({ dataDir: pluginData, home: scratch, env: { PATH: '' }, platform: 'win32' })
+      .clients().find(client => client.id === 'codex')
+    assert.equal(row.installed, true)
+    assert.equal(row.executable, path.join(prefix, 'codex.cmd'))
+  })
   upstream.listen(0, '127.0.0.1')
   await once(upstream, 'listening')
   service = await startStandalone({ dataDir: path.join(scratch, 'data'), port: 0, refresh: false,

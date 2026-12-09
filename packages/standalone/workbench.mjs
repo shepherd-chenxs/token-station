@@ -25,9 +25,23 @@ function packagedCodexExecutable(env) {
   return executable
 }
 
-function findExecutable(client, env, platform, home) {
+/**
+ * 插件态（班底托管）下，宿主用自带 npm 把 CLI 装进私有 prefix：
+ * `<宿主数据目录>/npm-global`。插件进程继承不到这段 PATH，只能按数据目录反推
+ * （数据目录形如 `<宿主数据目录>/externals/<id>-data`）。
+ */
+function hostNpmPrefix(dataDir) {
+  if (typeof dataDir !== 'string' || dataDir === '') return ''
+  const prefix = path.resolve(dataDir, '..', '..', 'npm-global')
+  return fs.existsSync(prefix) ? prefix : ''
+}
+
+function findExecutable(client, env, platform, home, dataDir) {
   const suffixes = platform === 'win32' ? ['.exe', '.cmd', '.bat', ''] : ['']
   const paths = String(env.PATH ?? env.Path ?? '').split(path.delimiter).filter(Boolean)
+  const hostPrefix = hostNpmPrefix(dataDir)
+  // POSIX 的 npm prefix 把可执行文件放在 bin/ 下；Windows 直接放 prefix 根目录。
+  if (hostPrefix) paths.unshift(platform === 'win32' ? hostPrefix : path.join(hostPrefix, 'bin'))
   // A desktop row must resolve to an application bundle/package. PATH is only
   // searched for CLI rows; otherwise codex.exe can masquerade as Codex Desktop.
   const candidates = client.kind === 'desktop'
@@ -62,7 +76,7 @@ export function createWorkbench({ home = os.homedir(), env = process.env, platfo
   const clientFor = id => {
     const source = definition(id)
     if (!source) throw error('未知客户端')
-    const executable = findExecutable(source, env, platform, home)
+    const executable = findExecutable(source, env, platform, home, dataDir)
     return { ...source, executable, installed: Boolean(executable && regular(executable)) }
   }
   const agents = typeof dataDir === 'string' && dataDir !== ''
