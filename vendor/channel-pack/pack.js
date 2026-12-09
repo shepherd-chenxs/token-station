@@ -57616,16 +57616,31 @@ function normalizeModelId(id) {
   }
   return id;
 }
+var CODEARTS_CREDIT_FACTORS = {
+  "glm-5.3": "0.79",
+  "glm-5.2": "0.7",
+  "glm-5.3-flash": "0.08",
+  "kimi-k3.1-pro": "1.63",
+  "openpangu-2.1-pro": "0.07",
+  speed: "0.18"
+  // 智速模式
+};
+function codeartsDisplayName(id, name2) {
+  if (/ · x[\d.]+$/.test(name2)) return name2;
+  const bare = id.slice(id.lastIndexOf("/") + 1).toLowerCase();
+  const factor = CODEARTS_CREDIT_FACTORS[bare];
+  return factor ? `${name2} \xB7 x${factor}` : name2;
+}
 function parseModelInfo(m, seen) {
   const rawId = m["model_id"];
   if (typeof rawId !== "string" || rawId.length === 0) return void 0;
   const id = normalizeModelId(rawId);
   if (id.includes("-VL-") || id.endsWith("-VL")) return void 0;
   const rawName = m["model_name"];
-  const name2 = typeof rawName === "string" && rawName.length > 0 ? normalizeModelId(rawName) : id;
+  const baseName = typeof rawName === "string" && rawName.length > 0 ? normalizeModelId(rawName) : id;
   if (seen.has(id)) return void 0;
   seen.add(id);
-  return { id, name: name2 };
+  return { id, name: codeartsDisplayName(id, baseName) };
 }
 function extractJsonArray(text, path2) {
   try {

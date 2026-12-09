@@ -84,6 +84,39 @@ export function normalizeModelId(id: string): string {
   return id
 }
 
+/**
+ * 华为云 CodeArts 模型积分消耗系数（「模型系数」）。
+ *
+ * 来源：华为云码道 CodeArts 官方计费说明「模型积分消耗系数」表，
+ * https://support.huaweicloud.com/price-codeartsagent/codeartsagent_billing_0028.html
+ * 核对日期 2026-12-09。这是**静态公开值**——CodeArts 拉模型的两个端点
+ * （opengw gateway/config、snap-access /v1/model/builtin）都只返回 id/name，
+ * 不带系数，所以没有实时源可比；华为调价时这张表要跟着更新。
+ *
+ * 只列确实在这条渠道里跑的模型；**认不出就不拼倍率**（不猜、不回退成 x1）——
+ * 与 LobsterAI 的 costMultiplier「拿不到就不显示」同一条纪律。
+ * key 用小写裸 id（去 provider 前缀后），与 normalizeModelId 的归一化对齐。
+ */
+const CODEARTS_CREDIT_FACTORS: Readonly<Record<string, string>> = {
+  'glm-5.3': '0.79',
+  'glm-5.2': '0.7',
+  'glm-5.3-flash': '0.08',
+  'kimi-k3.1-pro': '1.63',
+  'openpangu-2.1-pro': '0.07',
+  speed: '0.18', // 智速模式
+}
+
+/**
+ * 裸模型 id（去 provider 前缀）→ 带倍率的展示名；认不出就原样返回。
+ * 幂等：名字里已有 ` · x` 就不再拼（缓存命中时不会再叠一层）。
+ */
+function codeartsDisplayName(id: string, name: string): string {
+  if (/ · x[\d.]+$/.test(name)) return name
+  const bare = id.slice(id.lastIndexOf('/') + 1).toLowerCase()
+  const factor = CODEARTS_CREDIT_FACTORS[bare]
+  return factor ? `${name} · x${factor}` : name
+}
+
 function parseModelInfo(m: Record<string, unknown>, seen: Set<string>): RemoteModel | undefined {
   const rawId = m['model_id']
   if (typeof rawId !== 'string' || rawId.length === 0) return undefined
@@ -93,10 +126,12 @@ function parseModelInfo(m: Record<string, unknown>, seen: Set<string>): RemoteMo
   // 不适合当 agent 主模型，从列表隐藏；只通过 analyzeImage 等工具间接调用。
   if (id.includes('-VL-') || id.endsWith('-VL')) return undefined
   const rawName = m['model_name']
-  const name = typeof rawName === 'string' && rawName.length > 0 ? normalizeModelId(rawName) : id
+  const baseName = typeof rawName === 'string' && rawName.length > 0 ? normalizeModelId(rawName) : id
   if (seen.has(id)) return undefined
   seen.add(id)
-  return { id, name }
+  // 倍率拼进 name（不是 description）：composer 的模型切换菜单只渲染 name，
+  // 词元驿站生成的 codex catalog 也取 name → 班底下拉、Codex /model 一并带上。
+  return { id, name: codeartsDisplayName(id, baseName) }
 }
 
 /** 从 JSON 响应中沿路径指针取数组。 */
@@ -296,8 +331,10 @@ export function availableCodeArtsModels(): RemoteModel[] | undefined {
   if (memoryCache !== undefined) return memoryCache
   const disk = loadModelsCache()
   if (disk !== undefined) {
-    memoryCache = disk
-    return disk
+    // 老缓存（升级前写的，name 不带倍率）也补上 —— 不补的话用户要等下一轮
+    // 远端刷新（2h）才看到倍率。codeartsDisplayName 幂等，已带的不会重复拼。
+    memoryCache = disk.map((m) => ({ ...m, name: codeartsDisplayName(m.id, m.name) }))
+    return memoryCache
   }
   return undefined
 }

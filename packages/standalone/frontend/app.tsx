@@ -22,6 +22,17 @@ const platform = document.getElementById('root')?.dataset.loginPlatform ?? (/Win
 const terminalName = platform === 'windows' ? 'PowerShell' : '终端'
 type Request = <T = any>(path: string, body?: unknown, timeoutMs?: number, signal?: AbortSignal) => Promise<T>
 const messageOf = (error: unknown) => error instanceof Error ? error.name === 'TimeoutError' ? '请求超时，请检查服务是否仍在运行。' : error.message : '请求失败，请重试。'
+const PAGE_PARAM = 'page'
+const readPageParam = (allowed: readonly Page[]) => {
+  const value = new URLSearchParams(location.search).get(PAGE_PARAM)
+  return value && allowed.includes(value) ? value : ''
+}
+const writePageParam = (page: Page) => {
+  const url = new URL(location.href)
+  if (page === 'overview') url.searchParams.delete(PAGE_PARAM)
+  else url.searchParams.set(PAGE_PARAM, page)
+  history.replaceState(null, '', url)
+}
 
 
 function LoginScreen({ request, notice }: { request: Request; notice?: string }) {
@@ -52,7 +63,7 @@ function LazyPage({ name, snapshot, host, active }: { name: 'models' | 'usage' |
   if (!module) return <p role="status">正在加载页面…</p>; const Component = module[name === 'models' ? 'Models' : name === 'usage' ? 'Usage' : 'Settings']; return <Component summary={snapshot.summary} stats={snapshot.stats} host={host} active={active} />
 }
 function App() {
-  const [mode, setMode] = useState<'loading' | 'login' | 'ready'>('loading'), [snapshot, setSnapshot] = useState<Snapshot>(), [page, setPage] = useState<Page>('overview')
+  const [mode, setMode] = useState<'loading' | 'login' | 'ready'>('loading'), [snapshot, setSnapshot] = useState<Snapshot>(), [page, setPage] = useState<Page>(() => readPageParam(navigationPages) || 'overview')
   const [visited, setVisited] = useState<Page[]>([])
   /** 登录页顶部的一次性说明（会话失效等）：登录页没有浮层提示，说明就写在表单上方 */
   const [loginNotice, setLoginNotice] = useState('')
@@ -63,6 +74,7 @@ function App() {
   const loadData = async () => { if (loading.current) return loading.current; const current = generation.current, revision = settingsRevision.current; const pending = Promise.all([request('/summary'), request('/stats')]).then(([summary, stats]) => { if (current !== generation.current) return; setSnapshot(previous => ({ summary: revision !== settingsRevision.current && previous ? { ...summary, settings: previous.summary.settings } : summary, stats })); authenticated.current = true; setLoginNotice(''); setMode('ready') }).finally(() => { if (loading.current === pending) loading.current = undefined }); loading.current = pending; return pending }
   const host = useMemo<Host>(() => ({ navigate: next => { if (navigationPages.includes(next)) { setPage(next); setVisited(previous => previous.includes(next) ? previous : [...previous, next]) } }, refresh: async () => { await loadData() }, copy: async (value, message) => { await navigator.clipboard.writeText(value); showSuccess(message ?? '已复制到剪贴板') }, getApiKey: async () => (await request<{ key: string }>('/key')).key, rotateKey: async () => (await request<{ key: string }>('/key/rotate', { confirm: true })).key, logout: async () => { await request('/logout', {}); enterLogin() }, error: reason => showError(messageOf(reason)), testModel: (model, signal) => request('/models/test', { model }, 330000, signal), refreshModels: async (probe, signal) => { await request('/models/refresh', { probe }, 300000, signal); if (!signal.aborted) await loadData() }, saveSettings: async (settings: Partial<ServiceSettings>) => { const value = await request<{ settings: ServiceSettings }>('/settings', settings); settingsRevision.current++; setSnapshot(previous => previous ? { ...previous, summary: { ...previous.summary, settings: value.settings } } : previous); return value.settings }, request: (path, body, timeoutMs) => request(path, body, timeoutMs) }), [])
   useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }) }, [page])
+  useEffect(() => { writePageParam(page) }, [page])
   useEffect(() => { const onUnauthorized = () => enterLogin(); window.addEventListener('tks:unauthorized', onUnauthorized); return () => window.removeEventListener('tks:unauthorized', onUnauthorized) }, [])
   // 无法直接拿到 host 的深层组件（如渠道骨架）用全局事件跳页；host.navigate
   // 自带 navigationPages 白名单校验，越权目标自动忽略。
