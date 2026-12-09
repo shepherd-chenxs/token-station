@@ -110,6 +110,8 @@ export function createWorkbench({ home = os.homedir(), env = process.env, platfo
       if (agents === null) throw error('此部署不支持写入客户端配置')
       return agents.preview(id)
     },
+    /* 模型目录刷新后，把最新目录（含积分倍率）重写进 Codex 名单文件。 */
+    refreshCatalog() { return agents?.refreshCatalog() ?? false },
     async dispose() {},
   }
 }

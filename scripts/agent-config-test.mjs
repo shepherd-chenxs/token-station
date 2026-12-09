@@ -380,4 +380,38 @@ check('connecting without a model picks a default target instead of failing', ()
   assert.equal(plainAgent.connect('claude').model, 'plain-model', '没有路由组时用第一个可路由模型')
 })
 
+check('codex catalog follows the model directory (系数 / 新渠道 / 下架)', () => {
+  /* 名单文件原先只在接入时生成一次：目录刷新后新渠道进不来、倍率变了也不更新，
+     班底读到的就是旧快照。sync() 与 refreshCatalog() 都要按当前目录重写。 */
+  const home = path.join(scratch, 'catalog-follow-home')
+  const catalogFile = path.join(home, '.codex', 'tks-models.json')
+  let list = [{ id: 'codearts/glm-5.3', name: 'GLM-5.3 · x0.79', channel: 'codearts' }]
+  const agent = createAgentConfig({
+    home, env: {}, dataDir: path.join(scratch, 'catalog-follow-data'),
+    key: () => 'k', baseUrl: () => 'http://127.0.0.1:9911',
+    models: () => list, combos: () => [],
+  })
+  agent.connect('codex', 'codearts/glm-5.3')
+  assert.match(JSON.parse(read(catalogFile)).models[0].display_name, /x0\.79/, '接入时系数进名单')
+
+  list = [
+    { id: 'codearts/glm-5.3', name: 'GLM-5.3 · x0.8', channel: 'codearts' },
+    { id: 'workbuddy/glm-5.3', name: 'GLM-5.3 · x0.69', channel: 'workbuddy' },
+  ]
+  assert.equal(agent.refreshCatalog(), true, '目录变了要重写名单')
+  const after = JSON.parse(read(catalogFile))
+  assert.equal(after.models.length, 2, '新渠道要进名单')
+  assert.match(after.models[0].display_name, /x0\.8/, '倍率变化要跟着更新')
+  assert.match(after.models[1].display_name, /x0\.69/, '新渠道的系数也要带上')
+  assert.equal(agent.refreshCatalog(), false, '内容没变不重复写')
+
+  list = [{ id: 'trae/glm-5.2', name: 'GLM-5.2', channel: 'trae' }]
+  agent.sync()
+  assert.equal(JSON.parse(read(catalogFile)).models.length, 1, 'sync 也按当前目录重写')
+
+  list = []
+  agent.refreshCatalog()
+  assert.equal(JSON.parse(read(catalogFile)).models.length, 1, '空目录宁可留旧文件，别把名单清空')
+})
+
 console.log(`agent config: ${checks} groups passed`)

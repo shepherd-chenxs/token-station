@@ -822,10 +822,17 @@ export class TraeAdapter extends LlmAdapter {
    * 对话模型目录中）。与远端路径的过滤逻辑一致（`parseTraeBatchModelList` 中也
    * 硬性过滤 `isHidden === true`）。
    */
-  private staticFallbackModels(): readonly { id: string; name: string }[] {
+  private staticFallbackModels(): readonly TraeRemoteModel[] {
     return this.product.fallbackModels
       .filter((model) => model.isHidden !== true)
-      .map((model) => ({ id: model.id, name: model.name }))
+      .map((model) => ({
+        id: model.id,
+        name: model.name,
+        // ⚠️ 倍率必须透传：`listAllModels` 会把它交给 `traeDisplayName` 拼进
+        // 展示名。此前静态兜底只留 id/name，导致「账号全停用 → 拉不到远端目录
+        // → 回退静态表」时整组 TRAE 模型都没有系数（班底侧随之看不到倍率）。
+        ...(model.creditsRate !== undefined ? { creditsRate: model.creditsRate } : {}),
+      }))
   }
 
   /**

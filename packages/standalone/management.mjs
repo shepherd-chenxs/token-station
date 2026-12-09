@@ -494,6 +494,9 @@ export function createManagement({ stores, runtime, channels, subscriptions, gat
       // anonymous lane left to probe; only its type is still validated.
       if (body.probe !== undefined && typeof body.probe !== 'boolean') throw fail(400, 'probe 必须是布尔值')
       const { sources } = await runtime.refreshCatalog({ force: true, report: true })
+      /* 目录刷完顺手把 Codex 名单文件也重写：新渠道、倍率变化、模型下架
+         都要跟着进 tks-models.json，否则班底读到的还是接入时的旧快照。 */
+      try { workbench?.refreshCatalog() } catch { /* 名单刷新失败不影响目录刷新结果 */ }
       json(res, 200, { ...summary(), sources })
     } else if (method === 'POST' && pathname === `${PREFIX}/models/test`) {
       const body = await readBody(req)

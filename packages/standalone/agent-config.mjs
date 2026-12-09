@@ -613,6 +613,10 @@ export function createAgentConfig({ home, env = process.env, dataDir, key, baseU
     const value = typeof combos === 'function' ? combos() : combos
     return Array.isArray(value) ? value : []
   }
+  /* 目录投喂文件的内容：首次接入写一次，之后模型目录变化再写。两处共用同一份
+     生成口径，免得 sync 重写出来的格式和首接不一致（Codex 只认 slug + display_name）。
+     row.name 里带的积分倍率（如 `GLM-5.3 · x0.69`）就是这样进名单的。 */
+  const catalogText = () => `${JSON.stringify({ models: codexCatalogEntries(rows(), comboRows()) }, null, 2)}\n`
   const target = id => {
     if (id === 'codex') return { file: codexFilePath(home, env), kind: 'toml' }
     if (id === 'claude') return { file: claudeFilePath(home, env), kind: 'json' }
@@ -687,7 +691,7 @@ export function createAgentConfig({ home, env = process.env, dataDir, key, baseU
         && typeof previous.catalogFileCreated === 'boolean'
         ? previous.catalogFileCreated
         : readFile(catalogFile) === null
-      privateWrite(catalogFile, `${JSON.stringify({ models: codexCatalogEntries(rows(), comboRows()) }, null, 2)}\n`)
+      privateWrite(catalogFile, catalogText())
       const edited = tomlEdit(source, { model_provider: 'token-station', model, model_catalog_json: catalogFile }, {
         name: '词元驿站',
         base_url: `${address}/v1`,
@@ -825,6 +829,26 @@ export function createAgentConfig({ home, env = process.env, dataDir, key, baseU
     }
     return true
   }
+  /* 目录投喂原先只在「接入」那一刻生成，之后模型目录刷新（新渠道接入、倍率
+     变化、模型上下架）名单文件不会跟着变 —— 班底读到的就是旧清单：缺渠道、
+     缺系数。这里按当前 rows() 比对并重写，让名单跟随目录。
+     只持续维护「本网关首次接入时创建」的那份文件：用户自带的
+     model_catalog_json 只在接入时投喂一次，之后不自动改写。 */
+  function syncCatalog(state) {
+    if (rows().length === 0) return false   // 空目录宁可留旧文件，也别把名单清空
+    let owned = false
+    for (const id of SUPPORTED) {
+      const record = state.clients[id]
+      if (!object(record) || target(id).kind !== 'toml') continue
+      if (record.previous?.catalogFileCreated === true) { owned = true; break }
+    }
+    if (!owned) return false
+    const file = codexCatalogFile(home, env)
+    const next = catalogText()
+    if (readFile(file) === next) return false
+    privateWrite(file, next)
+    return true
+  }
   return {
     supported: id => SUPPORTED.has(id),
     preview(id) {
@@ -920,7 +944,10 @@ export function createAgentConfig({ home, env = process.env, dataDir, key, baseU
         try { if (syncOne(id, state)) changed = true } catch { /* a broken catalog must not rewrite an agent */ }
       }
       if (changed) writeState(state)
+      try { syncCatalog(state) } catch { /* 名单文件只读或损坏，不影响客户端状态 */ }
       return changed
     },
+    /* 目录刷新后主动重写名单文件；返回是否真的写了。 */
+    refreshCatalog() { return syncCatalog(readState()) },
   }
 }

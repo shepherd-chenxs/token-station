@@ -29,6 +29,18 @@ export interface TraeFallbackModel {
   id: string
   name: string
   contextWindow: number
+  /**
+   * 消耗倍率（`display_contact_config.consumption_rate.data.rate`）。
+   *
+   * ⚠️ 只有**远端目录确实给出倍率**的条目才填：值取自上游
+   * `batch_get_detail_param` 的实测响应（2026-12-09 快照），不是估值。
+   * `custom_model_*` 是需用户自行绑定供应商的占位符，上游不下发倍率，
+   * 故留空（`traeDisplayName` 会只显示模型名，不编造 `x1`）。
+   *
+   * 远端目录可用时**完全采信远端**（会覆盖这里的快照），此处只为
+   * 「账号全停用 → 拉不到远端 → 回退静态表」这条路径补齐展示信息。
+   */
+  creditsRate?: number
   /** 已知的上游内部/隐藏条目（远端不可用时也不该出现在目录里）。 */
   isHidden?: boolean
 }
@@ -182,24 +194,26 @@ export const TRAE_CONSOLE_HOST = 'https://www.trae.cn'
  * 顺序照抄 Go 端，不重排。远端可用时完全采信远端，本表只在远端整体失败时顶替。
  */
 const TRAE_FALLBACK_MODELS: readonly TraeFallbackModel[] = [
-  { id: 'DeepSeek-V4-Flash-Official', name: 'DeepSeek V4 Flash Official', contextWindow: 200_000 },
-  { id: 'Doubao-Seed-2.1-Pro', name: 'Doubao Seed 2.1 Pro', contextWindow: 200_000 },
-  { id: 'seed-code-pro-0430', name: 'Seed Code Pro 0430', contextWindow: 200_000 },
-  { id: 'Doubao-Seed-2.1-Turbo', name: 'Doubao Seed 2.1 Turbo', contextWindow: 200_000 },
-  { id: 'Doubao-Seed-2.0-Code', name: 'Doubao Seed 2.0 Code', contextWindow: 200_000 },
-  { id: 'browser_use_subagent', name: 'Browser Use Subagent', contextWindow: 200_000, isHidden: true },
-  { id: 'glm-5.2', name: 'GLM-5.2', contextWindow: 200_000 },
-  { id: 'glm-5-turbo', name: 'GLM-5 Turbo', contextWindow: 200_000 },
-  { id: 'glm-5', name: 'GLM-5', contextWindow: 200_000 },
-  { id: 'DeepSeek-V4-Pro', name: 'DeepSeek V4 Pro', contextWindow: 200_000 },
-  { id: 'DeepSeek-V4-Flash', name: 'DeepSeek V4 Flash', contextWindow: 200_000 },
-  { id: 'kimi-k3', name: 'Kimi K3', contextWindow: 200_000 },
-  { id: 'kimi-k2.7-code', name: 'Kimi K2.7 Code', contextWindow: 200_000 },
-  { id: 'kimi-k2.6', name: 'Kimi K2.6', contextWindow: 200_000 },
-  { id: 'minimax-m3', name: 'MiniMax M3', contextWindow: 200_000 },
-  { id: 'qwen-3.7-plus', name: 'Qwen 3.7 Plus', contextWindow: 200_000 },
-  { id: 'sagitta', name: 'Sagitta', contextWindow: 200_000 },
-  { id: 'aquila', name: 'Aquila', contextWindow: 200_000 },
+  // creditsRate = 上游 batch_get_detail_param 的实测倍率（2026-12-09 快照）。
+  // custom_model_* 是需自行绑定供应商的占位符，上游不下发倍率，故不填。
+  { id: 'DeepSeek-V4-Flash-Official', name: 'DeepSeek V4 Flash Official', contextWindow: 200_000, creditsRate: 0.2 },
+  { id: 'Doubao-Seed-2.1-Pro', name: 'Doubao Seed 2.1 Pro', contextWindow: 200_000, creditsRate: 0.8 },
+  { id: 'seed-code-pro-0430', name: 'Seed Code Pro 0430', contextWindow: 200_000, creditsRate: 0.77 },
+  { id: 'Doubao-Seed-2.1-Turbo', name: 'Doubao Seed 2.1 Turbo', contextWindow: 200_000, creditsRate: 0.2 },
+  { id: 'Doubao-Seed-2.0-Code', name: 'Doubao Seed 2.0 Code', contextWindow: 200_000, creditsRate: 0.39 },
+  { id: 'browser_use_subagent', name: 'Browser Use Subagent', contextWindow: 200_000, creditsRate: 0.13, isHidden: true },
+  { id: 'glm-5.2', name: 'GLM-5.2', contextWindow: 200_000, creditsRate: 0.78 },
+  { id: 'glm-5-turbo', name: 'GLM-5 Turbo', contextWindow: 200_000, creditsRate: 0.74 },
+  { id: 'glm-5', name: 'GLM-5', contextWindow: 200_000, creditsRate: 0.7 },
+  { id: 'DeepSeek-V4-Pro', name: 'DeepSeek V4 Pro', contextWindow: 200_000, creditsRate: 0.72 },
+  { id: 'DeepSeek-V4-Flash', name: 'DeepSeek V4 Flash', contextWindow: 200_000, creditsRate: 0.2 },
+  { id: 'kimi-k3', name: 'Kimi K3', contextWindow: 200_000, creditsRate: 1.83 },
+  { id: 'kimi-k2.7-code', name: 'Kimi K2.7 Code', contextWindow: 200_000, creditsRate: 0.83 },
+  { id: 'kimi-k2.6', name: 'Kimi K2.6', contextWindow: 200_000, creditsRate: 0.75 },
+  { id: 'minimax-m3', name: 'MiniMax M3', contextWindow: 200_000, creditsRate: 0.26 },
+  { id: 'qwen-3.7-plus', name: 'Qwen 3.7 Plus', contextWindow: 200_000, creditsRate: 0.25 },
+  { id: 'sagitta', name: 'Sagitta', contextWindow: 200_000, creditsRate: 0.4 },
+  { id: 'aquila', name: 'Aquila', contextWindow: 200_000, creditsRate: 0.4 },
   { id: 'custom_model_gemini', name: 'Custom Gemini', contextWindow: 200_000 },
   { id: 'custom_model_placeholder', name: 'Custom Placeholder', contextWindow: 200_000 },
   { id: 'custom_model_1M_text', name: 'Custom 1M Text', contextWindow: 200_000 },
@@ -212,8 +226,8 @@ const TRAE_FALLBACK_MODELS: readonly TraeFallbackModel[] = [
   { id: 'custom_model_deepseek_reasoner', name: 'Custom DeepSeek Reasoner', contextWindow: 200_000 },
   { id: 'custom_model_deepseek_v4', name: 'Custom DeepSeek V4', contextWindow: 200_000 },
   { id: 'explore_sub_agent_v13', name: 'Explore Sub Agent V13', contextWindow: 200_000, isHidden: true },
-  { id: 'explore_sub_agent_v2', name: 'Explore Sub Agent V2', contextWindow: 200_000, isHidden: true },
-  { id: 'summary', name: 'Summary', contextWindow: 200_000, isHidden: true },
+  { id: 'explore_sub_agent_v2', name: 'Explore Sub Agent V2', contextWindow: 200_000, creditsRate: 0.03, isHidden: true },
+  { id: 'summary', name: 'Summary', contextWindow: 200_000, creditsRate: 0.15, isHidden: true },
 ]
 
 /**
