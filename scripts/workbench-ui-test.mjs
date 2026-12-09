@@ -24,8 +24,14 @@ try {
   await page.waitForFunction(() => document.querySelector('#login-screen') || document.querySelector('nav.console-nav'))
   if (await page.getByTestId('login-screen').isVisible()) {
     const data = JSON.parse(fs.readFileSync('.verify/ui-phase1-data/settings.json', 'utf8'))
-    await page.locator('#login-key').fill(data.managementKey ?? data.forwardKey)
-    await page.locator('#login-form button[type=submit]').click()
+    // 登录页只剩将军令账号登录；脚本用同源 /session 直接建立本机会话。
+    await page.evaluate(async key => {
+      const response = await fetch('/api/management/session', {
+        method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ key }),
+      })
+      if (!response.ok) throw new Error(`session login failed: ${response.status}`)
+    }, data.managementKey ?? data.forwardKey)
+    await page.reload()
   }
   const nav = async name => {
     await page.getByRole('navigation', { name: '管理导航' }).getByRole('button', { name, exact: true }).click()
