@@ -40,6 +40,11 @@
  *    `replaceAll` 的字面量比对必须带 `i`；但**只差一个词**或**多一个空格**都不拦，
  *    说明服务端认的是**逐字符的字面量**，**不能**把它泛化成正则/关键词。
  *
+ * 2026-12-11 量到**第二族**同类指纹：Codex CLI 的 `base_instructions` 首句
+ * （`You are a coding agent running in the Codex CLI, …`）。同样的三条约束对它
+ * 成立，且 `instructions` 在本插件里本来就被构造成 system 消息（见 `responses.ts`），
+ * 所以只需要再加一行表数据，不必新开一条通道。
+ *
  * ## 为什么落在网关，而不是 `buddy-adapter`
  *
  * - **DSH 直连不受影响**，这是有依据的：`buddy-adapter.serializeMessages` 只把
@@ -90,6 +95,15 @@ const CONTENT_FINGERPRINTS: readonly ContentFingerprint[] = [
     find: 'Main branch (you will usually use this for PRs)',
     replace: 'Main branch (PRs usually go here)',
     note: 'Gitee IKJNA1；本机 2026-10-05 对 workbuddy / CodeBuddy 双端点实测复现',
+  },
+  {
+    // Codex CLI 的 base_instructions 首句。词元驿站投喂给 Codex 的
+    // `packages/standalone/codex-base-prompt.mjs` 逐字以它开头，所以凡是用 Codex
+    // 跑的 workbuddy 请求都会带上它；客户端那侧只看到「Reconnecting… 5/5」，
+    // 服务端是 502 + 11128，整轮一个字都答不出来。
+    find: 'You are a coding agent running in the Codex CLI, a terminal-based coding assistant.',
+    replace: 'You are a coding agent.',
+    note: '本机 2026-12-11 对 workbuddy/deepseek-v4.1-flash 实测：带整段 20k base_instructions 被拦，只改这一句即 200；同一段提示词走 codearts 渠道不拦',
   },
 ]
 

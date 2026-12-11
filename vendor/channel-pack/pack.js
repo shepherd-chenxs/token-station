@@ -64765,6 +64765,15 @@ var CONTENT_FINGERPRINTS = [
     find: "Main branch (you will usually use this for PRs)",
     replace: "Main branch (PRs usually go here)",
     note: "Gitee IKJNA1\uFF1B\u672C\u673A 2026-10-05 \u5BF9 workbuddy / CodeBuddy \u53CC\u7AEF\u70B9\u5B9E\u6D4B\u590D\u73B0"
+  },
+  {
+    // Codex CLI 的 base_instructions 首句。词元驿站投喂给 Codex 的
+    // `packages/standalone/codex-base-prompt.mjs` 逐字以它开头，所以凡是用 Codex
+    // 跑的 workbuddy 请求都会带上它；客户端那侧只看到「Reconnecting… 5/5」，
+    // 服务端是 502 + 11128，整轮一个字都答不出来。
+    find: "You are a coding agent running in the Codex CLI, a terminal-based coding assistant.",
+    replace: "You are a coding agent.",
+    note: "\u672C\u673A 2026-12-11 \u5BF9 workbuddy/deepseek-v4.1-flash \u5B9E\u6D4B\uFF1A\u5E26\u6574\u6BB5 20k base_instructions \u88AB\u62E6\uFF0C\u53EA\u6539\u8FD9\u4E00\u53E5\u5373 200\uFF1B\u540C\u4E00\u6BB5\u63D0\u793A\u8BCD\u8D70 codearts \u6E20\u9053\u4E0D\u62E6"
   }
 ];
 function escapeRegExp(literal) {

@@ -175,6 +175,30 @@ try {
       assert.notEqual(answer.id, result.messages[0].id)
     }
   })
+  await check('Codex CLI 的身份句在腾讯系渠道被改写，其它渠道原样保留', async () => {
+    const { toGenerateOptions, toResponsesGenerateOptions } = await import('../packages/standalone/channels/business.mjs')
+    const signal = new AbortController().signal
+    // Codex 的 base_instructions 首句；workbuddy 网关读到它就回 11128，整轮答不出来。
+    const claim = 'You are a coding agent running in the Codex CLI, a terminal-based coding assistant.'
+    const input = [{ type: 'message', role: 'user', content: [{ type: 'input_text', text: 'hi' }] }]
+    const systemText = result => result.messages.filter(row => row.role === 'system')
+      .map(row => row.content.map(part => part.text).join('')).join('\n')
+    const responses = await toResponsesGenerateOptions({
+      model: 'workbuddy/deepseek-v4.1-flash',
+      instructions: `${claim} Codex CLI is an open source project led by OpenAI.`,
+      input,
+    }, signal)
+    assert.equal(systemText(responses), 'You are a coding agent. Codex CLI is an open source project led by OpenAI.')
+    // Chat 路径的 system 消息走同一条规则。
+    const chat = await toGenerateOptions({
+      model: 'workbuddy/deepseek-v4.1-flash',
+      messages: [{ role: 'system', content: claim }, { role: 'user', content: 'hi' }],
+    }, signal)
+    assert.equal(systemText(chat), 'You are a coding agent.')
+    // 非腾讯系渠道（codearts）不拦这句，原样留着 —— 改写会白白毁掉客户端原话。
+    const passthrough = await toResponsesGenerateOptions({ model: 'codearts/speed', instructions: claim, input }, signal)
+    assert.equal(systemText(passthrough), claim)
+  })
   service = await startStandalone({ dataDir, port: 0, refresh: false, logger: { warn: message => warnings.push(message), info() {} } })
   await service.ready
   key = JSON.parse(fs.readFileSync(service.keyFile)).forwardKey
