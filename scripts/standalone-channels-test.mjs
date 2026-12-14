@@ -380,6 +380,68 @@ try {
     assert.equal((await rpc('credits.permanentLock', { provider: 'loomy' })).locked, true)
   })
 
+  await check('模型清单只包含已选中的 CodeArts 模型，远端拉取失败时回读磁盘缓存而非旧静态表', async () => {
+    const cacheDir = path.join(scratch, 'codearts-cache')
+    const savedCacheDir = process.env.TOKEN_STATION_CODEARTS_CACHE_DIR
+    const savedUpstream = process.env.TOKEN_STATION_TEST_UPSTREAM
+    const remoteModels = [
+      { id: 'GLM-5.2', name: 'GLM-5.2' },
+      { id: 'glm-5.3', name: 'GLM-5.3' },
+      { id: 'glm-5.3-flash', name: 'GLM-5.3-Flash' },
+      { id: 'glm-5.2-sft-harmony', name: 'GLM-5.2-ArkTS-SPARK' },
+      { id: 'deepseek-v4.1-flash', name: 'DeepSeek-V4.1-Flash' },
+      { id: 'kimi-k3', name: 'Kimi-K3' },
+      { id: 'kimi-k3.1-pro', name: 'Kimi-K3.1-Pro' },
+      { id: 'openpangu-2.1-pro', name: 'OpenPangu-2.1-Pro' },
+      { id: 'speed', name: '智速模式' },
+    ]
+    const selected = ['GLM-5.2', 'glm-5.3', 'kimi-k3.1-pro', 'openpangu-2.1-pro', 'speed']
+    const disabled = remoteModels.map(row => row.id).filter(id => !selected.includes(id))
+    const codeArtsDir = path.join(scratch, 'codearts-app')
+    fs.mkdirSync(cacheDir, { recursive: true })
+    fs.writeFileSync(path.join(cacheDir, 'codearts_models.json'), JSON.stringify(remoteModels))
+    fs.mkdirSync(path.join(codeArtsDir, 'channel-pack'), { recursive: true })
+    fs.writeFileSync(path.join(codeArtsDir, 'channel-pack', 'state.json'), JSON.stringify({
+      accounts: [{ id: 'codearts-fixture', provider: 'codearts', nickname: 'fixture', enabled: true, refreshable: false,
+        createdAt: Date.now(), expiresAt: Date.now() + 86400000, credentialRef: 'CODEARTS_ACCOUNT_FIXTURE' }],
+      disabledModels: { codearts: Object.fromEntries(disabled.map(id => [id, true])) },
+    }))
+    const codeArtsCredentials = createCredentials(codeArtsDir)
+    await codeArtsCredentials.set('CODEARTS_ACCOUNT_FIXTURE', JSON.stringify({
+      access_key_id: 'ak-fixture', secret_access_key: 'sk-fixture', security_token: 'st-fixture',
+      expires_at: new Date(Date.now() + 86400000).toISOString(),
+    }))
+    codeArtsCredentials.dispose()
+    process.env.TOKEN_STATION_CODEARTS_CACHE_DIR = cacheDir
+    let codeArts
+    try {
+      codeArts = await startStandalone({ dataDir: codeArtsDir, port: 0, refresh: false, logger: { warn() {}, info() {} } })
+      await codeArts.ready
+      const key = JSON.parse(fs.readFileSync(codeArts.keyFile, 'utf8')).forwardKey
+      const headers = { authorization: 'Bearer ' + key }
+      const summary = async () => (await (await fetch(codeArts.url + '/api/management/summary', {
+        headers, signal: AbortSignal.timeout(10000),
+      })).json()).catalog.filter(row => row.channel === 'codearts').map(row => row.id.replace('codearts/', ''))
+      assert.deepEqual(await summary(), selected,
+        '模型清单只包含已选中的模型，未选中的不再出现（远端拉取失败时也不能回落旧静态表）')
+      const rpc = async (method, payload) => (await (await fetch(codeArts.url + '/api/management/channels/rpc', {
+        method: 'POST', headers: { ...headers, 'content-type': 'application/json' },
+        body: JSON.stringify({ method, payload }), signal: AbortSignal.timeout(10000),
+      })).json()).value
+      await rpc('model.setDisabled', { provider: 'codearts', modelId: 'kimi-k3', disabled: false })
+      await codeArts.channels.refresh()
+      assert.deepEqual([...(await summary())].sort(), [...selected, 'kimi-k3'].sort(), '重新选中后必须回到模型清单')
+      await rpc('model.setDisabled', { provider: 'codearts', modelId: 'GLM-5.2', disabled: true })
+      await codeArts.channels.refresh()
+      assert.deepEqual([...(await summary())].sort(), [...selected.slice(1), 'kimi-k3'].sort(), '取消选中后必须立即从模型清单消失')
+    } finally {
+      await codeArts?.close()
+      if (savedCacheDir === undefined) delete process.env.TOKEN_STATION_CODEARTS_CACHE_DIR
+      else process.env.TOKEN_STATION_CODEARTS_CACHE_DIR = savedCacheDir
+      process.env.TOKEN_STATION_TEST_UPSTREAM = savedUpstream
+    }
+  })
+
   await check('账号轮询完成后凭据只在后端落盘，可修改、备份和删除', async () => {
     const started = await rpc('account.create', { provider: 'cline' })
     assert.ok(started.accountId && started.loginUrl)

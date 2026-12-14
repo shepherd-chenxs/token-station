@@ -10,7 +10,7 @@ import { AccountPool, providerCatalogVisible } from './account-pool.js'
 import { RemoteCatalogGate } from './remote-catalog-gate.js'
 import { settingsNamespaceFor } from './settings-compat.js'
 import { nextUtc8DayStartMs } from './model-queue.js'
-import { isCodeArtsBenefitModel } from './models.js'
+import { availableCodeArtsModels, isCodeArtsBenefitModel } from './models.js'
 import { normalizeHarnessMessages } from './message-shape.js'
 import { signRequestHuawei } from './sign.js'
 import { createBlankReasoningSuppressor, createReasoningLoopDetector, hasUsableToolName, isReasoningLoopGuardEnabled, isTruncatedArguments, normalizeToolArguments, readWithIdleTimeout, reasoningLoopFailure, resolveEmptyResponseReason, resolveToolPairing, stripCourseLeakFromHistoryContent, stripCourseLeakIfEnabled } from './sse.js'
@@ -952,7 +952,12 @@ export class CodeArtsAdapter extends LlmAdapter {
    * 需要正确的 `name`（否则关闭项显示 `deepseek-v4-flash` 这类裸 id）。
    */
   listAllModels(): readonly { id: string; name: string }[] {
-    const source = this.remoteModels ?? DEFAULT_MODELS.map((id) => ({ id, name: id }))
+    // 目录优先级：本轮远端拉取 → 磁盘缓存（~/.cache/deveco/codearts_models.json）
+    // → 静态兜底。少了中间这一层，远端一次拉取失败就会回落到早已过期的静态表，
+    // 把用户没选中的旧模型带进模型清单（实际报障：清单 7 个旧模型 vs 渠道页 9 个）。
+    const source = this.remoteModels
+      ?? availableCodeArtsModels()
+      ?? DEFAULT_MODELS.map((id) => ({ id, name: id }))
     // 与 listModels 保持同一套「可见性」过滤（VL 多模态不参与），
     // 唯一区别是不套用户黑名单。
     return source
@@ -991,7 +996,7 @@ export class CodeArtsAdapter extends LlmAdapter {
 
   async resolveModel(provider: string, model: string, _signal?: AbortSignal): Promise<LlmResolvedModelInfo> {
     await this.ensureRemoteModels()
-    const remoteModel = this.remoteModels?.find((m) => m.id === model)
+    const remoteModel = (this.remoteModels ?? availableCodeArtsModels())?.find((m) => m.id === model)
     const name = remoteModel?.name ?? model
     const contextWindow = CONTEXT_WINDOWS.get(model)
     const resolved: LlmResolvedModelInfo = { provider, id: model, name }
