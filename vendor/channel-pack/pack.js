@@ -57756,6 +57756,27 @@ function saveModelsCache(models) {
   } catch {
   }
 }
+function loadModelsCache() {
+  const path2 = modelsCachePath();
+  if (!path2) return void 0;
+  try {
+    if (!existsSync5(path2)) return void 0;
+    const text = readFileSync5(path2, "utf-8");
+    const models = JSON.parse(text);
+    return Array.isArray(models) && models.length > 0 ? models : void 0;
+  } catch {
+    return void 0;
+  }
+}
+function availableCodeArtsModels() {
+  if (memoryCache !== void 0) return memoryCache;
+  const disk = loadModelsCache();
+  if (disk !== void 0) {
+    memoryCache = disk.map((m) => ({ ...m, name: codeartsDisplayName(m.id, m.name) }));
+    return memoryCache;
+  }
+  return void 0;
+}
 function setMemoryCache(models) {
   memoryCache = models;
 }
@@ -58254,7 +58275,7 @@ var CodeArtsAdapter = class extends LlmAdapter8 {
    * 需要正确的 `name`（否则关闭项显示 `deepseek-v4-flash` 这类裸 id）。
    */
   listAllModels() {
-    const source = this.remoteModels ?? DEFAULT_MODELS.map((id) => ({ id, name: id }));
+    const source = this.remoteModels ?? availableCodeArtsModels() ?? DEFAULT_MODELS.map((id) => ({ id, name: id }));
     return source.filter((m) => !/-VL-/i.test(m.id) && !/-VL$/i.test(m.id)).map((m) => ({ id: m.id, name: m.name }));
   }
   async listModels(_provider) {
@@ -58267,7 +58288,7 @@ var CodeArtsAdapter = class extends LlmAdapter8 {
   }
   async resolveModel(provider, model, _signal) {
     await this.ensureRemoteModels();
-    const remoteModel = this.remoteModels?.find((m) => m.id === model);
+    const remoteModel = (this.remoteModels ?? availableCodeArtsModels())?.find((m) => m.id === model);
     const name2 = remoteModel?.name ?? model;
     const contextWindow = CONTEXT_WINDOWS.get(model);
     const resolved = { provider, id: model, name: name2 };
